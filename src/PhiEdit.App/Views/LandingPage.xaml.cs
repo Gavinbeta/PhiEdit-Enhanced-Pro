@@ -158,12 +158,16 @@ public sealed partial class LandingPage : UserControl
     /// <summary>是否处于谱面库多选模式。</summary>
     public bool IsMultiSelect { get; private set; }
 
-    /// <summary>直接显示指定页面：library / start / render / settings / about。</summary>
+    /// <summary>BPM 计算器视图，供主窗口接线（文件选择与写回谱面）。</summary>
+    public BpmCalculatorView BpmView => BpmPanel;
+
+    /// <summary>直接显示指定页面：library / start / render / bpm / settings / about。</summary>
     public void Select(string tag)
     {
         StartPanel.Visibility = tag == "start" ? Visibility.Visible : Visibility.Collapsed;
         LibraryPanel.Visibility = tag == "library" ? Visibility.Visible : Visibility.Collapsed;
         RenderPanel.Visibility = tag == "render" ? Visibility.Visible : Visibility.Collapsed;
+        BpmPanel.Visibility = tag == "bpm" ? Visibility.Visible : Visibility.Collapsed;
         SettingsPanel.Visibility = tag == "settings" ? Visibility.Visible : Visibility.Collapsed;
         AboutPanel.Visibility = tag == "about" ? Visibility.Visible : Visibility.Collapsed;
 
@@ -184,6 +188,7 @@ public sealed partial class LandingPage : UserControl
         {
             "library" => NavLibrary,
             "render" => NavRender,
+            "bpm" => NavBpm,
             "settings" => NavSettings,
             "about" => NavAbout,
             _ => NavStart,

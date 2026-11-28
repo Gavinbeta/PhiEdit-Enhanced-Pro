@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using PhiEdit.App.Services;
+using PhiEdit.App.Services.Audio;
 using PhiEdit.App.Views;
 using PhiEdit.Core.Charts;
 using PhiEdit.Core.Editing;
@@ -58,6 +59,9 @@ public sealed partial class MainWindow : Window
         Landing.LibraryNewRequested += (_, _) => App.OpenEditor(null);
         Landing.LibraryOpenRequested += (_, item) => App.OpenEditor(_library.GetPath(item));
         Landing.LibraryExportRequested += (_, items) => _ = ExportFromLibrary(items);
+        Landing.BpmView.PickAudioRequested += (_, _) => _ = PickBpmSource(BpmAnalysisService.AudioExtensions);
+        Landing.BpmView.PickPackageRequested += (_, _) => _ = PickBpmSource(BpmAnalysisService.PackageExtensions);
+        Landing.BpmView.ApplyBpmRequested += (_, bpm) => ApplyBpmToEditors(bpm);
 
         BuiltinSkins.Load(_skinSession);
         RefreshSkinList();
@@ -284,6 +288,45 @@ public sealed partial class MainWindow : Window
         RefreshSkinList();
         App.NotifySkinsChanged();
         Landing.SettingsStatus = $"已删除资源包：{skin.Info.Name}";
+    }
+
+    // ---------------------------------------------------------------- BPM 计算器
+
+    /// <summary>让用户选择 BPM 计算器的分析源文件。</summary>
+    private async Task PickBpmSource(string[] extensions)
+    {
+        var picker = new FileOpenPicker();
+        foreach (var extension in extensions)
+        {
+            picker.FileTypeFilter.Add(extension);
+        }
+
+        InitializeWithWindow.Initialize(picker, GetWindowHandle());
+        var file = await picker.PickSingleFileAsync();
+        if (file is null)
+        {
+            return;
+        }
+
+        Landing.BpmView.LoadFileAsync(file.Path);
+    }
+
+    /// <summary>把 BPM 计算器测得的速度写入所有已打开的谱面。</summary>
+    private void ApplyBpmToEditors(double bpm)
+    {
+        var editors = App.OpenEditorWindows;
+        if (editors.Count == 0)
+        {
+            Landing.BpmView.SetStatus("当前没有打开的谱面，请先打开或新建谱面。");
+            return;
+        }
+
+        foreach (var editor in editors)
+        {
+            editor.ApplyBpm(bpm);
+        }
+
+        Landing.BpmView.SetStatus($"已把 {bpm:0.##} BPM 写入 {editors.Count} 个谱面。");
     }
 
     private IntPtr GetWindowHandle() => WindowNative.GetWindowHandle(this);

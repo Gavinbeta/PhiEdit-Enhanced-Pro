@@ -1,0 +1,154 @@
+namespace PhiEdit.Core.Bpm;
+
+/// <summary>瞬态检测中「高度变化」的判据形式。</summary>
+public enum TransientCriterion
+{
+    /// <summary>
+    /// 峰谷比：高度变化超过「检测比 × 窗口谷值」，即专利正文的 30:1 形式。
+    /// 谷值作基准会随段落响度自适应，但响亮段落谷值也高，容易漏拍。
+    /// </summary>
+    PeakTrough,
+
+    /// <summary>
+    /// 平均能量比：高度变化超过「检测比 × 窗口平均能量」，对应权利要求 5
+    /// 「识别平均窗口内的平均能量，并据此确定预定值」。
+    /// </summary>
+    PeakAverage,
+}
+
+/// <summary>
+/// BPM 分析参数。默认值取自专利 US 6,448,484 B1 的实施例描述，
+/// 只有在专利明确给出数值的地方才写入常量，其余保持可配置。
+/// </summary>
+public sealed class BpmAnalysisOptions
+{
+    /// <summary>分析所用的最短音频时长（秒）。太短的片段没有足够的拍点可判。</summary>
+    public double MinDurationSeconds { get; init; } = 4.0;
+
+    /// <summary>STFT 的窗长（样本）。</summary>
+    public int FftSize { get; init; } = 2048;
+
+    /// <summary>STFT 的帧移（样本）。</summary>
+    public int HopSize { get; init; } = 512;
+
+    /// <summary>频带数量。专利 System 1 采用 256 带傅里叶变换。</summary>
+    public int BandCount { get; init; } = 256;
+
+    /// <summary>能量曲线的滑动平均宽度（元素）。专利块 108 为 9。</summary>
+    public int EnergySmoothingWindow { get; init; } = 9;
+
+    /// <summary>单频带能量包络的平滑时长（秒），对应参考实现中的半汉宁窗。</summary>
+    public double BandSmoothingSeconds { get; init; } = 0.2;
+
+    /// <summary>瞬态检测的扫描窗宽（元素）。专利块 112 为 16。</summary>
+    public int TransientWindowSize { get; init; } = 16;
+
+    /// <summary>
+    /// 相邻瞬态之间的最小间距（帧）。同一次起音在平滑曲线上会形成一段隆起，
+    /// 若不抑制，就会被记成多个相邻瞬态，把间隔统计打乱。
+    /// </summary>
+    public int TransientMinSeparation { get; init; } = 6;
+
+    /// <summary>初始检测比。专利正文为 30:1，附图 FIG.1 标注为 50:1，此处取正文数值。</summary>
+    public double InitialDetectionRatio { get; init; } = 30.0;
+
+    /// <summary>瞬态数量不足时检测比的递减系数。专利块 124 为除以 1.2。</summary>
+    public double DetectionRatioDivisor { get; init; } = 1.2;
+
+    /// <summary>
+    /// 检测比的下限。专利块 124 只说明除以 1.2 后重新扫描，未规定下限；
+    /// 若不设下限，检测比会一路降到 1 以下，把噪声起伏也算成瞬态。
+    /// </summary>
+    public double DetectionRatioFloor { get; init; } = 1.0;
+
+    /// <summary>
+    /// FIG.3 贝斯段瞬态检测的检测比下限。贝斯段只用于判定别名速度是否需要翻倍，
+    /// 需要的是拍级的干净脉冲，下限设得比全频带高。
+    /// </summary>
+    public double BassDetectionRatioFloor { get; init; } = 1.0;
+
+    /// <summary>判定「瞬态数量充足」时假定的参考速度（专利为 82 BPM）。</summary>
+    public double ReferenceTempo { get; init; } = 82.0;
+
+    /// <summary>每小节要求的瞬态数量（专利为 4 个）。</summary>
+    public int TransientsPerMeasure { get; init; } = 4;
+
+    /// <summary>每小节的拍数。</summary>
+    public int BeatsPerMeasure { get; init; } = 4;
+
+    /// <summary>候选速度下限（专利 FIG.2 为 82 BPM）。</summary>
+    public double MinTempo { get; init; } = 82.0;
+
+    /// <summary>候选速度上限（专利 FIG.2 为 164 BPM）。</summary>
+    public double MaxTempo { get; init; } = 164.0;
+
+    /// <summary>候选速度步进（专利为 0.1 BPM）。</summary>
+    public double TempoStep { get; init; } = 0.1;
+
+    /// <summary>速度测试遮罩长度（小节数）。专利块 132 为 8 小节。</summary>
+    public int MaskMeasures { get; init; } = 8;
+
+    /// <summary>遮罩开口宽度占间隔的比例。专利为 10%。</summary>
+    public double OpeningWidthRatio { get; init; } = 0.10;
+
+    /// <summary>遮罩滑动的相位增量数。专利块 136 为 40。</summary>
+    public int PhaseIncrements { get; init; } = 40;
+
+    /// <summary>参与速度搜索的文件区段数。专利 FIG.2 为 9。</summary>
+    public int SectionCount { get; init; } = 9;
+
+    /// <summary>倍频判定的时间容差（专利为八分音符间隔的 20%）。</summary>
+    public double AliasIntervalTolerance { get; init; } = 0.20;
+
+    /// <summary>触发倍频修正的占比阈值（专利为 53%）。</summary>
+    public double AliasFoldUpRatio { get; init; } = 0.53;
+
+    /// <summary>
+    /// 加强判据：折叠上升箱的权重需要超过参照箱的多少倍才认定需要翻倍。
+    /// </summary>
+    public double AliasFoldUpDominance { get; init; } = 1.5;
+
+    /// <summary>
+    /// 加强判据：折叠上升箱占比至少要达到多少才认定需要翻倍。
+    /// </summary>
+    public double AliasMinimumFoldRatio { get; init; } = 0.15;
+
+    /// <summary>低频能量带的上限频率（Hz），用于专利 FIG.3 的贝斯段分析。</summary>
+    public double BassUpperFrequency { get; init; } = 200.0;
+
+    /// <summary>低频能量带的下限频率（Hz）。</summary>
+    public double BassLowerFrequency { get; init; } = 20.0;
+
+    /// <summary>低频能量带的能量向量度量方式。</summary>
+    public BandEnergyMode BassEnergyMode { get; init; } = BandEnergyMode.Power;
+
+    /// <summary>频带自适应归一化的方式。</summary>
+    public BandNormalizationMode BandNormalization { get; init; } = BandNormalizationMode.None;
+
+    /// <summary>频带自适应归一化所用的滑动均值时长（秒）。</summary>
+    public double BandNormalizationSeconds { get; init; } = 0.5;
+
+    /// <summary>节拍图遮罩长度（小节数）。专利 FIG.4 为 2 小节。</summary>
+    public int BeatMapMeasures { get; init; } = 2;
+
+    /// <summary>节拍图遮罩的填充率阈值（专利为 25%）。</summary>
+    public double BeatMapFillRatio { get; init; } = 0.25;
+
+    /// <summary>节拍图插值触发倍数（专利为 1.5 倍八分音符间隔）。</summary>
+    public double BeatMapInterpolationFactor { get; init; } = 1.5;
+
+    /// <summary>是否剔除首尾静音。</summary>
+    public bool TrimSilence { get; init; } = true;
+
+    /// <summary>首尾静音判定阈值（相对于峰值能量的比例）。</summary>
+    public double SilenceThreshold { get; init; } = 0.02;
+
+    /// <summary>瞬态峰值相对于全局峰值的下限，低于此值不计入瞬态（抑制噪声）。</summary>
+    public double MinTransientPeakRatio { get; init; } = 0.02;
+
+    /// <summary>瞬态检测的高度变化判据形式。</summary>
+    public TransientCriterion TransientCriterion { get; init; } = TransientCriterion.PeakTrough;
+
+    /// <summary>峰谷比判据下，谷底相对于窗口峰值的下限，避免比值因零值而发散。</summary>
+    public double TransientTroughFloorRatio { get; init; } = 0.001;
+}

@@ -12,7 +12,7 @@ public partial class App : Application
     private static readonly Dictionary<string, EditorWindow> OpenEditors = new(StringComparer.OrdinalIgnoreCase);
     private static readonly List<EditorWindow> EditorsWithoutFile = new();
 
-    public static string VersionText => "1.12.0_BETA1";
+    public static string VersionText => "1.13.0_BETA1";
 
     public App()
     {
@@ -39,6 +39,10 @@ public partial class App : Application
         var window = new MainWindow();
         window.Activate();
     }
+
+    /// <summary>当前已打开的所有编辑器窗口，供主界面把 BPM 计算结果写回谱面。</summary>
+    public static IReadOnlyList<EditorWindow> OpenEditorWindows =>
+        OpenEditors.Values.Concat(EditorsWithoutFile).ToList();
 
     /// <summary>
     /// 打开独立编辑器子窗口。同一谱面文件已打开时只激活已有窗口；

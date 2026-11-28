@@ -1802,6 +1802,20 @@ public sealed partial class EditorWindow : Window
         target.ShaderCode = before.ShaderCode;
     }
 
+    /// <summary>把外部测得的 BPM 写入谱面速度表（供主界面的 BPM 计算器调用）。</summary>
+    public void ApplyBpm(double bpm)
+    {
+        if (bpm <= 0 || _session.Document.BpmList.Count == 0)
+        {
+            return;
+        }
+
+        _session.Document.BpmList[0] = _session.Document.BpmList[0] with { Bpm = bpm };
+        _session.Document.IsDirty = true;
+        BpmBox.Value = bpm;
+        RefreshTimeline();
+    }
+
     private void OnBpmChanged(object sender, Microsoft.UI.Xaml.Controls.NumberBoxValueChangedEventArgs e)
     {
         if (double.IsNaN(e.NewValue) || e.NewValue <= 0 || _session.Document.BpmList.Count == 0)

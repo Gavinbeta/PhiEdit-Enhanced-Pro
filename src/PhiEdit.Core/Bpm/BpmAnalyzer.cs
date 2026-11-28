@@ -169,7 +169,7 @@ public static class BpmAnalyzer
 
     /// <summary>
     /// 由最终 BPM 推出四分音符拍点网格。相位取自检测到的第一个拍点，
-    /// 网格覆盖整段被分析的音频。
+    /// 网格覆盖整段被分析的音频（向前回推到音频开头）。
     /// </summary>
     private static IReadOnlyList<double> BuildQuarterGrid(double bpm, List<double> beats, double audioStart, double audioEnd)
     {
@@ -180,8 +180,16 @@ public static class BpmAnalyzer
 
         var quarter = 60.0 / bpm;
         var phase = beats[0];
+
+        // 相位可能落在音频中段（密集段的首拍），回推到音频开头让网格连续覆盖全程。
+        var first = phase - Math.Ceiling((phase - audioStart) / quarter) * quarter;
+        if (first > audioStart)
+        {
+            first -= quarter;
+        }
+
         var grid = new List<double>();
-        for (var t = phase; t <= audioEnd + 1e-9; t += quarter)
+        for (var t = first; t <= audioEnd + 1e-9; t += quarter)
         {
             grid.Add(t);
         }

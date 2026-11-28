@@ -20,8 +20,8 @@ public sealed class LibraryCard
         Subtitle = item.Subtitle;
         var seconds = item.DurationSeconds > 0 ? (int)Math.Round(item.DurationSeconds) : 0;
         DurationLabel = seconds > 0
-            ? $"({seconds / 60}分{seconds % 60}秒)"
-            : "(时长未知)";
+            ? $"{seconds / 60}分{seconds % 60}秒"
+            : "时长未知";
         if (!string.IsNullOrWhiteSpace(backgroundPath) && File.Exists(backgroundPath))
         {
             try
@@ -69,8 +69,8 @@ public sealed partial class LandingPage : UserControl
 
     private readonly List<LibraryCard> _libraryCards = new();
 
-    private const double DefaultCardWidth = 210;
-    private const double CardAspect = 150.0 / 210.0;
+    private const double DefaultCardWidth = 340;
+    private const double CardAspect = 100.0 / 170.0;
 
     public LandingPage()
     {
@@ -79,8 +79,8 @@ public sealed partial class LandingPage : UserControl
 
         LibraryList.Loaded += (_, _) =>
         {
-            LibraryCardSizeSlider.Minimum = 150;
-            LibraryCardSizeSlider.Maximum = 360;
+            LibraryCardSizeSlider.Minimum = 200;
+            LibraryCardSizeSlider.Maximum = 520;
             LibraryCardSizeSlider.Value = DefaultCardWidth;
             ApplyCardSize(DefaultCardWidth);
         };
@@ -281,11 +281,14 @@ public sealed partial class LandingPage : UserControl
             : "导出选中";
     }
 
-    /// <summary>容器生成时设置统一内边距，使卡片之间留出间隔。</summary>
+    /// <summary>
+    /// 容器生成时：卡片铺满格子（Padding=0），间隔放在容器外（Margin），
+    /// 这样悬停白边只贴合卡片区域，不会出现在间隔空白处。
+    /// </summary>
     private void OnLibraryContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
     {
-        args.ItemContainer.Padding = new Thickness(6);
-        args.ItemContainer.Margin = new Thickness(0);
+        args.ItemContainer.Padding = new Thickness(0);
+        args.ItemContainer.Margin = new Thickness(5);
         args.ItemContainer.HorizontalContentAlignment = HorizontalAlignment.Stretch;
         args.ItemContainer.VerticalContentAlignment = VerticalAlignment.Stretch;
     }

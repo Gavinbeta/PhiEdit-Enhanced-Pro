@@ -36,24 +36,22 @@ public partial class App : Application
             !item.StartsWith("--", StringComparison.Ordinal) &&
             !double.TryParse(item, System.Globalization.NumberStyles.Float,
                 System.Globalization.CultureInfo.InvariantCulture, out _));
-        if (pathArgument is not null)
-        {
-            window.OpenStartupFile(pathArgument);
-        }
-        var beatArgument = arguments.FirstOrDefault(item => double.TryParse(item,
-            System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _));
-        if (beatArgument is not null && double.TryParse(beatArgument,
-                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var beat))
-        {
-            window.SetStartupBeat(beat);
-        }
-        // 程序启动始终显示主界面（谱面库页），编辑器只是其中的子页面。
-        // 仅显式 --editor 参数时直接进入编辑器（供自动化/外部调用使用）。
-        if (arguments.Contains("--editor", StringComparer.OrdinalIgnoreCase))
-        {
-            window.EnterEditor();
-        }
         window.Activate();
+
+        // 带谱面路径或 --editor 参数时，在独立编辑器子窗口中打开（主界面保持可用）。
+        var wantsEditor = arguments.Contains("--editor", StringComparer.OrdinalIgnoreCase);
+        if (pathArgument is not null || wantsEditor)
+        {
+            var editor = MainWindow.OpenEditorWindow(pathArgument);
+            var beatArgument = arguments.FirstOrDefault(item => double.TryParse(item,
+                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _));
+            if (editor is not null && beatArgument is not null &&
+                double.TryParse(beatArgument, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var beat))
+            {
+                editor.SetStartupBeat(beat);
+            }
+        }
         if (arguments.Contains("--preview") ||
             Environment.GetEnvironmentVariable("PHIEDIT_OPEN_PREVIEW") == "1")
         {

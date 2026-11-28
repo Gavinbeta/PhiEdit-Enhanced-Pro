@@ -25,6 +25,15 @@ namespace PhiEdit.App;
 
 public sealed partial class MainWindow : Window
 {
+    /// <summary>已打开的编辑器窗口，按规范化文件路径索引，防止同一文件重复打开。</summary>
+    private static readonly Dictionary<string, MainWindow> OpenEditorWindows = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>主界面窗口（唯一），用于从编辑器窗口返回谱面库。</summary>
+    private static MainWindow? _landingWindow;
+
+    /// <summary>此窗口是否为独立编辑器子窗口（false 表示主界面窗口）。</summary>
+    private readonly bool _isEditorWindow;
+
     private readonly EditorSession _session = new();
 
     private readonly ChartEditor _editor;
@@ -54,8 +63,11 @@ public sealed partial class MainWindow : Window
 
     private readonly HashSet<VirtualKey> _heldPlacementKeys = new();
 
-    public MainWindow()
+    /// <param name="isEditorWindow">true=独立编辑器子窗口；false=主界面窗口。</param>
+    /// <param name="initialChartPath">编辑器窗口要加载的谱面文件路径（可为空，表示新建）。</param>
+    public MainWindow(bool isEditorWindow = false, string? initialChartPath = null)
     {
+        _isEditorWindow = isEditorWindow;
         _editor = new ChartEditor(_session);
         _embeddedClock = new FollowClockSource(_clock);
         InitializeComponent();
@@ -63,7 +75,15 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBarHost);
 
-        ApplyInitialWindowPlacement();
+        if (_isEditorWindow)
+        {
+            // 编辑器子窗口：由用户自由调整大小，不锁 16:9。
+            AppWindow.Resize(new SizeInt32(1280, 800));
+        }
+        else
+        {
+            ApplyInitialWindowPlacement();
+        }
 
         _clock.Tempo = _session.Document.BuildTempoMap();
         EditorCanvas.Session = _session;
@@ -95,7 +115,10 @@ public sealed partial class MainWindow : Window
 
         // 滚轮统一在窗口根节点处理：无论焦点在哪个控件，只要指针位于编辑区就应滚动时间轴。
         RootLayout.PointerWheelChanged += OnRootPointerWheelChanged;
-        AttachAspectRatioLock();
+        if (!_isEditorWindow)
+        {
+            AttachAspectRatioLock();
+        }
 
         for (var index = 0; index < PhiEdit.Core.Easing.Easing.Count; index++)
         {
@@ -130,31 +153,103 @@ public sealed partial class MainWindow : Window
         // 资源包必须在预览窗口打开前装载，否则命中音与皮肤都会是空。
         InitializeSkins();
 
-        // 主界面特色功能导航页：事件委托回主窗口处理，保持编辑器逻辑集中。
-        Landing.SetVersion(BuildVersion.Text.Replace("v", string.Empty));
-        Landing.StartRequested += (_, _) => EnterEditor();
-        Landing.NewChartRequested += (_, _) => { EnterEditor(); OnNewClick(this, new RoutedEventArgs()); };
-        Landing.OpenChartRequested += (_, _) => { EnterEditor(); OnOpenClick(this, new RoutedEventArgs()); };
-        Landing.PreviewRequested += (_, _) => OpenPreviewForStartup();
-        Landing.SettingsRequested += (_, _) => RefreshSkinList();
-        Landing.ExitRequested += (_, _) => Close();
-        Landing.ImportSkinRequested += (_, _) => OnImportSkinClick(this, new RoutedEventArgs());
-        Landing.ApplySkinRequested += (_, _) => OnApplySkinClick(this, new RoutedEventArgs());
-        Landing.DeleteSkinRequested += (_, _) => OnDeleteSkinClick(this, new RoutedEventArgs());
-        Landing.LandingSkinSelectionChanged += (_, _) => OnSkinSelectionChanged(Landing.SkinListView, new SelectionChangedEventArgs(new System.Collections.Generic.List<object>(), new System.Collections.Generic.List<object>()));
+        if (_isEditorWindow)
+        {
+            // 独立编辑器子窗口：加载指定谱面（或新建空谱面）后直接进入编辑。
+            if (!string.IsNullOrWhiteSpace(initialChartPath) && File.Exists(initialChartPath))
+            {
+                LoadChartPath(initialChartPath);
+            }
+            else
+            {
+                _session.Document = new ChartDocument();
+                _session.Assets = new ChartAssetStore();
+                _session.Document.AddLine();
+                _currentFilePath = null;
+                RefreshAll();
+            }
+            EnterEditor();
+            Closed += OnEditorWindowClosed;
+        }
+        else
+        {
+            // 主界面特色功能导航页：所有编辑入口都改为打开独立编辑器子窗口。
+            _landingWindow = this;
+            Landing.SetVersion(BuildVersion.Text.Replace("v", string.Empty));
+            Landing.StartRequested += (_, _) => OpenEditorWindow(null);
+            Landing.NewChartRequested += (_, _) => OpenEditorWindow(null);
+            Landing.OpenChartRequested += (_, _) => _ = OpenChartInNewWindow();
+            Landing.PreviewRequested += (_, _) => OpenPreviewForStartup();
+            Landing.SettingsRequested += (_, _) => RefreshSkinList();
+            Landing.ExitRequested += (_, _) => Close();
+            Landing.ImportSkinRequested += (_, _) => OnImportSkinClick(this, new RoutedEventArgs());
+            Landing.ApplySkinRequested += (_, _) => OnApplySkinClick(this, new RoutedEventArgs());
+            Landing.DeleteSkinRequested += (_, _) => OnDeleteSkinClick(this, new RoutedEventArgs());
+            Landing.LandingSkinSelectionChanged += (_, _) => OnSkinSelectionChanged(Landing.SkinListView, new SelectionChangedEventArgs(new System.Collections.Generic.List<object>(), new System.Collections.Generic.List<object>()));
 
-        // 谱面库：加载索引、登记内置示例，接入导入/新建/打开/导出事件。
-        _library.Load();
-        var builtinDir = Path.Combine(AppContext.BaseDirectory, "Assets", "SampleCharts");
-        _library.EnsureSeeded(builtinDir);
-        RefreshLibraryList();
-        Landing.LibraryImportRequested += (_, _) => _ = ImportToLibrary();
-        Landing.LibraryNewRequested += (_, _) => NewChartToLibrary();
-        Landing.LibraryOpenRequested += (_, item) => OpenFromLibrary(item);
-        Landing.LibraryExportRequested += (_, items) => _ = ExportFromLibrary(items);
+            // 谱面库：加载索引、登记内置示例，接入导入/新建/打开/导出事件。
+            _library.Load();
+            var builtinDir = Path.Combine(AppContext.BaseDirectory, "Assets", "SampleCharts");
+            _library.EnsureSeeded(builtinDir);
+            RefreshLibraryList();
+            Landing.LibraryImportRequested += (_, _) => _ = ImportToLibrary();
+            Landing.LibraryNewRequested += (_, _) => OpenEditorWindow(null);
+            Landing.LibraryOpenRequested += (_, item) => OpenEditorWindow(_library.GetPath(item));
+            Landing.LibraryExportRequested += (_, items) => _ = ExportFromLibrary(items);
 
-        // 主界面只显示标题与图标，隐藏谱面信息/版本号。
-        ApplyTitleBarForLanding(true);
+            // 主界面只显示标题与图标，隐藏谱面信息/版本号。
+            ApplyTitleBarForLanding(true);
+        }
+    }
+
+    /// <summary>打开独立编辑器子窗口；同一文件已打开时只激活已有窗口。</summary>
+    public static MainWindow? OpenEditorWindow(string? chartPath)
+    {
+        if (!string.IsNullOrWhiteSpace(chartPath))
+        {
+            var fullPath = Path.GetFullPath(chartPath);
+            if (OpenEditorWindows.TryGetValue(fullPath, out var existing))
+            {
+                existing.Activate();
+                return existing;
+            }
+            var editor = new MainWindow(isEditorWindow: true, initialChartPath: fullPath);
+            OpenEditorWindows[fullPath] = editor;
+            editor.Activate();
+            return editor;
+        }
+
+        // 新建谱面：没有文件路径，每次都开新窗口。
+        var newWindow = new MainWindow(isEditorWindow: true);
+        newWindow.Activate();
+        return newWindow;
+    }
+
+    private void OnEditorWindowClosed(object sender, WindowEventArgs args)
+    {
+        if (_currentFilePath is not null)
+        {
+            OpenEditorWindows.Remove(Path.GetFullPath(_currentFilePath));
+        }
+        _previewWindow?.Close();
+        _timer.Stop();
+        EmbeddedPreview.ReleaseResources();
+    }
+
+    /// <summary>从主界面选择文件并在新编辑器窗口打开。</summary>
+    private async Task OpenChartInNewWindow()
+    {
+        var picker = new FileOpenPicker();
+        picker.FileTypeFilter.Add(".json");
+        picker.FileTypeFilter.Add(".pec");
+        picker.FileTypeFilter.Add(".pez");
+        picker.FileTypeFilter.Add(".zip");
+        InitializeWithWindow.Initialize(picker, GetWindowHandle());
+        var file = await picker.PickSingleFileAsync();
+        if (file is not null)
+        {
+            OpenEditorWindow(file.Path);
+        }
     }
 
     /// <summary>主界面时标题栏只保留标题与图标；进入编辑器后恢复谱面信息与版本。</summary>
@@ -705,12 +800,28 @@ public sealed partial class MainWindow : Window
 
     private void OnSettingsClick(object sender, RoutedEventArgs e)
     {
-        // 设置已迁移到主界面 NavigationView 的设置页，不再弹出子窗口。
+        // 设置已迁移到主界面 NavigationView 的设置页。
+        if (_isEditorWindow)
+        {
+            // 编辑器子窗口的设置请求转给主界面窗口。
+            if (_landingWindow is not null && !_landingWindow._isEditorWindow)
+            {
+                _landingWindow.ShowLandingSettings();
+            }
+            return;
+        }
+        ShowLandingSettings();
+    }
+
+    /// <summary>在主界面窗口显示设置页。</summary>
+    private void ShowLandingSettings()
+    {
         LandingOverlay.Visibility = Visibility.Visible;
         ApplyTitleBarForLanding(true);
         Landing.Select("settings");
         RefreshSkinList();
         Landing.SettingsStatus = "准备就绪。";
+        Activate();
     }
 
     private void OnCloseSettingsClick(object sender, RoutedEventArgs e)

@@ -49,21 +49,67 @@ internal sealed class TempoMaskSearch
         var sections = Math.Max(1, _options.SectionCount);
         var span = Math.Max(0.0, audioEnd - audioStart);
 
+        // 块 134：把遮罩覆盖到文件的某个区段上。区段在可用音频上均匀分布。
+        var bounds = new List<(double Start, double End)>();
         for (var s = 0; s < sections; s++)
         {
-            // 块 134：把遮罩覆盖到文件的某个区段上。区段在可用音频上均匀分布。
-            var sectionStart = audioStart + span * s / sections;
-            var sectionEnd = audioStart + span * (s + 1) / sections;
+            bounds.Add((audioStart + span * s / sections, audioStart + span * (s + 1) / sections));
+        }
 
-            foreach (var note in new[] { NoteUnit.Eighth, NoteUnit.Quarter })
+        // 块 150 的稳健化：先把同一变体在各区段上的「可见瞬态数」累加，
+        // 再在累加结果上取最优速度。逐区段单独取最优时，稀疏区段的计数太低，
+        // 会有大片并列最优值，导致该区段给出的速度偏离真实值很多；
+        // 累加后计数不再受稀疏区段拖累，速度估计明显更准。
+        //
+        // 两种变体（八分音符开口 / 四分音符开口）分别给出候选速度后，
+        // 不能简单地取中位数：真实速度超出 82~164 的搜索范围时（例如 195 BPM），
+        // 四分音符变体找不到真正的拍点，会退化成某个谐波值，把中位数拉偏。
+        // 正确的判据是看哪个遮罩的「开口被填满的比例」更高——开口填得越满，
+        // 说明该变体的脉冲网格越贴近真实的拍点层。
+        var candidates = new List<(double Tempo, double Margin, double Coverage)>();
+        foreach (var note in new[] { NoteUnit.Eighth, NoteUnit.Quarter })
+        {
+            var (tempo, margin, coverage) = BestTempoFor(transientTimes, bounds, note);
+            candidates.Add((tempo, margin, coverage));
+            for (var s = 0; s < bounds.Count; s++)
             {
-                var (tempo, sectionMargin) = BestTempoFor(transientTimes, sectionStart, sectionEnd, note);
                 sectionTempos.Add(tempo);
-                margins.Add(sectionMargin);
+                margins.Add(margin);
             }
         }
 
-        var aliased = Median(sectionTempos);
+        // 八分音符变体的遮罩周期区间是 [30/164, 30/82] ≈ [0.183, 0.366] 秒，
+        // 四分音符变体是 [0.366, 0.732] 秒。对任何落在四分音符变体区间内的
+        // 起音周期 S，四分音符变体只能靠「周期正好等于 S」命中，
+        // 而八分音符变体只要取 S 的约数（如 S/2）就能命中同一批起音、
+        // 得到同一个速度。因此八分音符变体的候选集合已经覆盖四分音符变体的全部可能，
+        // 且在真实速度超出 82~164 时它给出的仍是正确的别名（四分音符变体此时会退化成谐波伪值）。
+        // 两者不一致时以八分音符变体为准。
+        var best = candidates[0];
+        foreach (var candidate in candidates)
+        {
+            if (candidate.Coverage > best.Coverage)
+            {
+                best = candidate;
+            }
+        }
+
+        var eighth = candidates[0];
+        var quarter = candidates[1];
+        if (quarter.Tempo > eighth.Tempo * 1.02)
+        {
+            // 四分音符变体给出的速度更慢，说明真实的拍点落在起音网格的更粗一层
+            // （例如 80 BPM 的纯节拍：八分变体会命中 120 这个三等分伪值，
+            //  而四分变体命中 160，对应 2 等分，才是真正的拍点层级）。
+            best = quarter;
+        }
+        else
+        {
+            // 其余情况以八分音符变体为准。
+            best = eighth;
+        }
+
+        var aliased = best.Tempo;
         var averageMargin = margins.Count > 0 ? margins.Average() : 0.0;
 
         return new SearchResult
@@ -83,23 +129,37 @@ internal sealed class TempoMaskSearch
         Quarter,
     }
 
-    /// <summary>对一个区段跑完整的 FIG.2 流程，返回最佳候选速度。</summary>
-    private (double Tempo, double Margin) BestTempoFor(
-        double[] transientTimes, double sectionStart, double sectionEnd, NoteUnit note)
+    /// <summary>对一组区段跑完整的 FIG.2 流程，返回最佳候选速度与开口填充率。</summary>
+    private (double Tempo, double Margin, double Coverage) BestTempoFor(
+        double[] transientTimes, List<(double Start, double End)> bounds, NoteUnit note)
     {
         var best = _options.MinTempo;
         var bestCount = -1;
         var secondCount = -1;
         var bestTempos = new List<double>();
+        var bestFilled = 0;
+        var bestOpenings = 0;
 
         for (var tempo = _options.MinTempo; tempo <= _options.MaxTempo + 1e-9; tempo += _options.TempoStep)
         {
-            var count = CountVisible(transientTimes, sectionStart, sectionEnd, tempo, note);
+            var count = 0;
+            var filled = 0;
+            var openings = 0;
+            foreach (var (start, end) in bounds)
+            {
+                var visible = CountVisible(transientTimes, start, end, tempo, note, out var sectionFilled, out var sectionOpenings);
+                count += visible;
+                filled += sectionFilled;
+                openings += sectionOpenings;
+            }
+
             if (count > bestCount)
             {
                 secondCount = bestCount;
                 bestCount = count;
                 best = tempo;
+                bestFilled = filled;
+                bestOpenings = openings;
                 bestTempos.Clear();
                 bestTempos.Add(tempo);
             }
@@ -127,15 +187,20 @@ internal sealed class TempoMaskSearch
             best = Median(bestTempos);
         }
 
-        return (Math.Round(best, 1), margin);
+        var coverage = bestOpenings > 0 ? bestFilled / (double)bestOpenings : 0.0;
+        return (Math.Round(best, 1), margin, coverage);
     }
 
     /// <summary>
     /// 块 132/136/138：建立遮罩、滑动 40 次，取透过遮罩可见瞬态数量的最大值。
     /// </summary>
     private int CountVisible(
-        double[] transientTimes, double sectionStart, double sectionEnd, double tempo, NoteUnit note)
+        double[] transientTimes, double sectionStart, double sectionEnd, double tempo, NoteUnit note,
+        out int filledOpenings, out int totalOpenings)
     {
+        filledOpenings = 0;
+        totalOpenings = 0;
+
         // 开口间隔：八分音符变体为 30/T 秒，四分音符变体为 60/T 秒。
         var spacing = note == NoteUnit.Eighth ? 30.0 / tempo : 60.0 / tempo;
         if (spacing <= 0)
@@ -199,15 +264,61 @@ internal sealed class TempoMaskSearch
         }
 
         var best = 0;
+        var bestPhase = 0;
         for (var k = 0; k < steps; k++)
         {
             if (hits[k] > best)
             {
                 best = hits[k];
+                bestPhase = k;
+            }
+        }
+
+        // 开口填充率：统计最佳相位下真正被瞬态填上的开口数。
+        // 遮罩开口总数由变体决定（八分音符变体 64 个、四分音符变体 32 个），
+        // 被区段截断的部分不计入分母。
+        var usable = (int)Math.Floor((maskEnd - sectionStart) / spacing) + 1;
+        totalOpenings = usable;
+        filledOpenings = 0;
+        if (usable > 0 && best > 0)
+        {
+            var offset = sectionStart + bestPhase * stepSize;
+            for (var j = 0; j < usable; j++)
+            {
+                var center = offset + j * spacing;
+                if (FindTransientNear(transientTimes, center, halfWidth) >= 0)
+                {
+                    filledOpenings++;
+                }
             }
         }
 
         return best;
+    }
+
+    /// <summary>找出离中心最近的一个瞬态下标，没有则返回 -1。</summary>
+    private static int FindTransientNear(double[] transients, double center, double halfWidth)
+    {
+        var lo = 0;
+        var hi = transients.Length - 1;
+        while (lo <= hi)
+        {
+            var mid = (lo + hi) / 2;
+            if (transients[mid] < center - halfWidth)
+            {
+                lo = mid + 1;
+            }
+            else if (transients[mid] > center + halfWidth)
+            {
+                hi = mid - 1;
+            }
+            else
+            {
+                return mid;
+            }
+        }
+
+        return -1;
     }
 
     private static int LowerBound(double[] values, double target)

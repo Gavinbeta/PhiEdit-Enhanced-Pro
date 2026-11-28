@@ -9,6 +9,13 @@ public sealed class BpmAnalysisResult
     /// <summary>倍频修正之前的「别名速度」。</summary>
     public double AliasedBpm { get; init; }
 
+    /// <summary>
+    /// 慢一层的读法（DJ half-time），即 <see cref="Bpm"/> 的一半。
+    /// 同一段音乐既可以按全速理解，也可以按半速理解（例如 196 BPM 的曲子
+    /// 也可以听成 98 BPM 的 half-time），两种读法都保留下来供界面切换。
+    /// </summary>
+    public double HalfTimeBpm { get; init; }
+
     /// <summary>是否触发了倍频修正（专利 FIG.3 块 174）。</summary>
     public bool FoldUpApplied { get; init; }
 
@@ -24,11 +31,20 @@ public sealed class BpmAnalysisResult
     /// </summary>
     public IReadOnlyList<double> BeatGrid { get; init; } = Array.Empty<double>();
 
+    /// <summary>半速读法对应的四分音符拍点网格（秒，升序）。</summary>
+    public IReadOnlyList<double> HalfTimeBeatGrid { get; init; } = Array.Empty<double>();
+
     /// <summary>检测到的瞬态位置（秒，升序）。</summary>
     public IReadOnlyList<double> TransientPositions { get; init; } = Array.Empty<double>();
 
     /// <summary>贝斯频带检测到的瞬态位置（秒，升序），用于展示倍频判定的依据。</summary>
     public IReadOnlyList<double> BassTransientPositions { get; init; } = Array.Empty<double>();
+
+    /// <summary>每个瞬态的强度（窗口内的高度变化），与 <see cref="TransientPositions"/> 一一对应。</summary>
+    public IReadOnlyList<double> TransientStrengths { get; init; } = Array.Empty<double>();
+
+    /// <summary>每个贝斯瞬态的强度，与 <see cref="BassTransientPositions"/> 一一对应。</summary>
+    public IReadOnlyList<double> BassTransientStrengths { get; init; } = Array.Empty<double>();
 
     /// <summary>倍频判定中「折叠上升箱」占贝斯瞬态总数的比例。</summary>
     public double FoldUpRatio { get; init; }

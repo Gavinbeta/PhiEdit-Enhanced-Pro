@@ -53,6 +53,9 @@ internal sealed class AliasResolver
 
         /// <summary>半速箱（4E）占贝斯瞬态总数的比例。</summary>
         public required double HalfRatio { get; init; }
+
+        /// <summary>慢一层的读法（DJ half-time），即最终速度的一半。</summary>
+        public required double HalfTimeBpm { get; init; }
     }
 
     /// <summary>用瞬态间隔统计判定别名速度是否需要翻倍。</summary>
@@ -68,6 +71,7 @@ internal sealed class AliasResolver
                 FoldUpRatio = 0,
                 ReferenceRatio = 0,
                 HalfRatio = 0,
+                HalfTimeBpm = aliasedBpm,
             };
         }
 
@@ -162,6 +166,7 @@ internal sealed class AliasResolver
             FoldUpRatio = foldRatio,
             ReferenceRatio = referenceRatio,
             HalfRatio = halfRatio,
+            HalfTimeBpm = bpm / 2.0,
         };
     }
 }

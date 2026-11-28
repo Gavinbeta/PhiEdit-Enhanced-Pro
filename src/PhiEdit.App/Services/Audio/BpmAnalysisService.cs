@@ -22,21 +22,8 @@ public sealed class BpmAnalysisService
         return await Task.Run(() => AnalyzeBytes(bytes, path), cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>分析一段已解码的 PCM。</summary>
-    public static BpmAnalysisResult Analyze(PcmAudioBuffer buffer)
-    {
-        var frames = buffer.Frames;
-        var mono = new double[frames];
-        for (var i = 0; i < frames; i++)
-        {
-            mono[i] = (buffer.Samples[i * 2] + buffer.Samples[i * 2 + 1]) * 0.5;
-        }
-
-        return BpmAnalyzer.Analyze(mono, PcmAudioBuffer.SampleRate, new BpmAnalysisOptions());
-    }
-
-    /// <summary>分析一段字节内容：按扩展名判断是纯音频还是谱面包。</summary>
-    public static BpmAnalysisResult AnalyzeBytes(byte[] bytes, string name)
+    /// <summary>把字节内容解码为 PCM：谱面包取包内音乐，纯音频直接解码。</summary>
+    public static PcmAudioBuffer Decode(byte[] bytes, string name)
     {
         var extension = Path.GetExtension(name);
         if (PackageExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
@@ -54,9 +41,28 @@ public sealed class BpmAnalysisService
                 throw new InvalidDataException($"谱面包 {name} 内的音频读取失败。");
             }
 
-            return Analyze(AudioDecoder.Decode(audio, song));
+            return AudioDecoder.Decode(audio, song);
         }
 
-        return Analyze(AudioDecoder.Decode(bytes, name));
+        return AudioDecoder.Decode(bytes, name);
+    }
+
+    /// <summary>分析一段已解码的 PCM。</summary>
+    public static BpmAnalysisResult Analyze(PcmAudioBuffer buffer)
+    {
+        var frames = buffer.Frames;
+        var mono = new double[frames];
+        for (var i = 0; i < frames; i++)
+        {
+            mono[i] = (buffer.Samples[i * 2] + buffer.Samples[i * 2 + 1]) * 0.5;
+        }
+
+        return BpmAnalyzer.Analyze(mono, PcmAudioBuffer.SampleRate, new BpmAnalysisOptions());
+    }
+
+    /// <summary>分析一段字节内容：按扩展名判断是纯音频还是谱面包。</summary>
+    public static BpmAnalysisResult AnalyzeBytes(byte[] bytes, string name)
+    {
+        return Analyze(Decode(bytes, name));
     }
 }

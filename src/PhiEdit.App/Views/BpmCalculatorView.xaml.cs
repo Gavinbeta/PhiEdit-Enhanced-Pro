@@ -27,6 +27,9 @@ public sealed partial class BpmCalculatorView : UserControl
     public BpmCalculatorView()
     {
         InitializeComponent();
+        ReadModeCombo.Items.Add("全速");
+        ReadModeCombo.Items.Add("半速（DJ half-time）");
+        ReadModeCombo.SelectedIndex = 0;
     }
 
     private void OnPickAudioClick(object sender, RoutedEventArgs e) => PickAudioRequested?.Invoke(this, EventArgs.Empty);
@@ -76,22 +79,50 @@ public sealed partial class BpmCalculatorView : UserControl
     private void ShowResult(BpmAnalysisResult result)
     {
         SetBusy(false, "分析完成。");
+        _result = result;
+        ApplyButton.IsEnabled = result.Bpm > 0;
+        UpdateReadout();
+    }
 
-        BpmValue.Text = result.Bpm > 0 ? result.Bpm.ToString("0.##") : "--";
-        BpmHint.Text = result.Bpm <= 0
+    /// <summary>按当前选择的读法（全速 / 半速）刷新数值显示与时间轴。</summary>
+    private void UpdateReadout()
+    {
+        var result = _result;
+        if (result is null)
+        {
+            return;
+        }
+
+        var halfTime = ReadModeCombo.SelectedIndex == 1;
+        var bpm = halfTime ? result.HalfTimeBpm : result.Bpm;
+
+        BpmValue.Text = bpm > 0 ? bpm.ToString("0.##") : "--";
+        BpmHint.Text = bpm <= 0
             ? "未能确定速度"
-            : result.FoldUpApplied
-                ? $"由别名速度 {result.AliasedBpm:0.##} 翻倍得出"
-                : "别名速度即为真实速度";
+            : halfTime
+                ? $"半速读法 · 全速为 {result.Bpm:0.##} BPM"
+                : result.FoldUpApplied
+                    ? $"由别名速度 {result.AliasedBpm:0.##} 翻倍得出"
+                    : "别名速度即为真实速度";
 
         var confidence = (result.Confidence * 100).ToString("0");
+        var grid = halfTime ? result.HalfTimeBeatGrid : result.BeatGrid;
         DetailText.Text =
             $"别名速度 {result.AliasedBpm:0.##} BPM · 置信度 {confidence}% · " +
             $"分析时长 {result.DurationSeconds:0.0}s · 瞬态 {result.TransientCount} 个 · " +
-            $"拍点 {result.BeatGrid.Count} 个 · 拍长 {60.0 / Math.Max(result.Bpm, 1):0.000}s";
+            $"拍点 {grid.Count} 个 · 拍长 {60.0 / Math.Max(bpm, 1):0.000}s";
 
-        Timeline.Show(result);
-        ApplyButton.IsEnabled = result.Bpm > 0;
+        Timeline.Show(result, halfTime);
+    }
+
+    private void OnReadModeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_result is null)
+        {
+            return;
+        }
+
+        UpdateReadout();
     }
 
     /// <summary>在状态行显示一条提示信息。</summary>

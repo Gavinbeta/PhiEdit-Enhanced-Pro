@@ -143,6 +143,30 @@ public class BpmAnalyzerTests
     }
 
     [Fact]
+    public void Analyze_HalfTimeReading_IsHalfOfFullTime()
+    {
+        var signal = SynthesizeClicks(120, 20);
+        var result = BpmAnalyzer.Analyze(signal, SampleRate);
+
+        Assert.True(result.Bpm > 0);
+        Assert.Equal(result.Bpm / 2.0, result.HalfTimeBpm, 2);
+        Assert.NotEmpty(result.HalfTimeBeatGrid);
+    }
+
+    [Fact]
+    public void Analyze_AliasTempo_MatchesHalfOfTrueTempoWhenAboveSearchRange()
+    {
+        var bpm = 210.0;
+        var signal = SynthesizeClicks(bpm, 24);
+        var result = BpmAnalyzer.Analyze(signal, SampleRate);
+
+        // 真实速度超出专利 82~164 BPM 的搜索范围时，别名速度应接近真实速度的一半。
+        Assert.True(result.FoldUpApplied);
+        Assert.True(Math.Abs(result.AliasedBpm - bpm / 2.0) < 2.0,
+            $"别名速度 {result.AliasedBpm} 应接近 {bpm / 2.0}。");
+    }
+
+    [Fact]
     public void Options_Defaults_FollowPatentConstants()
     {
         var options = new BpmAnalysisOptions();

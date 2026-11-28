@@ -54,6 +54,13 @@
                     <TextBlock x:Name="DetailText" Text="选择音频后点击分析。"
                                FontSize="13" TextWrapping="Wrap"
                                Foreground="{ThemeResource TextSecondaryBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <ComboBox x:Name="ReadModeCombo" Header="速度读法"
+                                  SelectionChanged="OnReadModeChanged" MinWidth="180" />
+                        <TextBlock Text="同一段音乐既可按全速理解，也可按半速理解，例如 196 BPM ≈ 98 BPM。"
+                                   FontSize="12" TextWrapping="Wrap" MaxWidth="330"
+                                   Foreground="{ThemeResource TextSecondaryBrush}" />
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <ProgressRing x:Name="BusyRing" Width="18" Height="18" IsActive="False" />
                         <TextBlock x:Name="StatusText" Text="准备就绪。"

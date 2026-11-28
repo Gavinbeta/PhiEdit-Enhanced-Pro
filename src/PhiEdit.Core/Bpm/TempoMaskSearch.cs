@@ -41,7 +41,7 @@ internal sealed class TempoMaskSearch
     }
 
     /// <summary>在瞬态序列上搜索速度。</summary>
-    public SearchResult Search(double[] transientTimes, double audioStart, double audioEnd)
+    public SearchResult Search(double[] transientTimes, double audioStart, double audioEnd, double frameSeconds = 0)
     {
         var sectionTempos = new List<double>();
         var margins = new List<double>();
@@ -69,7 +69,7 @@ internal sealed class TempoMaskSearch
         var candidates = new List<(double Tempo, double Margin, double Coverage)>();
         foreach (var note in new[] { NoteUnit.Eighth, NoteUnit.Quarter })
         {
-            var (tempo, margin, coverage) = BestTempoFor(transientTimes, bounds, note);
+            var (tempo, margin, coverage) = BestTempoFor(transientTimes, bounds, note, frameSeconds);
             candidates.Add((tempo, margin, coverage));
             for (var s = 0; s < bounds.Count; s++)
             {
@@ -131,7 +131,7 @@ internal sealed class TempoMaskSearch
 
     /// <summary>对一组区段跑完整的 FIG.2 流程，返回最佳候选速度与开口填充率。</summary>
     private (double Tempo, double Margin, double Coverage) BestTempoFor(
-        double[] transientTimes, List<(double Start, double End)> bounds, NoteUnit note)
+        double[] transientTimes, List<(double Start, double End)> bounds, NoteUnit note, double frameSeconds)
     {
         var best = _options.MinTempo;
         var bestCount = -1;
@@ -147,7 +147,7 @@ internal sealed class TempoMaskSearch
             var openings = 0;
             foreach (var (start, end) in bounds)
             {
-                var visible = CountVisible(transientTimes, start, end, tempo, note, out var sectionFilled, out var sectionOpenings);
+                var visible = CountVisible(transientTimes, start, end, tempo, note, frameSeconds, out var sectionFilled, out var sectionOpenings);
                 count += visible;
                 filled += sectionFilled;
                 openings += sectionOpenings;
@@ -196,7 +196,7 @@ internal sealed class TempoMaskSearch
     /// </summary>
     private int CountVisible(
         double[] transientTimes, double sectionStart, double sectionEnd, double tempo, NoteUnit note,
-        out int filledOpenings, out int totalOpenings)
+        double frameSeconds, out int filledOpenings, out int totalOpenings)
     {
         filledOpenings = 0;
         totalOpenings = 0;
@@ -216,8 +216,10 @@ internal sealed class TempoMaskSearch
             return 0;
         }
 
-        // 块 132：开口宽为间隔的 10%。
-        var halfWidth = spacing * _options.OpeningWidthRatio * 0.5;
+        // 块 132：开口宽为间隔的 10%。但瞬态位置是按帧量化定位的，
+        // 开口比帧还窄时根本不可能框住瞬态（速度越快越明显：300 BPM 的
+        // 开口只有 5ms，而一帧就有 11.6ms）。因此开口半宽至少取半个帧长。
+        var halfWidth = Math.Max(spacing * _options.OpeningWidthRatio * 0.5, frameSeconds * 0.5);
         var steps = _options.PhaseIncrements;
         var stepSize = spacing / steps;
 

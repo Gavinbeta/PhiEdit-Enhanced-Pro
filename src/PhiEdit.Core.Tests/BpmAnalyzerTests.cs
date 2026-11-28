@@ -166,6 +166,29 @@ public class BpmAnalyzerTests
             $"别名速度 {result.AliasedBpm} 应接近 {bpm / 2.0}。");
     }
 
+    [Theory]
+    [InlineData(90)]
+    [InlineData(120)]
+    [InlineData(180)]
+    [InlineData(240)]
+    public void Analyze_BeatGrid_IsNeverEmptyAndAlignedWithQuarterNotes(double bpm)
+    {
+        var signal = SynthesizeClicks(bpm, 20);
+        var result = BpmAnalyzer.Analyze(signal, SampleRate);
+
+        // 拍点网格是给制谱对齐用的，速度测出来却给不出网格是不可接受的。
+        Assert.NotEmpty(result.BeatGrid);
+        Assert.NotEmpty(result.HalfTimeBeatGrid);
+
+        var quarter = 60.0 / bpm;
+        for (var i = 1; i < result.BeatGrid.Count; i++)
+        {
+            var gap = result.BeatGrid[i] - result.BeatGrid[i - 1];
+            Assert.True(Math.Abs(gap - quarter) < quarter * 0.01,
+                $"相邻拍点间隔应接近 {quarter}，实际 {gap}。");
+        }
+    }
+
     [Fact]
     public void Options_Defaults_FollowPatentConstants()
     {

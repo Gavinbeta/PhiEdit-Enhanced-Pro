@@ -23,7 +23,7 @@ internal sealed class BeatMapBuilder
     }
 
     /// <summary>由瞬态序列与最终 BPM 推导节拍位置（秒）。</summary>
-    public List<double> Build(double bpm, double[] transientTimes)
+    public List<double> Build(double bpm, double[] transientTimes, double frameSeconds = 0)
     {
         var beats = new List<double>();
         if (bpm <= 0 || transientTimes.Length == 0)
@@ -32,7 +32,10 @@ internal sealed class BeatMapBuilder
         }
 
         var eighth = 30.0 / bpm;
-        var halfWidth = eighth * _options.OpeningWidthRatio * 0.5;
+
+        // 开口宽为八分音符时值的 10%；但瞬态按帧定位，
+        // 开口比帧还窄时框不住瞬态，故半宽至少取半个帧长。
+        var halfWidth = Math.Max(eighth * _options.OpeningWidthRatio * 0.5, frameSeconds * 0.5);
 
         // 块 180：遮罩长 2 小节，即 8 个八分音符开口。
         var openingCount = _options.BeatMapMeasures * _options.BeatsPerMeasure * 2;

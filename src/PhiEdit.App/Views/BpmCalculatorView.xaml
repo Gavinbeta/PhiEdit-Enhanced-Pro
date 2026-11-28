@@ -45,10 +45,10 @@
                 <!-- 左：全速大字 + 半速小字 -->
                 <StackPanel Grid.Column="0" Spacing="2" MinWidth="230" VerticalAlignment="Center">
                     <TextBlock Text="BPM" FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
-                    <TextBlock x:Name="BpmValue" Text="全速--"
+                    <TextBlock x:Name="BpmValue" Text="全速 --"
                                FontSize="44" FontWeight="SemiBold"
                                Foreground="{ThemeResource TextPrimaryBrush}" />
-                    <TextBlock x:Name="BpmHalfValue" Text="半速--"
+                    <TextBlock x:Name="BpmHalfValue" Text="半速 --"
                                FontSize="22" Margin="0,4,0,0"
                                Foreground="{ThemeResource TextSecondaryBrush}" />
                 </StackPanel>

@@ -73,6 +73,17 @@ public sealed class BpmAnalysisOptions
     /// <summary>每小节要求的瞬态数量（专利为 4 个）。</summary>
     public int TransientsPerMeasure { get; init; } = 4;
 
+    /// <summary>
+    /// 是否用测出的别名速度重新折算「充足瞬态数」并再扫一遍。
+    /// </summary>
+    public bool RefineTransientCount { get; init; } = true;
+
+    /// <summary>
+    /// 二次扫描时「充足瞬态数」的折算系数：1 表示每个拍点一个瞬态，
+    /// 2 表示每个八分音符一个瞬态。
+    /// </summary>
+    public double RefineTransientFactor { get; init; } = 1.0;
+
     /// <summary>每小节的拍数。</summary>
     public int BeatsPerMeasure { get; init; } = 4;
 

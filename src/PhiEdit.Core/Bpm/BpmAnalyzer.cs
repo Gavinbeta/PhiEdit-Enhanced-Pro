@@ -63,7 +63,25 @@ public static class BpmAnalyzer
 
         // System 3：FIG.2 块 130-150。
         var search = new TempoMaskSearch(options);
-        var searched = search.Search(transientTimes, audioStart, audioEnd);
+        var searched = search.Search(transientTimes, audioStart, audioEnd, energy.FrameSeconds);
+
+        // 第二遍扫描：专利块 122 只说「充足瞬态数」的判定标准留给实现者决定。
+        // 第一遍用原文口径（每小节 4 个瞬态、假定 82 BPM），对快歌来说这个门槛
+        // 远低于实际拍数，检测比会在瞬态还很稀疏时就停下，导致遮罩搜索与拍点网格
+        // 都缺少数据。这里用第一遍得到的别名速度重新折算门槛，再扫一遍：
+        // 门槛 = 时长 × 别名速度 / 60（每拍一个瞬态），瞬态密度因此贴近实际拍数。
+        if (options.RefineTransientCount && searched.AliasedBpm > 0)
+        {
+            var span = audioEnd - audioStart;
+            var required = (int)Math.Ceiling(span * searched.AliasedBpm / 60.0 * options.RefineTransientFactor);
+            var refined = detector.Detect(energy.Smooth, energy.FrameSeconds, options.DetectionRatioFloor, required);
+            if (refined.Frames.Length > transientTimes.Length)
+            {
+                transients = refined;
+                transientTimes = ToTimes(refined.Frames, energy.FrameSeconds);
+                searched = search.Search(transientTimes, audioStart, audioEnd, energy.FrameSeconds);
+            }
+        }
 
         // System 4：FIG.3 块 160-174。仅使用最低非直流频带重跑瞬态检测。
         var bassTransients = detector.Detect(energy.SmoothBass, energy.FrameSeconds, options.BassDetectionRatioFloor);
@@ -71,7 +89,7 @@ public static class BpmAnalyzer
         var alias = new AliasResolver(options).Resolve(searched.AliasedBpm, bassTimes, bassTransients.Strengths);
 
         // System 5：FIG.4 块 180-198。
-        var beats = new BeatMapBuilder(options).Build(alias.Bpm, transientTimes);
+        var beats = new BeatMapBuilder(options).Build(alias.Bpm, transientTimes, energy.FrameSeconds);
 
         return new BpmAnalysisResult
         {
@@ -80,9 +98,9 @@ public static class BpmAnalyzer
             FoldUpApplied = alias.Folded,
             Confidence = Math.Clamp(searched.Margin, 0, 1),
             BeatPositions = beats,
-            BeatGrid = BuildQuarterGrid(alias.Bpm, beats, audioStart, audioEnd),
+            BeatGrid = BuildQuarterGrid(alias.Bpm, transientTimes, transients.Strengths, audioStart, audioEnd),
             HalfTimeBpm = Math.Round(alias.HalfTimeBpm, 2),
-            HalfTimeBeatGrid = BuildQuarterGrid(alias.HalfTimeBpm, beats, audioStart, audioEnd),
+            HalfTimeBeatGrid = BuildQuarterGrid(alias.HalfTimeBpm, transientTimes, transients.Strengths, audioStart, audioEnd),
             TransientPositions = transientTimes,
             TransientStrengths = transients.Strengths,
             BassTransientPositions = bassTimes,
@@ -172,22 +190,52 @@ public static class BpmAnalyzer
     }
 
     /// <summary>
-    /// 由最终 BPM 推出四分音符拍点网格。相位取自检测到的第一个拍点，
-    /// 网格覆盖整段被分析的音频（向前回推到音频开头）。
+    /// 由最终 BPM 推出四分音符拍点网格。
+    ///
+    /// 相位不能直接取第一个拍点：专利块 180-198 得到的拍点数组是八分音符粒度的，
+    /// 它的第一个元素可能落在八分音符位置上，若直接拿来当四分音符网格的相位，
+    /// 整条网格就会偏移半个拍，所有拍点都对不上起音。
+    /// 因此这里按起音强度搜索相位：让总强度最大的那些起音落在网格线上，
+    /// 再把网格向前回推到音频开头，保证连续覆盖全程。
     /// </summary>
-    private static IReadOnlyList<double> BuildQuarterGrid(double bpm, List<double> beats, double audioStart, double audioEnd)
+    private static IReadOnlyList<double> BuildQuarterGrid(
+        double bpm, double[] transientTimes, double[] strengths, double audioStart, double audioEnd)
     {
-        if (bpm <= 0 || beats.Count == 0)
+        if (bpm <= 0 || transientTimes.Length == 0)
         {
             return Array.Empty<double>();
         }
 
         var quarter = 60.0 / bpm;
-        var phase = beats[0];
+        var tolerance = Math.Max(quarter * 0.08, 0.03);
 
-        // 相位可能落在音频中段（密集段的首拍），回推到音频开头让网格连续覆盖全程。
-        var first = phase - Math.Ceiling((phase - audioStart) / quarter) * quarter;
-        if (first > audioStart)
+        var bestPhase = 0.0;
+        var bestScore = double.NegativeInfinity;
+        var steps = 240;
+        for (var step = 0; step < steps; step++)
+        {
+            var phase = quarter * step / steps;
+            double score = 0;
+            for (var i = 0; i < transientTimes.Length; i++)
+            {
+                var u = (transientTimes[i] - phase) / quarter;
+                var distance = Math.Abs(u - Math.Round(u)) * quarter;
+                if (distance <= tolerance)
+                {
+                    score += strengths.Length == transientTimes.Length ? strengths[i] : 1.0;
+                }
+            }
+
+            if (score > bestScore)
+            {
+                bestScore = score;
+                bestPhase = phase;
+            }
+        }
+
+        // 把相位回推到音频开头，让网格连续覆盖全程。
+        var first = bestPhase - Math.Ceiling((bestPhase - audioStart) / quarter) * quarter;
+        while (first > audioStart)
         {
             first -= quarter;
         }

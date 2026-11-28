@@ -36,8 +36,8 @@ public sealed partial class BpmCalculatorView : UserControl
         SourceText.Text = path;
         SetBusy(true, "正在解码音频…");
         _result = null;
-        BpmValue.Text = "全速--";
-        BpmHalfValue.Text = "半速--";
+        BpmValue.Text = "全速 --";
+        BpmHalfValue.Text = "半速 --";
         DurationValue.Text = "--";
         TransientValue.Text = "--";
         BeatValue.Text = "--";
@@ -71,8 +71,8 @@ public sealed partial class BpmCalculatorView : UserControl
     {
         SetBusy(false, "分析完成。");
 
-        BpmValue.Text = result.Bpm > 0 ? $"全速{result.Bpm:0.00}" : "全速--";
-        BpmHalfValue.Text = result.HalfTimeBpm > 0 ? $"半速{result.HalfTimeBpm:0.00}" : "半速--";
+        BpmValue.Text = result.Bpm > 0 ? $"全速 {result.Bpm:0.00}" : "全速 --";
+        BpmHalfValue.Text = result.HalfTimeBpm > 0 ? $"半速 {result.HalfTimeBpm:0.00}" : "半速 --";
 
         DurationValue.Text = $"{result.DurationSeconds:0.0}s";
         TransientValue.Text = $"{result.TransientCount} 个";

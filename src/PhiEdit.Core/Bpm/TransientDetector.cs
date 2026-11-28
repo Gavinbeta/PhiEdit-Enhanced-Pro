@@ -46,11 +46,20 @@ internal sealed class TransientDetector
     /// <summary>在平滑能量曲线上检测瞬态。</summary>
     public TransientResult Detect(double[] smoothEnergy, double frameSeconds)
     {
-        return Detect(smoothEnergy, frameSeconds, _options.DetectionRatioFloor);
+        return Detect(smoothEnergy, frameSeconds, _options.DetectionRatioFloor, -1);
     }
 
     /// <summary>在平滑能量曲线上检测瞬态，并指定检测比下限。</summary>
     public TransientResult Detect(double[] smoothEnergy, double frameSeconds, double ratioFloor)
+    {
+        return Detect(smoothEnergy, frameSeconds, ratioFloor, -1);
+    }
+
+    /// <summary>
+    /// 在平滑能量曲线上检测瞬态。requiredCount 为负时按专利块 122 的原始口径
+    /// （每小节 4 个瞬态、假定 82 BPM）计算「充足瞬态数」。
+    /// </summary>
+    public TransientResult Detect(double[] smoothEnergy, double frameSeconds, double ratioFloor, int requiredCount)
     {
         if (smoothEnergy.Length < 4)
         {
@@ -76,7 +85,9 @@ internal sealed class TransientDetector
         // 这里用音频总时长换算成小节数。
         var durationSeconds = smoothEnergy.Length * frameSeconds;
         var measureSeconds = _options.BeatsPerMeasure * 60.0 / _options.ReferenceTempo;
-        var required = (int)Math.Ceiling(_options.TransientsPerMeasure * durationSeconds / measureSeconds);
+        var required = requiredCount > 0
+            ? requiredCount
+            : (int)Math.Ceiling(_options.TransientsPerMeasure * durationSeconds / measureSeconds);
 
         var ratio = _options.InitialDetectionRatio;
         var frames = Array.Empty<int>();

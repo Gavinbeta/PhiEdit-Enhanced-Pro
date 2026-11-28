@@ -12,7 +12,7 @@ public partial class App : Application
     private static readonly Dictionary<string, EditorWindow> OpenEditors = new(StringComparer.OrdinalIgnoreCase);
     private static readonly List<EditorWindow> EditorsWithoutFile = new();
 
-    public static string VersionText => "1.13.3_BETA3";
+    public static string VersionText => "1.13.3_BETA4";
 
     public App()
     {

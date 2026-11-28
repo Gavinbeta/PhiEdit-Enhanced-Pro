@@ -19,7 +19,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>PhiEdit.App</RootNamespace>
     <ApplicationTitle>PhiEdit Enhanced Pro</ApplicationTitle>
-    <Version>1.13.3-BETA3</Version>
+    <Version>1.13.3-BETA4</Version>
     <AssemblyVersion>1.10.0.0</AssemblyVersion>
     <FileVersion>1.10.0.0</FileVersion>
     <!-- 高 DPI 清晰渲染：声明 PerMonitorV2 感知，避免系统位图缩放导致界面模糊 -->

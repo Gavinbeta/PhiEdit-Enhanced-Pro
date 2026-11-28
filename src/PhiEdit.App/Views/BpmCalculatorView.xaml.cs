@@ -41,6 +41,7 @@ public sealed partial class BpmCalculatorView : UserControl
         BpmValue.Text = "全速 --";
         BpmHalfValue.Text = "半速 --";
         TrustValue.Text = "可信度 --";
+        TrustAdvice.Text = string.Empty;
         DurationValue.Text = "--";
         TransientValue.Text = "--";
         BeatValue.Text = "--";
@@ -76,6 +77,8 @@ public sealed partial class BpmCalculatorView : UserControl
             BpmHalfValue.Text = "半速 --";
             TrustValue.Text = "检测失败";
             TrustValue.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.IndianRed);
+            TrustAdvice.Text = BuildAdvice(BpmTrustLevel.Failed);
+            TrustAdvice.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.IndianRed);
             WarningText.Text = $"无法分析此音频：{exception.Message}";
         }
     }
@@ -95,6 +98,9 @@ public sealed partial class BpmCalculatorView : UserControl
             BpmHalfValue.Text = "半速 --";
             TrustValue.Text = "检测失败";
             TrustValue.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(
+                Microsoft.UI.Colors.IndianRed);
+            TrustAdvice.Text = BuildAdvice(BpmTrustLevel.Failed);
+            TrustAdvice.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(
                 Microsoft.UI.Colors.IndianRed);
             WarningText.Text = "无法分析此音频，请检查音频文件或更换文件。";
             Timeline.Clear();
@@ -133,6 +139,11 @@ public sealed partial class BpmCalculatorView : UserControl
         TrustValue.Foreground = trustBrush;
         RecommendedValue.Foreground = trustBrush;
 
+        // 可信度右侧并列一条「建议做法」：光看等级不够，得知道下一步做什么。
+        // 颜色沿用可信度的画刷，等级与处置建议保持一致。
+        TrustAdvice.Text = BuildAdvice(assessment.TrustLevel);
+        TrustAdvice.Foreground = trustBrush;
+
         DurationValue.Text = $"{result.DurationSeconds:0.0}s";
         TransientValue.Text = $"{result.TransientCount} 个";
         BeatValue.Text = $"{result.BeatGrid.Count} 个";
@@ -153,6 +164,23 @@ public sealed partial class BpmCalculatorView : UserControl
 
         Timeline.Show(result);
     }
+
+    /// <summary>
+    /// 按可信等级给出「建议做法」：紧跟在可信度右侧的一句话，
+    /// 告诉用户拿到这个结果之后该做什么。
+    ///
+    /// 与 <see cref="BuildGuidance"/> 分工不同：那条说明「检测到了什么」，
+    /// 这一条说明「该怎么办」，两者互不重复。
+    /// </summary>
+    private static string BuildAdvice(BpmTrustLevel level) => level switch
+    {
+        BpmTrustLevel.High => "可直接采用",
+        BpmTrustLevel.Medium => "建议试听确认",
+        BpmTrustLevel.Low => "建议使用其他软件二次确认",
+        BpmTrustLevel.VariableTempo => "建议分段标记速度",
+        BpmTrustLevel.Failed => "请更换音频文件",
+        _ => string.Empty,
+    };
 
     /// <summary>
     /// 按可信等级给出面向制谱用户的提示，措辞区分「可作初始值」、

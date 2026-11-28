@@ -41,7 +41,7 @@
         <Border Grid.Row="2" Style="{StaticResource PanelCardStyle}" Margin="0,14,0,0">
             <Grid ColumnDefinitions="Auto,*">
                 <!-- 左：建议值大字 + 全速/半速小字 -->
-                <StackPanel Grid.Column="0" Spacing="2" MinWidth="230" VerticalAlignment="Center">
+                <StackPanel Grid.Column="0" Spacing="2" MinWidth="230" MaxWidth="330" VerticalAlignment="Center">
                     <TextBlock x:Name="RecommendedValue" Text="建议值 --"
                                FontSize="44" FontWeight="SemiBold"
                                Foreground="{ThemeResource TextPrimaryBrush}" />
@@ -51,9 +51,16 @@
                     <TextBlock x:Name="BpmHalfValue" Text="半速 --"
                                FontSize="22" Margin="0,2,0,0"
                                Foreground="{ThemeResource TextSecondaryBrush}" />
-                    <TextBlock x:Name="TrustValue" Text="可信度 --"
-                               FontSize="15" Margin="0,8,0,0" FontWeight="SemiBold"
-                               Foreground="{ThemeResource TextPrimaryBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,8,0,0">
+                        <TextBlock x:Name="TrustValue" Text="可信度 --"
+                                   FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   Foreground="{ThemeResource TextPrimaryBrush}" />
+                        <!-- 可信度右侧并列一句行动建议：看到等级就知道下一步该做什么 -->
+                        <TextBlock x:Name="TrustAdvice" Text=""
+                                   FontSize="13" VerticalAlignment="Center"
+                                   MaxWidth="250" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextSecondaryBrush}" />
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- 右：详细信息 -->

@@ -18,12 +18,10 @@ public sealed class LibraryCard
         CardHeight = cardHeight;
         Name = item.Name;
         Subtitle = item.Subtitle;
-        SourceLabel = item.Source switch
-        {
-            ChartLibrarySource.Builtin => "示例",
-            ChartLibrarySource.Created => "新建",
-            _ => "导入",
-        };
+        var seconds = item.DurationSeconds > 0 ? (int)Math.Round(item.DurationSeconds) : 0;
+        DurationLabel = seconds > 0
+            ? $"({seconds / 60}分{seconds % 60}秒)"
+            : "(时长未知)";
         if (!string.IsNullOrWhiteSpace(backgroundPath) && File.Exists(backgroundPath))
         {
             try
@@ -42,7 +40,7 @@ public sealed class LibraryCard
     public double CardHeight { get; }
     public string Name { get; }
     public string Subtitle { get; }
-    public string SourceLabel { get; }
+    public string DurationLabel { get; }
     public BitmapImage? Background { get; }
 }
 
@@ -110,12 +108,16 @@ public sealed partial class LandingPage : UserControl
         {
             return;
         }
-        _libraryCards.Clear();
+        // 必须创建新列表实例：WinUI 检测到 ItemsSource 引用未变时不会重新渲染，
+        // 这会导致导入谱面后列表不刷新（要重启才显示）。
+        var cards = new List<LibraryCard>();
         foreach (var item in _libraryItems)
         {
-            _libraryCards.Add(new LibraryCard(item, _backgroundResolver(item), width, width * CardAspect));
+            cards.Add(new LibraryCard(item, _backgroundResolver(item), width, width * CardAspect));
         }
-        LibraryList.ItemsSource = _libraryCards;
+        _libraryCards.Clear();
+        _libraryCards.AddRange(cards);
+        LibraryList.ItemsSource = cards;
         UpdateLibrarySelectionUI();
     }
 
@@ -251,9 +253,21 @@ public sealed partial class LandingPage : UserControl
 
     private void ExitMultiSelect()
     {
+        // 必须在 Multiple 模式下先清空选中项，再切回 Single，
+        // 否则 WinUI 的 SelectedItems 集合会因模式切换进入无效状态而抛 COMException。
+        try
+        {
+            if (LibraryList.SelectionMode == ListViewSelectionMode.Multiple)
+            {
+                LibraryList.SelectedItems.Clear();
+            }
+        }
+        catch
+        {
+            // 忽略清空异常，继续退出多选。
+        }
         IsMultiSelect = false;
         LibraryList.SelectionMode = ListViewSelectionMode.Single;
-        LibraryList.SelectedItems.Clear();
         UpdateLibrarySelectionUI();
     }
 
@@ -267,10 +281,10 @@ public sealed partial class LandingPage : UserControl
             : "导出选中";
     }
 
-    /// <summary>容器生成时去掉默认内边距，让卡片铺满格子（悬停阴影区域）。</summary>
+    /// <summary>容器生成时设置统一内边距，使卡片之间留出间隔。</summary>
     private void OnLibraryContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
     {
-        args.ItemContainer.Padding = new Thickness(0);
+        args.ItemContainer.Padding = new Thickness(6);
         args.ItemContainer.Margin = new Thickness(0);
         args.ItemContainer.HorizontalContentAlignment = HorizontalAlignment.Stretch;
         args.ItemContainer.VerticalContentAlignment = VerticalAlignment.Stretch;

@@ -203,6 +203,17 @@ public sealed class ChartLibraryStore
     public string? GetBackgroundPath(ChartLibraryItem item) =>
         string.IsNullOrWhiteSpace(item.BackgroundFile) ? null : Path.Combine(_chartsDirectory, item.BackgroundFile);
 
+    /// <summary>更新条目时长并持久化索引。</summary>
+    public void SetDuration(ChartLibraryItem item, double seconds)
+    {
+        if (item.DurationSeconds == seconds)
+        {
+            return;
+        }
+        item.DurationSeconds = seconds;
+        Save();
+    }
+
     /// <summary>导出谱面到目标路径（当前仅支持单条，多选导出后续实现）。</summary>
     public void Export(ChartLibraryItem item, string targetPath)
     {
@@ -246,6 +257,7 @@ public sealed class ChartLibraryStore
             item.Artist = chart.SongArtist;
             item.Charter = chart.ChartName;
             item.Difficulty = chart.Difficulty;
+            item.DurationSeconds = chart.SongDuration;
 
             // 提取谱面背景图作为卡片背景，随条目一起持久化。
             var backgroundName = assets.FindBackground(chart.Background);

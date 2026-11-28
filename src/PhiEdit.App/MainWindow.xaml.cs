@@ -178,8 +178,26 @@ public sealed partial class MainWindow : Window
         EmbeddedPreview.Invalidate();
     }
 
-    private void RefreshLibraryList() =>
+    /// <summary>已尝试计算过时长的谱面 ID，避免每次刷新都重新解码音频头。</summary>
+    private readonly HashSet<string> _durationComputed = new();
+
+    private void RefreshLibraryList()
+    {
+        // 补足条目时长（谱面元数据缺失时从音频文件读取一次并持久化）。
+        foreach (var item in _library.Items)
+        {
+            if (item.DurationSeconds <= 0 && !_durationComputed.Contains(item.Id))
+            {
+                _durationComputed.Add(item.Id);
+                var seconds = ChartDurationHelper.ReadDuration(_library.GetPath(item));
+                if (seconds > 0)
+                {
+                    _library.SetDuration(item, seconds);
+                }
+            }
+        }
         Landing.SetLibraryItems(_library.Items, item => _library.GetBackgroundPath(item));
+    }
 
     /// <summary>从文件导入谱面到库（复制文件副本并登记元数据）。</summary>
     private async Task ImportToLibrary()

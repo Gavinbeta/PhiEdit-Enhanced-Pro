@@ -35,6 +35,9 @@ public sealed class ChartLibraryItem
     /// <summary>库目录内的谱面背景图文件名（可选）。卡片用它作为背景。</summary>
     public string BackgroundFile { get; set; } = string.Empty;
 
+    /// <summary>谱面歌曲时长（秒），0 表示未知。</summary>
+    public double DurationSeconds { get; set; }
+
     public ChartLibrarySource Source { get; set; } = ChartLibrarySource.Imported;
 
     /// <summary>加入库的时间（本地日期时间字符串）。</summary>

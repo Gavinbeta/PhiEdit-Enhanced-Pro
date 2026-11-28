@@ -21,5 +21,8 @@ artifacts/
 ## 界面自测工具（不入库）
 .tools/
 
+## BPM 分析验证工具的临时输出
+bpm-dump.txt
+
 ## 项目内部资料（开发约定、工作日志与记忆，不上传 GitHub）
 .workbuddy/

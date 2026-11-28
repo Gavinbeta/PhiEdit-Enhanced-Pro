@@ -32,13 +32,13 @@ public sealed class BpmTimeline : UserControl
         _canvas.SizeChanged += (_, _) => _canvas.Invalidate();
     }
 
-    /// <summary>设置要显示的分析结果。halfTime 为真时显示半速读法的拍点网格。</summary>
-    public void Show(BpmAnalysisResult result, bool halfTime = false)
+    /// <summary>设置要显示的分析结果。</summary>
+    public void Show(BpmAnalysisResult result)
     {
         _energy = result.EnergyCurve.ToArray();
         _frameSeconds = result.EnergyFrameSeconds;
         _transients = result.TransientPositions;
-        _beatGrid = halfTime ? result.HalfTimeBeatGrid : result.BeatGrid;
+        _beatGrid = result.BeatGrid;
         _duration = result.DurationSeconds;
         _canvas.Invalidate();
     }

@@ -6,8 +6,8 @@ using PhiEdit.Core.Bpm;
 namespace PhiEdit.App.Views;
 
 /// <summary>
-/// BPM 计算器页面：选择音频或谱面包，按专利算法分析速度，并把结果写回已打开的谱面。
-/// 分析在后台线程执行，界面显示进度状态。
+/// BPM 计算器页面：选择音频文件，按专利算法分析速度。
+/// 结果同时给出全速与半速两种读法，分析在后台线程执行。
 /// </summary>
 public sealed partial class BpmCalculatorView : UserControl
 {
@@ -18,23 +18,12 @@ public sealed partial class BpmCalculatorView : UserControl
     /// <summary>请求选择一个音频文件。</summary>
     public event EventHandler? PickAudioRequested;
 
-    /// <summary>请求选择一个谱面包（内含音频）。</summary>
-    public event EventHandler? PickPackageRequested;
-
-    /// <summary>请求把测得的 BPM 写入当前谱面，参数为速度值。</summary>
-    public event EventHandler<double>? ApplyBpmRequested;
-
     public BpmCalculatorView()
     {
         InitializeComponent();
-        ReadModeCombo.Items.Add("全速");
-        ReadModeCombo.Items.Add("半速（DJ half-time）");
-        ReadModeCombo.SelectedIndex = 0;
     }
 
     private void OnPickAudioClick(object sender, RoutedEventArgs e) => PickAudioRequested?.Invoke(this, EventArgs.Empty);
-
-    private void OnPickPackageClick(object sender, RoutedEventArgs e) => PickPackageRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>载入一个文件并开始分析。</summary>
     public async void LoadFileAsync(string path)
@@ -47,11 +36,15 @@ public sealed partial class BpmCalculatorView : UserControl
         SourceText.Text = path;
         SetBusy(true, "正在解码音频…");
         _result = null;
-        ApplyButton.IsEnabled = false;
+        BpmValue.Text = "全速--";
+        BpmHalfValue.Text = "半速--";
+        DurationValue.Text = "--";
+        TransientValue.Text = "--";
+        BeatValue.Text = "--";
+        BeatLengthValue.Text = "--";
+        AliasValue.Text = "--";
+        ConfidenceValue.Text = "--";
         Timeline.Clear();
-        BpmValue.Text = "--";
-        BpmHint.Text = "分析中";
-        DetailText.Text = "正在按专利算法分析声音能量与瞬态序列。";
 
         try
         {
@@ -71,58 +64,24 @@ public sealed partial class BpmCalculatorView : UserControl
         catch (Exception exception)
         {
             SetBusy(false, $"分析失败：{exception.Message}");
-            BpmHint.Text = "分析失败";
-            DetailText.Text = "请确认所选文件是有效的音频或谱面包。";
         }
     }
 
     private void ShowResult(BpmAnalysisResult result)
     {
         SetBusy(false, "分析完成。");
-        _result = result;
-        ApplyButton.IsEnabled = result.Bpm > 0;
-        UpdateReadout();
-    }
 
-    /// <summary>按当前选择的读法（全速 / 半速）刷新数值显示与时间轴。</summary>
-    private void UpdateReadout()
-    {
-        var result = _result;
-        if (result is null)
-        {
-            return;
-        }
+        BpmValue.Text = result.Bpm > 0 ? $"全速{result.Bpm:0.00}" : "全速--";
+        BpmHalfValue.Text = result.HalfTimeBpm > 0 ? $"半速{result.HalfTimeBpm:0.00}" : "半速--";
 
-        var halfTime = ReadModeCombo.SelectedIndex == 1;
-        var bpm = halfTime ? result.HalfTimeBpm : result.Bpm;
+        DurationValue.Text = $"{result.DurationSeconds:0.0}s";
+        TransientValue.Text = $"{result.TransientCount} 个";
+        BeatValue.Text = $"{result.BeatGrid.Count} 个";
+        BeatLengthValue.Text = result.Bpm > 0 ? $"{60.0 / result.Bpm:0.000}s" : "--";
+        AliasValue.Text = $"{result.AliasedBpm:0.00} BPM";
+        ConfidenceValue.Text = $"{result.Confidence * 100:0}%";
 
-        BpmValue.Text = bpm > 0 ? bpm.ToString("0.##") : "--";
-        BpmHint.Text = bpm <= 0
-            ? "未能确定速度"
-            : halfTime
-                ? $"半速读法 · 全速为 {result.Bpm:0.##} BPM"
-                : result.FoldUpApplied
-                    ? $"由别名速度 {result.AliasedBpm:0.##} 翻倍得出"
-                    : "别名速度即为真实速度";
-
-        var confidence = (result.Confidence * 100).ToString("0");
-        var grid = halfTime ? result.HalfTimeBeatGrid : result.BeatGrid;
-        DetailText.Text =
-            $"别名速度 {result.AliasedBpm:0.##} BPM · 置信度 {confidence}% · " +
-            $"分析时长 {result.DurationSeconds:0.0}s · 瞬态 {result.TransientCount} 个 · " +
-            $"拍点 {grid.Count} 个 · 拍长 {60.0 / Math.Max(bpm, 1):0.000}s";
-
-        Timeline.Show(result, halfTime);
-    }
-
-    private void OnReadModeChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_result is null)
-        {
-            return;
-        }
-
-        UpdateReadout();
+        Timeline.Show(result);
     }
 
     /// <summary>在状态行显示一条提示信息。</summary>
@@ -132,15 +91,5 @@ public sealed partial class BpmCalculatorView : UserControl
     {
         BusyRing.IsActive = busy;
         StatusText.Text = status;
-    }
-
-    private void OnApplyClick(object sender, RoutedEventArgs e)
-    {
-        if (_result is null || _result.Bpm <= 0)
-        {
-            return;
-        }
-
-        ApplyBpmRequested?.Invoke(this, _result.Bpm);
     }
 }

@@ -59,9 +59,7 @@ public sealed partial class MainWindow : Window
         Landing.LibraryNewRequested += (_, _) => App.OpenEditor(null);
         Landing.LibraryOpenRequested += (_, item) => App.OpenEditor(_library.GetPath(item));
         Landing.LibraryExportRequested += (_, items) => _ = ExportFromLibrary(items);
-        Landing.BpmView.PickAudioRequested += (_, _) => _ = PickBpmSource(BpmAnalysisService.AudioExtensions);
-        Landing.BpmView.PickPackageRequested += (_, _) => _ = PickBpmSource(BpmAnalysisService.PackageExtensions);
-        Landing.BpmView.ApplyBpmRequested += (_, bpm) => ApplyBpmToEditors(bpm);
+        Landing.BpmView.PickAudioRequested += (_, _) => _ = PickBpmSource();
 
         BuiltinSkins.Load(_skinSession);
         RefreshSkinList();
@@ -292,11 +290,11 @@ public sealed partial class MainWindow : Window
 
     // ---------------------------------------------------------------- BPM 计算器
 
-    /// <summary>让用户选择 BPM 计算器的分析源文件。</summary>
-    private async Task PickBpmSource(string[] extensions)
+    /// <summary>让用户选择 BPM 计算器的分析源音频文件。</summary>
+    private async Task PickBpmSource()
     {
         var picker = new FileOpenPicker();
-        foreach (var extension in extensions)
+        foreach (var extension in BpmAnalysisService.AudioExtensions)
         {
             picker.FileTypeFilter.Add(extension);
         }
@@ -309,24 +307,6 @@ public sealed partial class MainWindow : Window
         }
 
         Landing.BpmView.LoadFileAsync(file.Path);
-    }
-
-    /// <summary>把 BPM 计算器测得的速度写入所有已打开的谱面。</summary>
-    private void ApplyBpmToEditors(double bpm)
-    {
-        var editors = App.OpenEditorWindows;
-        if (editors.Count == 0)
-        {
-            Landing.BpmView.SetStatus("当前没有打开的谱面，请先打开或新建谱面。");
-            return;
-        }
-
-        foreach (var editor in editors)
-        {
-            editor.ApplyBpm(bpm);
-        }
-
-        Landing.BpmView.SetStatus($"已把 {bpm:0.##} BPM 写入 {editors.Count} 个谱面。");
     }
 
     private IntPtr GetWindowHandle() => WindowNative.GetWindowHandle(this);

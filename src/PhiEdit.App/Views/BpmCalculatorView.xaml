@@ -19,9 +19,7 @@
         <!-- 标题 -->
         <StackPanel Grid.Row="0">
             <TextBlock Text="BPM 计算器" FontSize="26" FontWeight="SemiBold"
-                       Foreground="{ThemeResource TextPrimaryBrush}" Margin="0,0,0,8" />
-            <TextBlock Text="按 US 6,448,484 专利算法从音频中测出速度与拍点" FontSize="14"
-                       Foreground="{ThemeResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                       Foreground="{ThemeResource TextPrimaryBrush}" />
         </StackPanel>
 
         <!-- 音频来源 -->

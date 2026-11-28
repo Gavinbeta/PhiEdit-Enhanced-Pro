@@ -69,10 +69,17 @@ public sealed class BpmAssessment
     /// 建议用于制谱的速度。为 0 表示没有可给出的建议
     /// （检测失败，或可信度不足以支撑任何速度结论）。
     ///
-    /// 值就是测得的全速速度：制谱默认按全速记谱，
-    /// 界面另外并列给出全速与半速两个读法，八度歧义由用户自行取舍。
+    /// 默认等于测得的全速速度。但制谱惯例上，游戏谱面的 BPM 通常落在
+    /// 100~200 之间：测得的数值明显超出这个区间时，
+    /// 多半是被检出了一层更细（偏快）或更粗（偏慢）的拍点层，
+    /// 此时建议改用半速或双速读法。
     /// </summary>
     public double RecommendedBpm { get; init; }
+
+    /// <summary>
+    /// 建议读法相对全速的层级：-1 半速、0 全速、1 双速。
+    /// </summary>
+    public int RecommendedLevel { get; init; }
 
     /// <summary>提示信息（面向制谱用户，说明当前结果需要注意的地方）。</summary>
     public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();

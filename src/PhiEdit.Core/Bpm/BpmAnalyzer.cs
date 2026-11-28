@@ -95,6 +95,21 @@ public static class BpmAnalyzer
         // System 5：FIG.4 块 180-198。
         var beats = new BeatMapBuilder(options).Build(alias.Bpm, transientTimes, energy.FrameSeconds);
 
+        var assessment = BpmTrustEvaluator.Evaluate(
+            new BpmAnalysisResult
+            {
+                Bpm = Math.Round(alias.Bpm, 2),
+                AliasedBpm = Math.Round(alias.AliasedBpm, 2),
+                CandidateMargin = searched.CandidateMargin,
+                CrossTempoBpm = Math.Round(crossTempo, 2),
+                BeatGrid = BuildQuarterGrid(alias.Bpm, transientTimes, transients.Strengths, audioStart, audioEnd),
+                SectionTempos = searched.SectionTempos,
+                TransientPositions = transientTimes,
+                TransientStrengths = transients.Strengths,
+            },
+            crossTempo,
+            options);
+
         return new BpmAnalysisResult
         {
             Bpm = Math.Round(alias.Bpm, 2),
@@ -124,6 +139,7 @@ public static class BpmAnalyzer
             EnergyCurve = energy.Smooth,
             BassEnergyCurve = energy.SmoothBass,
             EnergyFrameSeconds = energy.FrameSeconds,
+            Assessment = assessment,
         };
     }
 

@@ -79,6 +79,22 @@ public sealed class BpmAnalysisOptions
     public bool RefineTransientCount { get; init; } = true;
 
     /// <summary>
+    /// 谱面速度惯例区间的下限（ BPM）。低于此值时建议改用双速读法。
+    ///
+    /// 这是制谱惯例而非测量：游戏谱面的 BPM 通常落在 100~200 之间，
+    /// 明显低于或高于这个区间的曲子多半是被检出了一层更细或更粗的拍点层。
+    /// 例如 82 BPM 的检测值，制谱时往往写的是 164。
+    /// </summary>
+    public double ChartTempoLowThreshold { get; init; } = 90.0;
+
+    /// <summary>
+    /// 谱面速度惯例区间的上限（BPM）。高于此值时建议改用半速读法。
+    ///
+    /// 例如 224 BPM 的检测值，制谱时往往写的是 112。
+    /// </summary>
+    public double ChartTempoHighThreshold { get; init; } = 220.0;
+
+    /// <summary>
     /// 是否按「音乐活跃度」分配遮罩区段。
     ///
     /// 按时长均分会让相当一部分区段落在前奏、尾奏、breakdown 等无声处，

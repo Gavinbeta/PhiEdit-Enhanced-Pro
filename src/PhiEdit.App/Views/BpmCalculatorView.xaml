@@ -58,7 +58,7 @@
 
                 <!-- 右：详细信息 -->
                 <Grid Grid.Column="1" Margin="28,0,0,0" VerticalAlignment="Center"
-                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                       ColumnDefinitions="Auto,Auto">
                     <TextBlock Grid.Row="0" Grid.Column="0" Text="分析时长" MinWidth="88"
                                FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
@@ -105,6 +105,12 @@
                     <TextBlock Grid.Row="7" Grid.Column="0" Text="交叉校验" MinWidth="88"
                                FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
                     <TextBlock Grid.Row="7" Grid.Column="1" x:Name="CrossValue" Text="--"
+                               FontSize="13" Margin="12,0,0,0"
+                               Foreground="{ThemeResource TextPrimaryBrush}" />
+
+                    <TextBlock Grid.Row="8" Grid.Column="0" Text="建议读法" MinWidth="88"
+                               FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
+                    <TextBlock Grid.Row="8" Grid.Column="1" x:Name="RecommendLevelValue" Text="--"
                                FontSize="13" Margin="12,0,0,0"
                                Foreground="{ThemeResource TextPrimaryBrush}" />
 

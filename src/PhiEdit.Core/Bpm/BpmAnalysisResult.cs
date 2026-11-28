@@ -99,4 +99,10 @@ public sealed class BpmAnalysisResult
 
     /// <summary>能量曲线每点对应的时长（秒）。</summary>
     public double EnergyFrameSeconds { get; init; }
+
+    /// <summary>
+    /// 可信度评估结果。由分析流程一并产出，界面直接读取，
+    /// 不必再自行拼装指标。
+    /// </summary>
+    public BpmAssessment Assessment { get; init; } = new() { TrustLevel = BpmTrustLevel.Failed };
 }

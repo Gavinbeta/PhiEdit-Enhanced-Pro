@@ -86,7 +86,7 @@ public sealed partial class BpmCalculatorView : UserControl
 
         // 可信度由独立的评估器给出：单一指标无法判定速度是否可靠，
         // 这里综合网格匹配、局部速度稳定、独立算法一致性与候选优势共同判定。
-        var assessment = BpmTrustEvaluator.Evaluate(result, result.CrossTempoBpm);
+        var assessment = result.Assessment;
 
         if (assessment.TrustLevel == BpmTrustLevel.Failed)
         {
@@ -119,7 +119,9 @@ public sealed partial class BpmCalculatorView : UserControl
             BpmTrustLevel.VariableTempo => "检测到变速",
             _ => "可信度 --",
         };
-        TrustValue.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(
+
+        // 建议值与可信度用同一个颜色，一眼能看出这份建议有多可靠。
+        var trustBrush = new Microsoft.UI.Xaml.Media.SolidColorBrush(
             assessment.TrustLevel switch
             {
                 BpmTrustLevel.High => Microsoft.UI.Colors.MediumSeaGreen,
@@ -127,6 +129,9 @@ public sealed partial class BpmCalculatorView : UserControl
                 BpmTrustLevel.Low => Microsoft.UI.Colors.DarkOrange,
                 _ => Microsoft.UI.Colors.IndianRed,
             });
+
+        TrustValue.Foreground = trustBrush;
+        RecommendedValue.Foreground = trustBrush;
 
         DurationValue.Text = $"{result.DurationSeconds:0.0}s";
         TransientValue.Text = $"{result.TransientCount} 个";
@@ -138,6 +143,12 @@ public sealed partial class BpmCalculatorView : UserControl
         CrossValue.Text = assessment.AlgorithmDifference is null
             ? "--"
             : $"{assessment.AlgorithmDifference:0.00}%";
+        RecommendLevelValue.Text = assessment.RecommendedLevel switch
+        {
+            1 => "双速",
+            -1 => "半速",
+            _ => "全速",
+        };
         WarningText.Text = BuildGuidance(assessment);
 
         Timeline.Show(result);

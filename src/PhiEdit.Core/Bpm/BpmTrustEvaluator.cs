@@ -35,7 +35,20 @@ public static class BpmTrustEvaluator
     /// <param name="crossTempo">第二条独立路径（起音自相关）给出的速度，0 表示没有结果。</param>
     public static BpmAssessment Evaluate(BpmAnalysisResult result, double crossTempo)
     {
+        return Evaluate(result, crossTempo, new BpmAnalysisOptions());
+    }
+
+    /// <summary>
+    /// 评估一次分析结果。
+    /// </summary>
+    /// <param name="result">分析结果。</param>
+    /// <param name="crossTempo">第二条独立路径（起音自相关）给出的速度，0 表示没有结果。</param>
+    /// <param name="options">分析参数，提供制谱惯例区间的阈值。</param>
+    public static BpmAssessment Evaluate(BpmAnalysisResult result, double crossTempo, BpmAnalysisOptions options)
+    {
         ArgumentNullException.ThrowIfNull(result);
+        ArgumentNullException.ThrowIfNull(options);
+        var _options = options;
 
         var warnings = new List<string>();
 
@@ -57,20 +70,6 @@ public static class BpmTrustEvaluator
 
         // 最佳候选分差：最佳与次佳候选的相对差距。
         var candidateMargin = result.CandidateMargin * 100.0;
-
-        // ---- 建议用于制谱的速度 ----
-        //
-        // 建议值就是测得的速度（制谱默认按全速记谱）。
-        //
-        // 曾尝试在「全速 / 半速 / 双速」三层里挑更能解释起音的那一层作为建议值，
-        // 但基准集上这个判断不可靠：19 首人工核对曲目里真值有 17 首就等于全速值，
-        // 而半速推荐的 7 次里有 5 次是错的（116→58、148→74、93→46.5 等）。
-        // 与其给出一个无法验证的猜测，不如保持全速——它本来就是命中率最高的读法，
-        // 剩下的八度歧义由界面并列给出全速与半速两个读法来呈现。
-        //
-        // 低可信时不给建议值：此时证据不足以支撑任何速度结论，
-        // 按「检测到候选 BPM：…」与「未能可靠确定…」两种措辞区分。
-        var recommendedBpm = result.Bpm;
 
         // ---- 硬性条件 ----
         if (result.Bpm <= 0 || !double.IsFinite(result.Bpm))
@@ -115,7 +114,7 @@ public static class BpmTrustEvaluator
             return new BpmAssessment
             {
                 Bpm = result.Bpm,
-                RecommendedBpm = recommendedBpm,
+                RecommendedBpm = result.Bpm,
                 TrustLevel = BpmTrustLevel.VariableTempo,
                 GridHitRate = gridHitRate,
                 LocalTempoVariation = localVariation,
@@ -173,10 +172,41 @@ public static class BpmTrustEvaluator
             warnings.Add("未能可靠确定 BPM，检测到多个可能的节奏周期，请手动确认。");
         }
 
+        // ---- 建议用于制谱的速度 ----
+        //
+        // 测得的速度落在制谱惯例区间（默认 90~220 BPM）之外时，
+        // 多半是被检出了一层更细或更粗的拍点层，此时建议换一层读法：
+        // 太快就取半速，太慢就取双速。
+        //
+        // 这个判断依据的是制谱惯例而非测量，因此只在可信度不低于中等时生效——
+        // 低可信的结果本来就不该再叠加一层推测。
+        //
+        // 低可信时完全不给建议值：基准集上低可信组只有 4/14 是对的，
+        // 给一个数字等于误导。按「未能可靠确定」的措辞提示即可，
+        // 测得的数值仍由全速/半速两行并列呈现。
+        var recommendedBpm = result.Bpm;
+        var recommendedLevel = 0;
+
+        if (trust == BpmTrustLevel.Low || trust == BpmTrustLevel.Failed)
+        {
+            recommendedBpm = 0;
+        }
+        else if (result.Bpm > _options.ChartTempoHighThreshold)
+        {
+            recommendedBpm = Math.Round(result.Bpm / 2.0, 2);
+            recommendedLevel = -1;
+        }
+        else if (result.Bpm < _options.ChartTempoLowThreshold)
+        {
+            recommendedBpm = Math.Round(result.Bpm * 2.0, 2);
+            recommendedLevel = 1;
+        }
+
         return new BpmAssessment
         {
             Bpm = result.Bpm,
             RecommendedBpm = recommendedBpm,
+            RecommendedLevel = recommendedLevel,
             TrustLevel = trust,
             GridHitRate = gridHitRate,
             LocalTempoVariation = localVariation,

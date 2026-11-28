@@ -311,6 +311,60 @@ public class BpmAnalyzerTests
     }
 
     [Fact]
+    public void Trust_RecommendedBpm_FollowsChartTempoConvention()
+    {
+        // 测得的速度超出制谱惯例区间时，建议改用半速或双速读法。
+        // 这是制谱惯例：游戏谱面的 BPM 通常落在 100~200 之间。
+        var options = new BpmAnalysisOptions
+        {
+            ChartTempoLowThreshold = 90.0,
+            ChartTempoHighThreshold = 220.0,
+        };
+
+        // 太快 -> 建议半速。
+        var fast = new BpmAnalysisResult
+        {
+            Bpm = 320,
+            BeatGrid = Enumerable.Range(0, 64).Select(i => i * 0.1875).ToArray(),
+            SectionTempos = new[] { 320.0 },
+            TransientPositions = Enumerable.Range(0, 64).Select(i => i * 0.1875).ToArray(),
+            TransientStrengths = Enumerable.Repeat(1.0, 64).ToArray(),
+        };
+
+        var fastAssessment = BpmTrustEvaluator.Evaluate(fast, 320, options);
+        Assert.Equal(160.0, fastAssessment.RecommendedBpm, 2);
+        Assert.Equal(-1, fastAssessment.RecommendedLevel);
+
+        // 太慢 -> 建议双速。
+        var slow = new BpmAnalysisResult
+        {
+            Bpm = 82,
+            BeatGrid = Enumerable.Range(0, 64).Select(i => i * 0.7317).ToArray(),
+            SectionTempos = new[] { 82.0 },
+            TransientPositions = Enumerable.Range(0, 64).Select(i => i * 0.7317).ToArray(),
+            TransientStrengths = Enumerable.Repeat(1.0, 64).ToArray(),
+        };
+
+        var slowAssessment = BpmTrustEvaluator.Evaluate(slow, 82, options);
+        Assert.Equal(164.0, slowAssessment.RecommendedBpm, 2);
+        Assert.Equal(1, slowAssessment.RecommendedLevel);
+
+        // 区间内 -> 保持全速。
+        var middle = new BpmAnalysisResult
+        {
+            Bpm = 128,
+            BeatGrid = Enumerable.Range(0, 64).Select(i => i * 0.46875).ToArray(),
+            SectionTempos = new[] { 128.0 },
+            TransientPositions = Enumerable.Range(0, 64).Select(i => i * 0.46875).ToArray(),
+            TransientStrengths = Enumerable.Repeat(1.0, 64).ToArray(),
+        };
+
+        var middleAssessment = BpmTrustEvaluator.Evaluate(middle, 128, options);
+        Assert.Equal(128.0, middleAssessment.RecommendedBpm, 2);
+        Assert.Equal(0, middleAssessment.RecommendedLevel);
+    }
+
+    [Fact]
     public void Analyze_CandidateMargin_IsReported()
     {
         var signal = SynthesizeClicks(120, 30);

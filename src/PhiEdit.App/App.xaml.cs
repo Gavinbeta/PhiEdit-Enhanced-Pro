@@ -1,10 +1,18 @@
 using Microsoft.UI.Xaml;
+using Windows.Graphics;
 
 namespace PhiEdit.App;
 
 public partial class App : Application
 {
-    private Window? _window;
+    /// <summary>主界面窗口（唯一）。</summary>
+    public static MainWindow? LandingWindow { get; set; }
+
+    /// <summary>已打开的编辑器窗口，按规范化文件路径索引，防止同一文件重复打开。</summary>
+    private static readonly Dictionary<string, EditorWindow> OpenEditors = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly List<EditorWindow> EditorsWithoutFile = new();
+
+    public static string VersionText => "1.12.0_BETA1";
 
     public App()
     {
@@ -29,33 +37,83 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         var window = new MainWindow();
-        _window = window;
-        var arguments = args.Arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        // 第一个既不是开关、也不是纯数字的参数视为谱面路径。
-        var pathArgument = arguments.FirstOrDefault(item =>
-            !item.StartsWith("--", StringComparison.Ordinal) &&
-            !double.TryParse(item, System.Globalization.NumberStyles.Float,
-                System.Globalization.CultureInfo.InvariantCulture, out _));
         window.Activate();
+    }
 
-        // 带谱面路径或 --editor 参数时，在独立编辑器子窗口中打开（主界面保持可用）。
-        var wantsEditor = arguments.Contains("--editor", StringComparer.OrdinalIgnoreCase);
-        if (pathArgument is not null || wantsEditor)
+    /// <summary>
+    /// 打开独立编辑器子窗口。同一谱面文件已打开时只激活已有窗口；
+    /// chartPath 为空表示新建空白谱面。
+    /// </summary>
+    public static EditorWindow? OpenEditor(string? chartPath)
+    {
+        if (!string.IsNullOrWhiteSpace(chartPath))
         {
-            var editor = MainWindow.OpenEditorWindow(pathArgument);
-            var beatArgument = arguments.FirstOrDefault(item => double.TryParse(item,
-                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _));
-            if (editor is not null && beatArgument is not null &&
-                double.TryParse(beatArgument, System.Globalization.NumberStyles.Float,
-                    System.Globalization.CultureInfo.InvariantCulture, out var beat))
+            var fullPath = Path.GetFullPath(chartPath);
+            if (OpenEditors.TryGetValue(fullPath, out var existing))
             {
-                editor.SetStartupBeat(beat);
+                existing.Activate();
+                return existing;
             }
+            var editor = new EditorWindow(fullPath);
+            OpenEditors[fullPath] = editor;
+            editor.Closed += (_, _) => OpenEditors.Remove(fullPath);
+            editor.Activate();
+            return editor;
         }
-        if (arguments.Contains("--preview") ||
-            Environment.GetEnvironmentVariable("PHIEDIT_OPEN_PREVIEW") == "1")
+
+        var newEditor = new EditorWindow(null);
+        EditorsWithoutFile.Add(newEditor);
+        newEditor.Closed += (_, _) => EditorsWithoutFile.Remove(newEditor);
+        newEditor.Activate();
+        return newEditor;
+    }
+
+    /// <summary>编辑器窗口保存为文件时登记路径，供去重使用。</summary>
+    public static void RegisterEditorPath(EditorWindow editor, string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        if (OpenEditors.TryGetValue(fullPath, out var existing) && !ReferenceEquals(existing, editor))
         {
-            window.OpenPreviewForStartup();
+            return;
+        }
+        EditorsWithoutFile.Remove(editor);
+        OpenEditors[fullPath] = editor;
+    }
+
+    public static void UnregisterEditor(string fullPath) => OpenEditors.Remove(fullPath);
+
+    /// <summary>主界面皮肤库变更后同步到所有打开的编辑器窗口。</summary>
+    public static void NotifySkinsChanged()
+    {
+        if (LandingWindow is null)
+        {
+            return;
+        }
+        foreach (var editor in OpenEditors.Values.Concat(EditorsWithoutFile))
+        {
+            editor.SyncSkinsFrom(LandingWindow.SharedSkins);
+        }
+    }
+
+    /// <summary>主界面初始放置：居中大窗口。</summary>
+    public static void ApplyInitialLandingPlacement(Window window)
+    {
+        try
+        {
+            var handle = WinRT.Interop.WindowNative.GetWindowHandle(window);
+            var id = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(handle);
+            var appWindow = Microsoft.UI.Windowing.AppWindow.GetFromWindowId(id);
+            var display = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(id,
+                Microsoft.UI.Windowing.DisplayAreaFallback.Nearest);
+            var work = display.WorkArea;
+            var width = Math.Max(1024, (int)(work.Width * 0.86));
+            var height = Math.Max(680, (int)(work.Height * 0.88));
+            appWindow.Resize(new SizeInt32(width, height));
+            appWindow.Move(new PointInt32(work.X + (work.Width - width) / 2, work.Y + (work.Height - height) / 2));
+        }
+        catch
+        {
+            // 窗口初始化失败时保持默认位置，不影响使用。
         }
     }
 }

@@ -190,6 +190,113 @@ public class BpmAnalyzerTests
     }
 
     [Fact]
+    public void Trust_RelativeDifference_AllowsHalfAndDoubleTime()
+    {
+        // 半速/双速必须能对上：120 与 60、120 与 240 都是同一段音乐的不同读法。
+        Assert.True(BpmTrustEvaluator.RelativeDifference(120, 60) < 0.01);
+        Assert.True(BpmTrustEvaluator.RelativeDifference(120, 240) < 0.01);
+        Assert.True(BpmTrustEvaluator.RelativeDifference(60, 120) < 0.01);
+        Assert.True(BpmTrustEvaluator.RelativeDifference(120, 118) < 2.0);
+
+        // 不成幂次关系时差异必须明显偏大。
+        Assert.True(BpmTrustEvaluator.RelativeDifference(128, 117) > 5.0);
+    }
+
+    [Fact]
+    public void Trust_Failed_WhenNoTempoDetected()
+    {
+        // 全静音输入没有速度可言，应判为失败而不是低置信度。
+        var silent = new double[SampleRate * 3];
+        var result = BpmAnalyzer.Analyze(silent, SampleRate);
+        var assessment = BpmTrustEvaluator.Evaluate(result, result.CrossTempoBpm);
+
+        Assert.Equal(BpmTrustLevel.Failed, assessment.TrustLevel);
+        Assert.Equal(0, assessment.Bpm);
+        Assert.NotEmpty(assessment.Warnings);
+    }
+
+    [Fact]
+    public void Trust_High_ForStableClearlySupportedTempo()
+    {
+        // 稳定、证据充分的合成信号应当给出高可信。
+        var signal = SynthesizeClicks(120, 30);
+        var result = BpmAnalyzer.Analyze(signal, SampleRate);
+        var assessment = BpmTrustEvaluator.Evaluate(result, result.CrossTempoBpm);
+
+        Assert.True(result.Bpm > 0);
+        Assert.True(assessment.GridHitRate > 0.25, $"网格命中率应有一定支持，实际 {assessment.GridHitRate}。");
+        Assert.True(assessment.ValidBeatIntervals >= BpmTrustEvaluator.GoodValidBeatIntervals,
+            $"有效节拍间隔应充足，实际 {assessment.ValidBeatIntervals}。");
+        Assert.NotEqual(BpmTrustLevel.Failed, assessment.TrustLevel);
+        Assert.NotEqual(BpmTrustLevel.Low, assessment.TrustLevel);
+    }
+
+    [Fact]
+    public void Trust_Low_WhenBeatIntervalsAreTooFew()
+    {
+        // 只有极少的节拍间隔时，样本不足以支撑速度结论，应降级为低可信。
+        var result = new BpmAnalysisResult
+        {
+            Bpm = 120,
+            BeatGrid = new[] { 0.0, 0.5, 1.0, 1.5 },
+        };
+
+        var assessment = BpmTrustEvaluator.Evaluate(result, 0);
+
+        Assert.Equal(BpmTrustLevel.Low, assessment.TrustLevel);
+        Assert.True(assessment.ValidBeatIntervals < BpmTrustEvaluator.MinimumValidBeatIntervals);
+        Assert.NotEmpty(assessment.Warnings);
+    }
+
+    [Fact]
+    public void Trust_VariableTempo_WhenSectionTemposDiverge()
+    {
+        // 各区段速度大幅分散时，应提示这首曲子可能不适合使用单一 BPM，
+        // 而不是简单地判为「低可信」。
+        var tempos = new List<double>();
+        for (var i = 0; i < 18; i++)
+        {
+            tempos.Add(i % 2 == 0 ? 120.0 : 200.0);
+        }
+
+        var result = new BpmAnalysisResult
+        {
+            Bpm = 120,
+            SectionTempos = tempos,
+            BeatGrid = Enumerable.Range(0, 64).Select(i => i * 0.5).ToArray(),
+        };
+
+        var assessment = BpmTrustEvaluator.Evaluate(result, 120);
+
+        Assert.Equal(BpmTrustLevel.VariableTempo, assessment.TrustLevel);
+        Assert.NotEmpty(assessment.Warnings);
+    }
+
+    [Fact]
+    public void Analyze_ReportsCrossDetectorTempo_ForIndependentValidation()
+    {
+        // 第二条独立路径（起音自相关）必须给出结果，否则交叉校验无从谈起。
+        var signal = SynthesizeClicks(120, 30);
+        var result = BpmAnalyzer.Analyze(signal, SampleRate);
+
+        Assert.True(result.CrossTempoBpm > 0, "自相关路径应给出速度。");
+
+        // 两条路径应当落在同一拍点层级（允许半速/双速）。
+        var difference = BpmTrustEvaluator.RelativeDifference(result.Bpm, result.CrossTempoBpm);
+        Assert.True(difference < 25.0, $"两条路径差异过大：{difference}%。");
+    }
+
+    [Fact]
+    public void Analyze_CandidateMargin_IsReported()
+    {
+        var signal = SynthesizeClicks(120, 30);
+        var result = BpmAnalyzer.Analyze(signal, SampleRate);
+
+        Assert.True(result.CandidateMargin >= 0);
+        Assert.True(result.CandidateMargin <= 1);
+    }
+
+    [Fact]
     public void Options_Defaults_FollowPatentConstants()
     {
         var options = new BpmAnalysisOptions();

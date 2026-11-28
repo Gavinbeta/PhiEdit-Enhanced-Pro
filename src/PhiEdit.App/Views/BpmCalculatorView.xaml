@@ -49,57 +49,74 @@
                     <TextBlock x:Name="BpmHalfValue" Text="半速 --"
                                FontSize="22" Margin="0,4,0,0"
                                Foreground="{ThemeResource TextSecondaryBrush}" />
+                    <TextBlock x:Name="TrustValue" Text="可信度 --"
+                               FontSize="15" Margin="0,8,0,0" FontWeight="SemiBold"
+                               Foreground="{ThemeResource TextPrimaryBrush}" />
                 </StackPanel>
 
                 <!-- 右：详细信息 -->
                 <Grid Grid.Column="1" Margin="28,0,0,0" VerticalAlignment="Center"
-                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                       ColumnDefinitions="Auto,Auto">
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="分析时长" MinWidth="72"
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="分析时长" MinWidth="88"
                                FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
                     <TextBlock Grid.Row="0" Grid.Column="1" x:Name="DurationValue" Text="--"
                                FontSize="13" Margin="12,0,0,0"
                                Foreground="{ThemeResource TextPrimaryBrush}" />
 
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="瞬态" MinWidth="72"
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="瞬态" MinWidth="88"
                                FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
                     <TextBlock Grid.Row="1" Grid.Column="1" x:Name="TransientValue" Text="--"
                                FontSize="13" Margin="12,0,0,0"
                                Foreground="{ThemeResource TextPrimaryBrush}" />
 
-                    <TextBlock Grid.Row="2" Grid.Column="0" Text="拍点" MinWidth="72"
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="拍点" MinWidth="88"
                                FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
                     <TextBlock Grid.Row="2" Grid.Column="1" x:Name="BeatValue" Text="--"
                                FontSize="13" Margin="12,0,0,0"
                                Foreground="{ThemeResource TextPrimaryBrush}" />
 
-                    <TextBlock Grid.Row="3" Grid.Column="0" Text="拍长" MinWidth="72"
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="拍长" MinWidth="88"
                                FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
                     <TextBlock Grid.Row="3" Grid.Column="1" x:Name="BeatLengthValue" Text="--"
                                FontSize="13" Margin="12,0,0,0"
                                Foreground="{ThemeResource TextPrimaryBrush}" />
 
-                    <TextBlock Grid.Row="4" Grid.Column="0" Text="别名速度" MinWidth="72"
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="别名速度" MinWidth="88"
                                FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
                     <TextBlock Grid.Row="4" Grid.Column="1" x:Name="AliasValue" Text="--"
                                FontSize="13" Margin="12,0,0,0"
                                Foreground="{ThemeResource TextPrimaryBrush}" />
 
-                    <TextBlock Grid.Row="5" Grid.Column="0" Text="置信度" MinWidth="72"
+                    <TextBlock Grid.Row="5" Grid.Column="0" Text="网格匹配" MinWidth="88"
                                FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
-                    <TextBlock Grid.Row="5" Grid.Column="1" x:Name="ConfidenceValue" Text="--"
+                    <TextBlock Grid.Row="5" Grid.Column="1" x:Name="GridHitValue" Text="--"
+                               FontSize="13" Margin="12,0,0,0"
+                               Foreground="{ThemeResource TextPrimaryBrush}" />
+
+                    <TextBlock Grid.Row="6" Grid.Column="0" Text="速度稳定" MinWidth="88"
+                               FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
+                    <TextBlock Grid.Row="6" Grid.Column="1" x:Name="VariationValue" Text="--"
+                               FontSize="13" Margin="12,0,0,0"
+                               Foreground="{ThemeResource TextPrimaryBrush}" />
+
+                    <TextBlock Grid.Row="7" Grid.Column="0" Text="交叉校验" MinWidth="88"
+                               FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
+                    <TextBlock Grid.Row="7" Grid.Column="1" x:Name="CrossValue" Text="--"
                                FontSize="13" Margin="12,0,0,0"
                                Foreground="{ThemeResource TextPrimaryBrush}" />
                 </Grid>
             </Grid>
         </Border>
 
-        <!-- 节拍时间轴 -->
+        <!-- 提示 -->
         <Border Grid.Row="3" Style="{StaticResource PanelCardStyle}" Margin="0,14,0,0">
             <StackPanel Spacing="8">
                 <TextBlock Text="节拍时间轴" Style="{StaticResource SectionTitleStyle}" />
                 <controls:BpmTimeline x:Name="Timeline" Height="190" />
                 <TextBlock Text="蓝色填充为声音能量曲线，橙色竖线为检测到的起音，绿色竖线为四分音符拍点网格。"
+                           Style="{StaticResource StatusTextStyle}" TextWrapping="Wrap" />
+                <TextBlock x:Name="WarningText" Text=""
                            Style="{StaticResource StatusTextStyle}" TextWrapping="Wrap" />
             </StackPanel>
         </Border>

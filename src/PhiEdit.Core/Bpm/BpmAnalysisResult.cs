@@ -19,8 +19,29 @@ public sealed class BpmAnalysisResult
     /// <summary>是否触发了倍频修正（专利 FIG.3 块 174）。</summary>
     public bool FoldUpApplied { get; init; }
 
-    /// <summary>置信度（0~1），由最佳速度与次优速度的分段得分差得到。</summary>
+    /// <summary>
+    /// 置信度（0~1），由最佳速度与次优速度的分段得分差得到。
+    ///
+    /// 注意：这个值在真实音乐上普遍只有 1%~5%，几乎没有区分度，
+    /// 不能当作「检测置信度」展示给用户。真正的可信度由
+    /// <see cref="BpmTrustEvaluator"/> 依据多个指标综合给出。
+    /// </summary>
     public double Confidence { get; init; }
+
+    /// <summary>最佳候选相对次佳候选的领先幅度（0~1）。</summary>
+    public double CandidateMargin { get; init; }
+
+    /// <summary>速度搜索里八分音符遮罩变体给出的候选速度。</summary>
+    public double EighthVariantBpm { get; init; }
+
+    /// <summary>速度搜索里四分音符遮罩变体给出的候选速度。</summary>
+    public double QuarterVariantBpm { get; init; }
+
+    /// <summary>
+    /// 第二条独立路径（起音检测 + 自相关）测得的速度，0 表示没有结果。
+    /// 仅用于交叉校验，不参与最终 BPM 的决定。
+    /// </summary>
+    public double CrossTempoBpm { get; init; }
 
     /// <summary>检测到的拍点位置（秒，升序）。</summary>
     public IReadOnlyList<double> BeatPositions { get; init; } = Array.Empty<double>();

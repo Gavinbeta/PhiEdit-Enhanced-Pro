@@ -63,7 +63,7 @@ public static class BpmAnalyzer
 
         // System 3：FIG.2 块 130-150。
         var search = new TempoMaskSearch(options);
-        var searched = search.Search(transientTimes, audioStart, audioEnd, energy.FrameSeconds);
+        var searched = search.Search(transientTimes, energy.Smooth, audioStart, audioEnd, energy.FrameSeconds);
 
         // 第二遍扫描：专利块 122 只说「充足瞬态数」的判定标准留给实现者决定。
         // 第一遍用原文口径（每小节 4 个瞬态、假定 82 BPM），对快歌来说这个门槛
@@ -79,7 +79,7 @@ public static class BpmAnalyzer
             {
                 transients = refined;
                 transientTimes = ToTimes(refined.Frames, energy.FrameSeconds);
-                searched = search.Search(transientTimes, audioStart, audioEnd, energy.FrameSeconds);
+                searched = search.Search(transientTimes, energy.Smooth, audioStart, audioEnd, energy.FrameSeconds);
             }
         }
 
@@ -87,6 +87,10 @@ public static class BpmAnalyzer
         var bassTransients = detector.Detect(energy.SmoothBass, energy.FrameSeconds, options.BassDetectionRatioFloor);
         var bassTimes = ToTimes(bassTransients.Frames, energy.FrameSeconds);
         var alias = new AliasResolver(options).Resolve(searched.AliasedBpm, bassTimes, bassTransients.Strengths);
+
+        // 第二条独立路径：起音检测 + 自相关。只用于交叉校验，不参与最终 BPM。
+        var crossDetector = new AutocorrelationTempoDetector(options);
+        var crossTempo = crossDetector.Detect(energy.Smooth, energy.FrameSeconds);
 
         // System 5：FIG.4 块 180-198。
         var beats = new BeatMapBuilder(options).Build(alias.Bpm, transientTimes, energy.FrameSeconds);
@@ -97,6 +101,10 @@ public static class BpmAnalyzer
             AliasedBpm = Math.Round(alias.AliasedBpm, 2),
             FoldUpApplied = alias.Folded,
             Confidence = Math.Clamp(searched.Margin, 0, 1),
+            CandidateMargin = searched.CandidateMargin,
+            EighthVariantBpm = searched.EighthVariantBpm,
+            QuarterVariantBpm = searched.QuarterVariantBpm,
+            CrossTempoBpm = Math.Round(crossTempo, 2),
             BeatPositions = beats,
             BeatGrid = BuildQuarterGrid(alias.Bpm, transientTimes, transients.Strengths, audioStart, audioEnd),
             HalfTimeBpm = Math.Round(alias.HalfTimeBpm, 2),

@@ -79,6 +79,15 @@ public sealed class BpmAnalysisOptions
     public bool RefineTransientCount { get; init; } = true;
 
     /// <summary>
+    /// 是否按「音乐活跃度」分配遮罩区段。
+    ///
+    /// 按时长均分会让相当一部分区段落在前奏、尾奏、breakdown 等无声处，
+    /// 白白浪费遮罩搜索的机会；按能量累积分区则让每个区段承载相同数量的
+    /// 实际音乐内容。
+    /// </summary>
+    public bool WeightSectionsByEnergy { get; init; } = true;
+
+    /// <summary>
     /// 二次扫描时「充足瞬态数」的折算系数：1 表示每个拍点一个瞬态，
     /// 2 表示每个八分音符一个瞬态。
     /// </summary>

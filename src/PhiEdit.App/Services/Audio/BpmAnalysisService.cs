@@ -10,7 +10,8 @@ namespace PhiEdit.App.Services.Audio;
 public sealed class BpmAnalysisService
 {
     /// <summary>可以送入分析的音频扩展名。</summary>
-    public static readonly string[] AudioExtensions = { ".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac" };
+    public static readonly string[] AudioExtensions =
+        { ".mp3", ".wav", ".ogg", ".flac", ".m4a", ".mp4", ".aac", ".wma" };
 
     /// <summary>可以从中提取音频的谱面包扩展名。</summary>
     public static readonly string[] PackageExtensions = { ".pez", ".zip" };

@@ -65,6 +65,15 @@ public sealed class BpmAssessment
     /// <summary>有效节拍间隔的数量。</summary>
     public int ValidBeatIntervals { get; init; }
 
+    /// <summary>
+    /// 建议用于制谱的速度。为 0 表示没有可给出的建议
+    /// （检测失败，或可信度不足以支撑任何速度结论）。
+    ///
+    /// 值就是测得的全速速度：制谱默认按全速记谱，
+    /// 界面另外并列给出全速与半速两个读法，八度歧义由用户自行取舍。
+    /// </summary>
+    public double RecommendedBpm { get; init; }
+
     /// <summary>提示信息（面向制谱用户，说明当前结果需要注意的地方）。</summary>
     public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
 }

@@ -37,6 +37,7 @@ public sealed partial class BpmCalculatorView : UserControl
         SourceText.Text = path;
         SetBusy(true, "正在解码音频…");
         _result = null;
+        RecommendedValue.Text = "建议值 --";
         BpmValue.Text = "全速 --";
         BpmHalfValue.Text = "半速 --";
         TrustValue.Text = "可信度 --";
@@ -89,6 +90,7 @@ public sealed partial class BpmCalculatorView : UserControl
 
         if (assessment.TrustLevel == BpmTrustLevel.Failed)
         {
+            RecommendedValue.Text = "建议值 --";
             BpmValue.Text = "全速 --";
             BpmHalfValue.Text = "半速 --";
             TrustValue.Text = "检测失败";
@@ -100,6 +102,12 @@ public sealed partial class BpmCalculatorView : UserControl
         }
 
         SetBusy(false, "分析完成。");
+
+        // 建议值是制谱实际该填的 BPM。低可信时不给建议——
+        // 证据不足以支撑任何速度结论，这时只说明「未能可靠确定」。
+        RecommendedValue.Text = assessment.RecommendedBpm > 0
+            ? $"建议值 {assessment.RecommendedBpm:0.00}"
+            : "建议值 --";
         BpmValue.Text = $"全速 {result.Bpm:0.00}";
         BpmHalfValue.Text = $"半速 {result.HalfTimeBpm:0.00}";
 
@@ -130,14 +138,41 @@ public sealed partial class BpmCalculatorView : UserControl
         CrossValue.Text = assessment.AlgorithmDifference is null
             ? "--"
             : $"{assessment.AlgorithmDifference:0.00}%";
-
-        WarningText.Text = assessment.Warnings.Count > 0
-            ? string.Join(" ", assessment.Warnings)
-            : assessment.TrustLevel == BpmTrustLevel.High
-                ? "检测到较稳定的节拍，可作为制谱初始值。"
-                : string.Empty;
+        WarningText.Text = BuildGuidance(assessment);
 
         Timeline.Show(result);
+    }
+
+    /// <summary>
+    /// 按可信等级给出面向制谱用户的提示，措辞区分「可作初始值」、
+    /// 「建议试听确认」与「未能可靠确定」。
+    /// </summary>
+    private static string BuildGuidance(BpmAssessment assessment)
+    {
+        if (assessment.TrustLevel == BpmTrustLevel.Failed)
+        {
+            return "无法分析此音频，请检查音频文件或更换文件。";
+        }
+
+        if (assessment.TrustLevel == BpmTrustLevel.High)
+        {
+            return $"检测到较稳定的节拍，建议 BPM：{assessment.RecommendedBpm:0.00}。可作为制谱初始值。";
+        }
+
+        if (assessment.TrustLevel == BpmTrustLevel.Medium)
+        {
+            return $"检测到候选 BPM：{assessment.RecommendedBpm:0.00}，但节拍匹配程度一般，建议试听确认。";
+        }
+
+        if (assessment.TrustLevel == BpmTrustLevel.VariableTempo)
+        {
+            return "检测到明显的速度变化，这首曲子可能不适合使用单一 BPM。";
+        }
+
+        // 低可信：把具体的警告一并列出，让人知道该留意哪里。
+        return assessment.Warnings.Count > 0
+            ? string.Join(" ", assessment.Warnings)
+            : "未能可靠确定歌曲 BPM。检测到多个可能的节奏周期，请手动确认。";
     }
 
     /// <summary>在状态行显示一条提示信息。</summary>

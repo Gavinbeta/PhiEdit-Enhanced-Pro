@@ -40,14 +40,16 @@
         <!-- 分析结果 -->
         <Border Grid.Row="2" Style="{StaticResource PanelCardStyle}" Margin="0,14,0,0">
             <Grid ColumnDefinitions="Auto,*">
-                <!-- 左：全速大字 + 半速小字 -->
+                <!-- 左：建议值大字 + 全速/半速小字 -->
                 <StackPanel Grid.Column="0" Spacing="2" MinWidth="230" VerticalAlignment="Center">
-                    <TextBlock Text="BPM" FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
-                    <TextBlock x:Name="BpmValue" Text="全速 --"
+                    <TextBlock x:Name="RecommendedValue" Text="建议值 --"
                                FontSize="44" FontWeight="SemiBold"
                                Foreground="{ThemeResource TextPrimaryBrush}" />
-                    <TextBlock x:Name="BpmHalfValue" Text="半速 --"
+                    <TextBlock x:Name="BpmValue" Text="全速 --"
                                FontSize="22" Margin="0,4,0,0"
+                               Foreground="{ThemeResource TextSecondaryBrush}" />
+                    <TextBlock x:Name="BpmHalfValue" Text="半速 --"
+                               FontSize="22" Margin="0,2,0,0"
                                Foreground="{ThemeResource TextSecondaryBrush}" />
                     <TextBlock x:Name="TrustValue" Text="可信度 --"
                                FontSize="15" Margin="0,8,0,0" FontWeight="SemiBold"
@@ -105,6 +107,7 @@
                     <TextBlock Grid.Row="7" Grid.Column="1" x:Name="CrossValue" Text="--"
                                FontSize="13" Margin="12,0,0,0"
                                Foreground="{ThemeResource TextPrimaryBrush}" />
+
                 </Grid>
             </Grid>
         </Border>

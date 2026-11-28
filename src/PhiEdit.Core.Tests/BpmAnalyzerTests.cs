@@ -287,6 +287,30 @@ public class BpmAnalyzerTests
     }
 
     [Fact]
+    public void Trust_RecommendedBpm_FollowsTrustLevel()
+    {
+        // 证据充分时应给出建议值，且等于测得的速度。
+        var signal = SynthesizeClicks(120, 30);
+        var result = BpmAnalyzer.Analyze(signal, SampleRate);
+        var assessment = BpmTrustEvaluator.Evaluate(result, result.CrossTempoBpm);
+
+        Assert.NotEqual(BpmTrustLevel.Failed, assessment.TrustLevel);
+        Assert.NotEqual(BpmTrustLevel.Low, assessment.TrustLevel);
+        Assert.Equal(assessment.Bpm, assessment.RecommendedBpm, 2);
+
+        // 样本不足时不给建议值：证据不足以支撑任何速度结论。
+        var sparse = new BpmAnalysisResult
+        {
+            Bpm = 120,
+            BeatGrid = new[] { 0.0, 0.5, 1.0, 1.5 },
+        };
+
+        var sparseAssessment = BpmTrustEvaluator.Evaluate(sparse, 0);
+        Assert.Equal(BpmTrustLevel.Low, sparseAssessment.TrustLevel);
+        Assert.Equal(0, sparseAssessment.RecommendedBpm);
+    }
+
+    [Fact]
     public void Analyze_CandidateMargin_IsReported()
     {
         var signal = SynthesizeClicks(120, 30);

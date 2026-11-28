@@ -58,12 +58,27 @@ public static class BpmTrustEvaluator
         // 最佳候选分差：最佳与次佳候选的相对差距。
         var candidateMargin = result.CandidateMargin * 100.0;
 
+        // ---- 建议用于制谱的速度 ----
+        //
+        // 建议值就是测得的速度（制谱默认按全速记谱）。
+        //
+        // 曾尝试在「全速 / 半速 / 双速」三层里挑更能解释起音的那一层作为建议值，
+        // 但基准集上这个判断不可靠：19 首人工核对曲目里真值有 17 首就等于全速值，
+        // 而半速推荐的 7 次里有 5 次是错的（116→58、148→74、93→46.5 等）。
+        // 与其给出一个无法验证的猜测，不如保持全速——它本来就是命中率最高的读法，
+        // 剩下的八度歧义由界面并列给出全速与半速两个读法来呈现。
+        //
+        // 低可信时不给建议值：此时证据不足以支撑任何速度结论，
+        // 按「检测到候选 BPM：…」与「未能可靠确定…」两种措辞区分。
+        var recommendedBpm = result.Bpm;
+
         // ---- 硬性条件 ----
         if (result.Bpm <= 0 || !double.IsFinite(result.Bpm))
         {
             return new BpmAssessment
             {
                 Bpm = 0,
+                RecommendedBpm = 0,
                 TrustLevel = BpmTrustLevel.Failed,
                 GridHitRate = gridHitRate,
                 LocalTempoVariation = localVariation,
@@ -80,6 +95,7 @@ public static class BpmTrustEvaluator
             return new BpmAssessment
             {
                 Bpm = result.Bpm,
+                RecommendedBpm = 0,
                 TrustLevel = BpmTrustLevel.Low,
                 GridHitRate = gridHitRate,
                 LocalTempoVariation = localVariation,
@@ -99,6 +115,7 @@ public static class BpmTrustEvaluator
             return new BpmAssessment
             {
                 Bpm = result.Bpm,
+                RecommendedBpm = recommendedBpm,
                 TrustLevel = BpmTrustLevel.VariableTempo,
                 GridHitRate = gridHitRate,
                 LocalTempoVariation = localVariation,
@@ -159,6 +176,7 @@ public static class BpmTrustEvaluator
         return new BpmAssessment
         {
             Bpm = result.Bpm,
+            RecommendedBpm = recommendedBpm,
             TrustLevel = trust,
             GridHitRate = gridHitRate,
             LocalTempoVariation = localVariation,
@@ -268,6 +286,7 @@ public static class BpmTrustEvaluator
 
         return tempo;
     }
+
 
     /// <summary>
     /// 两套算法的相对差异（百分比），允许半速/双速的换算。

@@ -37,98 +37,6 @@ public sealed partial class LandingPage
     private string? _startMainMusicPath;
     private readonly List<StartMusicRow> _otherMusicRows = new();
 
-    /// <summary>响应式布局：空间不足时音乐分组移到封面/信息下方。</summary>
-    private void OnStartContentSizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        var narrow = e.NewSize.Width < 880;
-        if (narrow == _startNarrow)
-        {
-            return;
-        }
-        _startNarrow = narrow;
-        StartTopGrid.ColumnDefinitions.Clear();
-        StartTopGrid.RowDefinitions.Clear();
-        if (narrow)
-        {
-            StartTopGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            StartTopGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            StartTopGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Grid.SetColumn(StartLeftStack, 0);
-            Grid.SetRow(StartLeftStack, 0);
-            Grid.SetColumn(StartMusicGroup, 0);
-            Grid.SetRow(StartMusicGroup, 1);
-            StartMusicGroup.Margin = new Thickness(0, 10, 0, 0);
-        }
-        else
-        {
-            StartTopGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(260) });
-            StartTopGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            StartTopGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Grid.SetColumn(StartLeftStack, 0);
-            Grid.SetRow(StartLeftStack, 0);
-            Grid.SetColumn(StartMusicGroup, 1);
-            Grid.SetRow(StartMusicGroup, 0);
-            StartMusicGroup.Margin = new Thickness(10, 0, 0, 0);
-        }
-    }
-
-    private bool _startNarrow;
-
-    /// <summary>主音乐行窄屏换行：删除/BPM/自动填入移到第二行。</summary>
-    private void OnStartMainRowSizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        var narrow = e.NewSize.Width < 560;
-        if (narrow == _mainRowNarrow)
-        {
-            return;
-        }
-        _mainRowNarrow = narrow;
-        var grid = StartMainRowGrid;
-        grid.RowDefinitions.Clear();
-        grid.ColumnDefinitions.Clear();
-        foreach (var child in grid.Children)
-        {
-            if (child is not FrameworkElement element)
-            {
-                continue;
-            }
-            Grid.SetRow(element, 0);
-            Grid.SetColumnSpan(element, 1);
-            Grid.SetRowSpan(element, 1);
-        }
-        // 占位列与其它音乐行的上移/下移列对齐
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        Grid.SetColumn(StartMainMovePlaceholder, 0);
-        Grid.SetColumn(StartMainWaveBox, 1);
-        Grid.SetColumn(StartMainFileName, 2);
-
-        if (narrow)
-        {
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Grid.SetRow(StartMainDeleteButton, 1);
-            Grid.SetColumn(StartMainDeleteButton, 0);
-            Grid.SetRow(StartMainBpmGroup, 1);
-            Grid.SetColumn(StartMainBpmGroup, 1);
-            Grid.SetRow(StartMainAutoFillButton, 1);
-            Grid.SetColumn(StartMainAutoFillButton, 2);
-        }
-        else
-        {
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Grid.SetColumn(StartMainDeleteButton, 3);
-            Grid.SetColumn(StartMainBpmGroup, 4);
-            Grid.SetColumn(StartMainAutoFillButton, 5);
-        }
-    }
-
-    private bool _mainRowNarrow;
-
     // ---------------------------------------------------------------- 封面
 
     private async void OnStartCoverClick(object sender, RoutedEventArgs e)
@@ -184,7 +92,11 @@ public sealed partial class LandingPage
     {
         var hasMusic = !string.IsNullOrWhiteSpace(_startMainMusicPath);
         StartMainMusicButton.Content = hasMusic ? "更换主音乐" : "选择主音乐";
-        StartMainFileName.Text = hasMusic ? TrimPathTail(_startMainMusicPath!, 34) : string.Empty;
+        StartMainFileName.Text = string.Empty;
+        if (hasMusic)
+        {
+            ApplyPath(StartMainFileName, _startMainMusicPath!);
+        }
         StartMainWavePlaceholder.Visibility = hasMusic ? Visibility.Collapsed : Visibility.Visible;
         StartMainWaveform.Visibility = hasMusic ? Visibility.Visible : Visibility.Collapsed;
         StartMainDeleteButton.IsEnabled = hasMusic;
@@ -243,6 +155,7 @@ public sealed partial class LandingPage
             {
                 var result = await new BpmAnalysisService().AnalyzeAsync(row.Path);
                 row.SetBpm(Math.Round(result.Bpm, 2));
+                row.SetDuration($"时长 {result.DurationSeconds:0.0}s");
             }
             catch
             {
@@ -326,5 +239,23 @@ public sealed partial class LandingPage
             return path;
         }
         return "..." + path[^maxChars..];
+    }
+
+    /// <summary>按控件实际宽度动态截断路径，使文字占满可用空间且始终显示末尾文件名。</summary>
+    internal static void ApplyPath(TextBlock block, string path)
+    {
+        block.Tag = path;
+        var width = block.ActualWidth;
+        var maxChars = width > 20 ? Math.Max(6, (int)((width - 12) / 7)) : 34;
+        block.Text = TrimPathTail(path, maxChars);
+    }
+
+    /// <summary>TextBlock 尺寸变化时按新宽度重新截断。</summary>
+    internal static void OnPathTextBlockSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is TextBlock block && block.Tag is string path)
+        {
+            ApplyPath(block, path);
+        }
     }
 }

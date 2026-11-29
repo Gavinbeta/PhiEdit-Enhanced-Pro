@@ -86,6 +86,7 @@ public sealed partial class LandingPage : UserControl
                 StartContentRoot.MinHeight = e.NewSize.Height - 16;
             }
         };
+        StartMainFileName.SizeChanged += OnPathTextBlockSizeChanged;
 
         LibraryList.Loaded += (_, _) =>
         {

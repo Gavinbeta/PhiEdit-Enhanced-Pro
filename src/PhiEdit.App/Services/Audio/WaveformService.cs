@@ -28,7 +28,8 @@ public static class WaveformService
 
         for (var frame = 0; frame < frames; frame++)
         {
-            var bucket = Math.Min(buckets - 1, frame * buckets / frames);
+            // 用 double 计算比例，避免 frame * buckets 在大音频上整数溢出。
+            var bucket = Math.Min(buckets - 1, (int)((double)frame / frames * buckets));
             // 立体声取左右声道平均作为该帧振幅。
             var left = samples[frame * 2];
             var right = samples[frame * 2 + 1];

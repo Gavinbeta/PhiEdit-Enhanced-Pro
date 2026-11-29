@@ -79,33 +79,48 @@ public sealed partial class LandingPage
         }
         _startMainMusicPath = file.Path;
         ApplyMainMusicState();
-        _ = LoadMainWaveformAsync(file.Path);
+        _ = AnalyzeMainMusicAsync(file.Path);
     }
 
-    /// <summary>解码主音乐并生成波形与时长。</summary>
-    private async Task LoadMainWaveformAsync(string path)
+    /// <summary>
+    /// 选择主音乐后立即自动分析：解码一次 PCM，同时生成波形、时长与 BPM，
+    /// 不等待用户手动点击“自动填入”。
+    /// </summary>
+    private async Task AnalyzeMainMusicAsync(string path)
     {
         StartMainWaveform.Clear();
         StartMainDurationText.Text = "时长未知";
+        StartMainBpmBox.Text = string.Empty;
+        StartMainAutoFillButton.IsEnabled = false;
+        StartMainAutoFillButton.Content = "请稍候";
         try
         {
             var bytes = await File.ReadAllBytesAsync(path);
-            var envelope = await Task.Run(() =>
+            var result = await Task.Run(() =>
             {
                 var pcm = BpmAnalysisService.Decode(bytes, path);
-                return (envelope: WaveformService.BuildEnvelope(pcm), duration: pcm.DurationSeconds);
+                var envelope = WaveformService.BuildEnvelope(pcm);
+                var bpm = BpmAnalysisService.Analyze(pcm);
+                return (envelope, duration: pcm.DurationSeconds, bpm: bpm.Bpm);
             });
-            // 防止快速换歌时旧结果覆盖新结果。
             if (!string.Equals(_startMainMusicPath, path, StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
-            StartMainWaveform.SetEnvelope(envelope.envelope);
-            StartMainDurationText.Text = FormatDuration(envelope.duration);
+            StartMainWaveform.SetEnvelope(result.envelope);
+            StartMainDurationText.Text = FormatDuration(result.duration);
+            StartMainBpmBox.Text = result.bpm.ToString("0.00");
+            WriteDiag($"主音乐分析成功: {path}, 时长={result.duration:F1}s, 包络点={result.envelope.Length}, BPM={result.bpm:F2}");
         }
-        catch
+        catch (Exception ex)
         {
-            // 解码失败时保留占位波形与“时长未知”，不影响选择状态。
+            WriteDiag($"主音乐分析失败: {path}\n{ex}");
+            StartMainDurationText.Text = "时长未知";
+        }
+        finally
+        {
+            StartMainAutoFillButton.Content = "自动填入";
+            StartMainAutoFillButton.IsEnabled = !string.IsNullOrWhiteSpace(_startMainMusicPath);
         }
     }
 
@@ -138,23 +153,7 @@ public sealed partial class LandingPage
         {
             return;
         }
-        StartMainAutoFillButton.IsEnabled = false;
-        StartMainAutoFillButton.Content = "请稍候";
-        try
-        {
-            var result = await new BpmAnalysisService().AnalyzeAsync(_startMainMusicPath);
-            StartMainBpmBox.Text = result.Bpm.ToString("0.00");
-            StartMainDurationText.Text = FormatDuration(result.DurationSeconds);
-        }
-        catch
-        {
-            StartMainDurationText.Text = "自动填入失败";
-        }
-        finally
-        {
-            StartMainAutoFillButton.Content = "自动填入";
-            StartMainAutoFillButton.IsEnabled = true;
-        }
+        await AnalyzeMainMusicAsync(_startMainMusicPath);
     }
 
     // ---------------------------------------------------------------- 其他音乐列表
@@ -175,40 +174,30 @@ public sealed partial class LandingPage
         };
         row.MoveUpRequested += (_, _) => MoveOtherMusic(row, -1);
         row.MoveDownRequested += (_, _) => MoveOtherMusic(row, 1);
-        row.AutoFillRequested += async (_, _) =>
-        {
-            row.SetBusy(true);
-            try
-            {
-                var result = await new BpmAnalysisService().AnalyzeAsync(row.Path);
-                row.SetBpm(Math.Round(result.Bpm, 2));
-                row.SetDuration(FormatDuration(result.DurationSeconds));
-            }
-            catch
-            {
-                row.SetStatus("自动填入失败");
-            }
-            finally
-            {
-                row.SetBusy(false);
-            }
-        };
+        row.AutoFillRequested += async (_, _) => await AnalyzeOtherMusicAsync(row);
         _otherMusicRows.Add(row);
         StartOtherMusicList.Children.Add(row.Root);
         RefreshOtherMusicOrder();
-        _ = LoadOtherWaveformAsync(row, file.Path);
+        // 添加的瞬间自动开始分析（波形 / 时长 / BPM），不等待用户点击。
+        _ = AnalyzeOtherMusicAsync(row);
     }
 
-    /// <summary>解码其他音乐并生成波形与时长。</summary>
-    private async Task LoadOtherWaveformAsync(StartMusicRow row, string path)
+    /// <summary>
+    /// 选择其他音乐后立即自动分析：解码一次 PCM，同时生成波形、时长与 BPM。
+    /// </summary>
+    private async Task AnalyzeOtherMusicAsync(StartMusicRow row)
     {
+        var path = row.Path;
+        row.SetBusy(true);
         try
         {
             var bytes = await File.ReadAllBytesAsync(path);
             var result = await Task.Run(() =>
             {
                 var pcm = BpmAnalysisService.Decode(bytes, path);
-                return (envelope: WaveformService.BuildEnvelope(pcm), duration: pcm.DurationSeconds);
+                var envelope = WaveformService.BuildEnvelope(pcm);
+                var bpm = BpmAnalysisService.Analyze(pcm);
+                return (envelope, duration: pcm.DurationSeconds, bpm: bpm.Bpm);
             });
             if (!_otherMusicRows.Contains(row))
             {
@@ -216,10 +205,17 @@ public sealed partial class LandingPage
             }
             row.SetWaveform(result.envelope);
             row.SetDuration(FormatDuration(result.duration));
+            row.SetBpm(Math.Round(result.bpm, 2));
+            WriteDiag($"其他音乐分析成功: {path}, 时长={result.duration:F1}s, 包络点={result.envelope.Length}, BPM={result.bpm:F2}");
         }
-        catch
+        catch (Exception ex)
         {
-            // 解码失败保留占位状态。
+            WriteDiag($"其他音乐分析失败: {path}\n{ex}");
+            row.SetStatus("自动填入失败");
+        }
+        finally
+        {
+            row.SetBusy(false);
         }
     }
 
@@ -281,6 +277,24 @@ public sealed partial class LandingPage
     {
         var window = App.LandingWindow;
         return window is null ? IntPtr.Zero : WindowNative.GetWindowHandle(window);
+    }
+
+    /// <summary>把诊断信息追加到本地日志，便于定位波形/解码问题。</summary>
+    private static void WriteDiag(string message)
+    {
+        try
+        {
+            var dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "PhiEditEnhancedPro");
+            Directory.CreateDirectory(dir);
+            var path = Path.Combine(dir, "start-audio-diag.log");
+            File.AppendAllText(path, $"[{DateTime.Now:HH:mm:ss}] {message}\n");
+        }
+        catch
+        {
+            // 诊断日志写入失败不影响功能。
+        }
     }
 
     /// <summary>把秒数格式化为与谱面库一致的时长文本。</summary>

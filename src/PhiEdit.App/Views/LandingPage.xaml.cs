@@ -88,6 +88,7 @@ public sealed partial class LandingPage : UserControl
         };
         StartMainFileName.SizeChanged += OnPathTextBlockSizeChanged;
         StartCoverFileName.SizeChanged += OnPathTextBlockSizeChanged;
+        PhiEdit.App.Controls.TextBoxHelper.HideClearButton(StartMainBpmBox);
 
         LibraryList.Loaded += (_, _) =>
         {

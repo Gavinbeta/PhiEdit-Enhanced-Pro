@@ -91,6 +91,8 @@ public sealed partial class LandingPage
         StartMainWaveform.Clear();
         StartMainDurationText.Text = "时长未知";
         StartMainBpmBox.Text = string.Empty;
+        StartMainWavePlaceholder.Visibility = Visibility.Collapsed;
+        StartMainAnalyzingText.Visibility = Visibility.Visible;
         StartMainAutoFillButton.IsEnabled = false;
         StartMainAutoFillButton.Content = "请稍候";
         try
@@ -119,6 +121,7 @@ public sealed partial class LandingPage
         }
         finally
         {
+            StartMainAnalyzingText.Visibility = Visibility.Collapsed;
             StartMainAutoFillButton.Content = "自动填入";
             StartMainAutoFillButton.IsEnabled = !string.IsNullOrWhiteSpace(_startMainMusicPath);
         }
@@ -128,6 +131,8 @@ public sealed partial class LandingPage
     {
         _startMainMusicPath = null;
         StartMainBpmBox.Text = string.Empty;
+        StartMainWaveform.Clear();
+        StartMainAnalyzingText.Visibility = Visibility.Collapsed;
         ApplyMainMusicState();
     }
 

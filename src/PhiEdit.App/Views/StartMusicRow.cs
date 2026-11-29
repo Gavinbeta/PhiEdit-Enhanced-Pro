@@ -107,7 +107,8 @@ public sealed class StartMusicRow
             Text = "BPM:\u00a0", FontSize = 12, VerticalAlignment = VerticalAlignment.Center,
             Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextSecondaryBrush"],
         });
-        _bpmBox = new TextBox { Width = 72 };
+        _bpmBox = new TextBox { Width = 104 };
+        TextBoxHelper.HideClearButton(_bpmBox);
         _bpmGroup.Children.Add(_bpmBox);
 
         _autoFillButton = new Button { Content = "自动填入", Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };

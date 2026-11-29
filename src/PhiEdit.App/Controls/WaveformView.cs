@@ -39,6 +39,9 @@ public sealed class WaveformView : UserControl
     {
         _envelope = envelope is null ? Array.Empty<float>() : envelope.ToArray();
         _canvas.Invalidate();
+        // 布局完成后再重绘一次，避免首帧尺寸尚未确定时绘制被跳过。
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,
+            () => _canvas.Invalidate());
     }
 
     /// <summary>清空波形。</summary>
@@ -47,8 +50,9 @@ public sealed class WaveformView : UserControl
     private void OnDraw(CanvasControl sender, CanvasDrawEventArgs args)
     {
         var drawing = args.DrawingSession;
-        var width = _canvas.ActualWidth;
-        var height = _canvas.ActualHeight;
+        var width = sender.ActualWidth;
+        var height = sender.ActualHeight;
+        drawing.Clear(Microsoft.UI.Colors.Transparent);
         if (width <= 2 || height <= 2 || _envelope.Length < 2)
         {
             return;

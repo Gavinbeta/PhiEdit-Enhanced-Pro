@@ -72,7 +72,7 @@ public sealed partial class LandingPage
         else
         {
             StartTopGrid.ColumnDefinitions.Clear();
-            StartTopGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            StartTopGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(260) });
             StartTopGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             Grid.SetColumn(StartCoverGroup, 0);
             Grid.SetRow(StartCoverGroup, 0);
@@ -113,7 +113,7 @@ public sealed partial class LandingPage
         }
         _startCoverPath = file.Path;
         StartCoverButton.Content = "更换封面";
-        StartCoverFileName.Text = file.Path;
+        StartCoverFileName.Text = TrimPathTail(file.Path, 30);
         StartCoverPlaceholder.Visibility = Visibility.Collapsed;
         try
         {
@@ -151,7 +151,7 @@ public sealed partial class LandingPage
     {
         var hasMusic = !string.IsNullOrWhiteSpace(_startMainMusicPath);
         StartMainMusicButton.Content = hasMusic ? "更换主音乐" : "选择主音乐";
-        StartMainFileName.Text = hasMusic ? _startMainMusicPath! : string.Empty;
+        StartMainFileName.Text = hasMusic ? TrimPathTail(_startMainMusicPath!, 34) : string.Empty;
         StartMainWavePlaceholder.Visibility = hasMusic ? Visibility.Collapsed : Visibility.Visible;
         StartMainWaveform.Visibility = hasMusic ? Visibility.Visible : Visibility.Collapsed;
         StartMainDeleteButton.IsEnabled = hasMusic;
@@ -281,5 +281,15 @@ public sealed partial class LandingPage
     {
         var window = App.LandingWindow;
         return window is null ? IntPtr.Zero : WindowNative.GetWindowHandle(window);
+    }
+
+    /// <summary>路径过长时保留末尾部分（文件名端），前面加省略号。</summary>
+    internal static string TrimPathTail(string path, int maxChars)
+    {
+        if (string.IsNullOrEmpty(path) || path.Length <= maxChars)
+        {
+            return path;
+        }
+        return "..." + path[^maxChars..];
     }
 }

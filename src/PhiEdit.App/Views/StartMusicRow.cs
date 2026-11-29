@@ -60,6 +60,7 @@ public sealed class StartMusicRow
             CornerRadius = new CornerRadius(4),
             Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SurfaceBrush"],
         };
+        var waveContent = new Grid();
         _placeholder = new TextBlock
         {
             Text = "暂无音乐",
@@ -67,18 +68,36 @@ public sealed class StartMusicRow
             VerticalAlignment = VerticalAlignment.Center,
             FontSize = 12,
             Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextSecondaryBrush"],
+            Visibility = Visibility.Collapsed,
         };
-        wave.Child = _placeholder;
+        var bars = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Spacing = 2,
+        };
+        foreach (var height in new[] { 12, 24, 8, 30, 16, 26, 10, 20 })
+        {
+            bars.Children.Add(new Microsoft.UI.Xaml.Shapes.Rectangle
+            {
+                Width = 2,
+                Height = height,
+                Fill = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["AccentBrush"],
+            });
+        }
+        waveContent.Children.Add(bars);
+        waveContent.Children.Add(_placeholder);
+        wave.Child = waveContent;
         Grid.SetColumn(wave, 1);
         Root.Children.Add(wave);
 
         _fileName = new TextBlock
         {
-            Text = path,
+            Text = LandingPage.TrimPathTail(path, 34),
             Margin = new Thickness(10, 0, 0, 0),
             FontSize = 12,
             TextAlignment = TextAlignment.Right,
-            TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
             Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextSecondaryBrush"],
         };
@@ -136,11 +155,13 @@ public sealed class StartMusicRow
     public void SetBusy(bool busy)
     {
         _autoFillButton.IsEnabled = !busy;
-        _placeholder.Text = busy ? "分析中…" : "暂无音乐";
+        _placeholder.Text = "分析中…";
+        _placeholder.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
     }
 
     public void SetStatus(string status)
     {
         _placeholder.Text = status;
+        _placeholder.Visibility = Visibility.Visible;
     }
 }

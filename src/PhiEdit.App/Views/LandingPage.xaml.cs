@@ -77,6 +77,16 @@ public sealed partial class LandingPage : UserControl
         InitializeComponent();
         LibraryList.KeyDown += OnLibraryKeyDown;
 
+        // 开始页内容不足一屏时撑满视口，让确认创建按钮落在页面右下角；
+        // 内容超出时保持自然高度，按钮随内容滚动，不遮挡卡片。
+        StartScrollViewer.SizeChanged += (_, e) =>
+        {
+            if (e.NewSize.Height > 0)
+            {
+                StartContentRoot.MinHeight = e.NewSize.Height - 16;
+            }
+        };
+
         LibraryList.Loaded += (_, _) =>
         {
             LibraryCardSizeSlider.Minimum = 200;
@@ -171,17 +181,13 @@ public sealed partial class LandingPage : UserControl
         SettingsPanel.Visibility = tag == "settings" ? Visibility.Visible : Visibility.Collapsed;
         AboutPanel.Visibility = tag == "about" ? Visibility.Visible : Visibility.Collapsed;
 
-        // 谱面库与开始页使用全宽自适应；其余页保持固定最大宽度。
+        // 所有页面标题左上角统一对齐（左边距 44）；谱面库与开始页全宽自适应。
         var stretch = tag is "library" or "start";
         ContentRoot.MaxWidth = stretch ? double.PositiveInfinity : 1000;
-        ContentRoot.Padding = stretch
-            ? new Thickness(24, 28, 24, 28)
-            : new Thickness(44, 40, 44, 40);
+        ContentRoot.Padding = new Thickness(44, 40, stretch ? 44 : 44, 40);
         ContentRoot.HorizontalAlignment = stretch
             ? HorizontalAlignment.Stretch
             : HorizontalAlignment.Left;
-
-        StartActionLayer.Visibility = tag == "start" ? Visibility.Visible : Visibility.Collapsed;
 
         if (tag != "library" && IsMultiSelect)
         {

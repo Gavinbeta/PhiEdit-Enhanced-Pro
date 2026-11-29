@@ -115,7 +115,7 @@ public sealed class StartMusicRow
         };
         _bpmGroup.Children.Add(new TextBlock
         {
-            Text = "BPM: ", FontSize = 12, VerticalAlignment = VerticalAlignment.Center,
+            Text = "BPM: ", FontSize = 12, VerticalAlignment = VerticalAlignment.Center,
             Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextSecondaryBrush"],
         });
         _bpmBox = new TextBox();

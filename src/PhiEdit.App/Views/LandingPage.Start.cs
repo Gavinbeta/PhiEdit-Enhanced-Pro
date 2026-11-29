@@ -245,9 +245,37 @@ public sealed partial class LandingPage
     internal static void ApplyPath(TextBlock block, string path)
     {
         block.Tag = path;
-        var width = block.ActualWidth;
-        var maxChars = width > 20 ? Math.Max(6, (int)((width - 12) / 7)) : 34;
-        block.Text = TrimPathTail(path, maxChars);
+        var fontSize = block.FontSize > 0 ? block.FontSize : 12;
+        // 省略号宽度约为三个 ASCII 字符；预留少量边距。
+        var available = block.ActualWidth - fontSize * 1.2;
+        if (available <= 0)
+        {
+            block.Text = path;
+            return;
+        }
+
+        // 从末尾向前累加字符宽度（CJK 全角按字号，其余按约 0.55 字号），
+        // 找到刚好能填满可用宽度的最大后缀，保证路径文本占满且显示文件名端。
+        var total = 0.0;
+        var take = 0;
+        for (var i = path.Length - 1; i >= 0; i--)
+        {
+            var charWidth = CharWidth(path[i], fontSize);
+            if (total + charWidth > available)
+            {
+                break;
+            }
+            total += charWidth;
+            take++;
+        }
+        take = Math.Max(1, take);
+        block.Text = take >= path.Length ? path : "..." + path[^take..];
+    }
+
+    private static double CharWidth(char c, double fontSize)
+    {
+        // 全角/CJK 字符约为一个字号宽，半角字符约为 0.55 字号宽。
+        return c > 0x2E80 ? fontSize : fontSize * 0.55;
     }
 
     /// <summary>TextBlock 尺寸变化时按新宽度重新截断。</summary>

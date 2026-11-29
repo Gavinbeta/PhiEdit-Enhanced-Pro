@@ -113,25 +113,6 @@ public sealed partial class EditorWindow : Window
         UpdateWindowTitle();
 
         Closed += OnEditorClosed;
-        if (Content is FrameworkElement root)
-        {
-            root.Loaded += OnContentLoaded;
-        }
-    }
-
-    private void OnContentLoaded(object sender, RoutedEventArgs e)
-    {
-        if (_pendingDialog is not { } pending)
-        {
-            return;
-        }
-        if (Content.XamlRoot is null)
-        {
-            Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(() => OnContentLoaded(sender, e));
-            return;
-        }
-        _pendingDialog = null;
-        _ = ShowErrorDialog(pending.Title, pending.Message);
     }
 
     /// <summary>窗口关闭时释放资源。</summary>
@@ -191,8 +172,6 @@ public sealed partial class EditorWindow : Window
 
     private string? _currentFilePath;
 
-    /// <summary>打开谱面时产生的错误提示，延迟到窗口 Loaded 后弹窗（构造时 XamlRoot 尚未就绪）。</summary>
-    private (string Title, string Message)? _pendingDialog;
 
 
     private bool _refreshingInspector;
@@ -1994,35 +1973,6 @@ public sealed partial class EditorWindow : Window
         LoadChartPath(file.Path);
     }
 
-    /// <summary>供命令行或自动化测试直接打开谱面文件。</summary>
-
-    /// <summary>弹窗提示错误（类似系统对话框：标题 + 正文 + 确定）。</summary>
-    private async Task ShowErrorDialog(string title, string message)
-    {
-        // 构造期间 XamlRoot 尚未就绪，延迟到窗口 Loaded 后再弹窗。
-        if (Content.XamlRoot is null)
-        {
-            _pendingDialog = (title, message);
-            return;
-        }
-        try
-        {
-            var dialog = new ContentDialog
-            {
-                Title = title,
-                Content = message,
-                PrimaryButtonText = "确定",
-                DefaultButton = ContentDialogButton.Primary,
-                XamlRoot = Content.XamlRoot,
-            };
-            await dialog.ShowAsync();
-        }
-        catch
-        {
-            // 弹窗失败时忽略，状态栏已有提示。
-        }
-    }
-
     /// <summary>
     /// 加载工程自带材质包：启用时优先使用清单 Skins 条目，其次扫描包内 skin/*。
     /// 合法则加入并激活；都不合法则记录错误并保留设置中已同步的材质包。
@@ -2193,16 +2143,15 @@ public sealed partial class EditorWindow : Window
                 ? $"已打开 {Path.GetFileName(path)}"
                 : $"已打开 {Path.GetFileName(path)} · 已忽略 {warnings.Count} 项：{string.Join("；", warnings.Take(2))}";
 
-            // 工程校验错误（材质包/哈希/音频数量）用弹窗提示。
+            // 工程问题由主界面弹窗决策；编辑器只在状态栏提示。
             if (projectWarnings.Count > 0)
             {
-                _ = ShowErrorDialog("工程打开提示", string.Join("\n", projectWarnings));
+                StatusReadout.Text += $" · 工程问题：{string.Join("；", projectWarnings.Take(2))}";
             }
         }
         catch (Exception exception)
         {
             StatusReadout.Text = $"打开失败：{exception.Message}";
-            _ = ShowErrorDialog("打开失败", exception.Message);
         }
     }
 

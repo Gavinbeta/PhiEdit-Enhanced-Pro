@@ -52,7 +52,7 @@ public sealed partial class MainWindow : Window
         Landing.NewChartRequested += (_, _) => App.OpenEditor(null);
         Landing.StartCreateRequested += (_, draft) => _ = CreateProjectFromDraft(draft);
         Landing.OpenChartRequested += (_, _) => _ = OpenChartInEditor();
-        Landing.PreviewRequested += (_, _) => App.OpenEditor(_library.Items.Count > 0 ? _library.GetPath(_library.Items[0]) : null);
+        Landing.PreviewRequested += (_, _) => _ = OpenChartChecked(_library.Items.Count > 0 ? _library.GetPath(_library.Items[0]) : null);
         Landing.SettingsRequested += (_, _) => RefreshSkinList();
         Landing.ExitRequested += (_, _) => Close();
         Landing.ImportSkinRequested += (_, _) => _ = ImportSkin();
@@ -61,7 +61,7 @@ public sealed partial class MainWindow : Window
         Landing.LandingSkinSelectionChanged += (_, _) => UpdateSkinPreview();
         Landing.LibraryImportRequested += (_, _) => _ = ImportToLibrary();
         Landing.LibraryNewRequested += (_, _) => App.OpenEditor(null);
-        Landing.LibraryOpenRequested += (_, item) => App.OpenEditor(_library.GetPath(item));
+        Landing.LibraryOpenRequested += (_, item) => _ = OpenChartChecked(_library.GetPath(item));
         Landing.LibraryExportRequested += (_, items) => _ = ExportFromLibrary(items);
         Landing.ConvertToPezRequested += (_, _) => _ = ConvertProjectToPez();
         Landing.ConvertToPezpRequested += (_, _) => _ = ConvertPezToProject();
@@ -406,9 +406,48 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// 在主界面校验工程后打开编辑器：有问题时弹决策窗，
+    /// 取消则不打开，忽略并继续则照常打开。
+    /// </summary>
+    private async Task OpenChartChecked(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            App.OpenEditor(null);
+            return;
+        }
+
+        if (Path.GetExtension(path).Equals(ProjectStore.Extension, StringComparison.OrdinalIgnoreCase))
+        {
+            var problems = ProjectValidator.Validate(path);
+            if (problems.Count > 0)
+            {
+                var dialog = new ContentDialog
+                {
+                    Title = "谱面工程存在问题",
+                    Content = string.Join("\n", problems) +
+                              "\n\n继续打开可能会产生难以预料的后果",
+                    PrimaryButtonText = "取消",
+                    SecondaryButtonText = "忽略并继续",
+                    DefaultButton = ContentDialogButton.Primary,
+                    XamlRoot = Content.XamlRoot,
+                };
+                var result = await dialog.ShowAsync();
+                if (result == ContentDialogResult.Primary)
+                {
+                    return;
+                }
+            }
+        }
+
+        App.OpenEditor(path);
+    }
+
     private async Task OpenChartInEditor()
     {
         var picker = new FileOpenPicker();
+        picker.FileTypeFilter.Add(ProjectStore.Extension);
         picker.FileTypeFilter.Add(".json");
         picker.FileTypeFilter.Add(".pec");
         picker.FileTypeFilter.Add(".pez");
@@ -417,7 +456,7 @@ public sealed partial class MainWindow : Window
         var file = await picker.PickSingleFileAsync();
         if (file is not null)
         {
-            App.OpenEditor(file.Path);
+            await OpenChartChecked(file.Path);
         }
     }
 

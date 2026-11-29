@@ -104,6 +104,52 @@ public class ProjectStoreTests
     }
 
     [Fact]
+    public void Validator_ReportsHashAndAudioProblemsWithLocation()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "pezp-validate-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var path = Path.Combine(tempDir, "project.pezp");
+            var project = new ProjectStore.Project
+            {
+                ChartJson = "{}",
+                Manifest = new ProjectStore.Manifest
+                {
+                    UseOtherAudio = true,
+                    OtherAudio =
+                    {
+                        new ProjectStore.AudioTrack { Name = "audio/other/1.mp3" },
+                    },
+                },
+            };
+            project.Assets.Add("audio/main.mp3", new byte[] { 1, 2, 3 });
+            project.Assets.Add("audio/other/1.mp3", new byte[] { 4, 5 });
+            ProjectStore.Save(path, project);
+
+            Assert.Empty(PhiEdit.Core.IO.ProjectValidator.Validate(path));
+
+            // 篡改包内主音频：哈希问题应指向具体文件名。
+            using (var stream = File.Open(path, FileMode.Open, FileAccess.ReadWrite))
+            using (var zip = new ZipArchive(stream, ZipArchiveMode.Update))
+            {
+                var entry = zip.GetEntry("audio/main.mp3")!;
+                entry.Delete();
+                var replaced = zip.CreateEntry("audio/main.mp3");
+                using var writer = replaced.Open();
+                writer.Write(new byte[] { 9, 9, 9 });
+            }
+
+            var problems = PhiEdit.Core.IO.ProjectValidator.Validate(path);
+            Assert.Contains(problems, p => p.Contains("audio/main.mp3"));
+        }
+        finally
+        {
+            Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Fact]
     public void VerifyHashes_DetectsModifiedAsset()
     {
         var project = new ProjectStore.Project

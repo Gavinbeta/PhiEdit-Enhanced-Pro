@@ -79,31 +79,24 @@ public sealed partial class LandingPage
         }
         _startMainMusicPath = file.Path;
         ApplyMainMusicState();
-        _ = AnalyzeMainMusicAsync(file.Path);
+        // 导入音频：只自动分析波形与时长，不计算 BPM。
+        _ = LoadMainWaveformAsync(file.Path);
     }
 
-    /// <summary>
-    /// 选择主音乐后立即自动分析：解码一次 PCM，同时生成波形、时长与 BPM，
-    /// 不等待用户手动点击“自动填入”。
-    /// </summary>
-    private async Task AnalyzeMainMusicAsync(string path)
+    /// <summary>导入主音乐后自动生成波形与时长（不计算 BPM）。</summary>
+    private async Task LoadMainWaveformAsync(string path)
     {
         StartMainWaveform.Clear();
         StartMainDurationText.Text = "时长未知";
-        StartMainBpmBox.Text = string.Empty;
         StartMainWavePlaceholder.Visibility = Visibility.Collapsed;
         StartMainAnalyzingText.Visibility = Visibility.Visible;
-        StartMainAutoFillButton.IsEnabled = false;
-        StartMainAutoFillButton.Content = "请稍候";
         try
         {
             var bytes = await File.ReadAllBytesAsync(path);
             var result = await Task.Run(() =>
             {
                 var pcm = BpmAnalysisService.Decode(bytes, path);
-                var envelope = WaveformService.BuildEnvelope(pcm);
-                var bpm = BpmAnalysisService.Analyze(pcm);
-                return (envelope, duration: pcm.DurationSeconds, bpm: bpm.Bpm);
+                return (envelope: WaveformService.BuildEnvelope(pcm), duration: pcm.DurationSeconds);
             });
             if (!string.Equals(_startMainMusicPath, path, StringComparison.OrdinalIgnoreCase))
             {
@@ -111,19 +104,16 @@ public sealed partial class LandingPage
             }
             StartMainWaveform.SetEnvelope(result.envelope);
             StartMainDurationText.Text = FormatDuration(result.duration);
-            StartMainBpmBox.Text = result.bpm.ToString("0.00");
-            WriteDiag($"主音乐分析成功: {path}, 时长={result.duration:F1}s, 包络点={result.envelope.Length}, BPM={result.bpm:F2}");
+            WriteDiag($"主音乐波形生成成功: {path}, 时长={result.duration:F1}s, 包络点={result.envelope.Length}");
         }
         catch (Exception ex)
         {
-            WriteDiag($"主音乐分析失败: {path}\n{ex}");
+            WriteDiag($"主音乐波形生成失败: {path}\n{ex}");
             StartMainDurationText.Text = "时长未知";
         }
         finally
         {
             StartMainAnalyzingText.Visibility = Visibility.Collapsed;
-            StartMainAutoFillButton.Content = "自动填入";
-            StartMainAutoFillButton.IsEnabled = !string.IsNullOrWhiteSpace(_startMainMusicPath);
         }
     }
 
@@ -152,13 +142,34 @@ public sealed partial class LandingPage
         StartMainDurationText.Text = "时长未知";
     }
 
+    /// <summary>点击自动填入：只计算 BPM 并填入，不触碰波形与时长。</summary>
     private async void OnStartMainAutoFillClick(object sender, RoutedEventArgs e)
     {
-        if (_startMainMusicPath is null)
+        var path = _startMainMusicPath;
+        if (path is null)
         {
             return;
         }
-        await AnalyzeMainMusicAsync(_startMainMusicPath);
+        StartMainAutoFillButton.IsEnabled = false;
+        StartMainAutoFillButton.Content = "请稍候";
+        try
+        {
+            var result = await new BpmAnalysisService().AnalyzeAsync(path);
+            if (!string.Equals(_startMainMusicPath, path, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+            StartMainBpmBox.Text = result.Bpm.ToString("0.00");
+        }
+        catch
+        {
+            // 分析失败时保留原 BPM 值。
+        }
+        finally
+        {
+            StartMainAutoFillButton.Content = "自动填入";
+            StartMainAutoFillButton.IsEnabled = !string.IsNullOrWhiteSpace(_startMainMusicPath);
+        }
     }
 
     // ---------------------------------------------------------------- 其他音乐列表
@@ -179,20 +190,17 @@ public sealed partial class LandingPage
         };
         row.MoveUpRequested += (_, _) => MoveOtherMusic(row, -1);
         row.MoveDownRequested += (_, _) => MoveOtherMusic(row, 1);
-        row.AutoFillRequested += async (_, _) => await AnalyzeOtherMusicAsync(row);
+        row.AutoFillRequested += async (_, _) => await AutoFillOtherBpmAsync(row);
         _otherMusicRows.Add(row);
         StartOtherMusicList.Children.Add(row.Root);
         RefreshOtherMusicOrder();
-        // 添加的瞬间自动开始分析（波形 / 时长 / BPM），不等待用户点击。
-        _ = AnalyzeOtherMusicAsync(row);
+        // 导入音频：只自动生成波形与时长，不计算 BPM。
+        _ = LoadOtherWaveformAsync(row, file.Path);
     }
 
-    /// <summary>
-    /// 选择其他音乐后立即自动分析：解码一次 PCM，同时生成波形、时长与 BPM。
-    /// </summary>
-    private async Task AnalyzeOtherMusicAsync(StartMusicRow row)
+    /// <summary>导入其他音乐后只生成波形与时长（不计算 BPM）。</summary>
+    private async Task LoadOtherWaveformAsync(StartMusicRow row, string path)
     {
-        var path = row.Path;
         row.SetBusy(true);
         try
         {
@@ -200,9 +208,7 @@ public sealed partial class LandingPage
             var result = await Task.Run(() =>
             {
                 var pcm = BpmAnalysisService.Decode(bytes, path);
-                var envelope = WaveformService.BuildEnvelope(pcm);
-                var bpm = BpmAnalysisService.Analyze(pcm);
-                return (envelope, duration: pcm.DurationSeconds, bpm: bpm.Bpm);
+                return (envelope: WaveformService.BuildEnvelope(pcm), duration: pcm.DurationSeconds);
             });
             if (!_otherMusicRows.Contains(row))
             {
@@ -210,12 +216,34 @@ public sealed partial class LandingPage
             }
             row.SetWaveform(result.envelope);
             row.SetDuration(FormatDuration(result.duration));
-            row.SetBpm(Math.Round(result.bpm, 2));
-            WriteDiag($"其他音乐分析成功: {path}, 时长={result.duration:F1}s, 包络点={result.envelope.Length}, BPM={result.bpm:F2}");
+            WriteDiag($"其他音乐波形生成成功: {path}, 时长={result.duration:F1}s, 包络点={result.envelope.Length}");
         }
         catch (Exception ex)
         {
-            WriteDiag($"其他音乐分析失败: {path}\n{ex}");
+            WriteDiag($"其他音乐波形生成失败: {path}\n{ex}");
+        }
+        finally
+        {
+            row.SetBusy(false);
+        }
+    }
+
+    /// <summary>点击自动填入：只计算 BPM 并填入，不触碰波形与时长。</summary>
+    private async Task AutoFillOtherBpmAsync(StartMusicRow row)
+    {
+        var path = row.Path;
+        row.SetBusy(true);
+        try
+        {
+            var result = await new BpmAnalysisService().AnalyzeAsync(path);
+            if (!_otherMusicRows.Contains(row))
+            {
+                return;
+            }
+            row.SetBpm(Math.Round(result.Bpm, 2));
+        }
+        catch
+        {
             row.SetStatus("自动填入失败");
         }
         finally

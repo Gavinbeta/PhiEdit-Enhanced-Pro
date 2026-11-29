@@ -143,7 +143,7 @@
                                                                FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}" />
                                                     <TextBlock x:Name="StartMainDurationText" Text="时长未知" FontSize="10"
                                                                HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6,0,0,3"
-                                                               Foreground="{ThemeResource TextSecondaryBrush}" />
+                                                               Foreground="#A0FFFFFF" />
                                                     <TextBlock x:Name="StartMainAnalyzingText" Text="分析中…" FontSize="12"
                                                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                                                Visibility="Collapsed"
@@ -189,7 +189,7 @@
                                                                FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}" />
                                                     <TextBlock Text="时长未知" FontSize="10" HorizontalAlignment="Left"
                                                                VerticalAlignment="Bottom" Margin="6,0,0,3"
-                                                               Foreground="{ThemeResource TextSecondaryBrush}" />
+                                                               Foreground="#A0FFFFFF" />
                                                 </Grid>
                                             </Border>
                                             <TextBlock Grid.Column="2" Text="" FontSize="12" Margin="10,0,0,0" MinWidth="120"
@@ -365,7 +365,7 @@
                         <Border Style="{StaticResource PanelCardStyle}" x:Name="AboutSettingsCard">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="关于" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock x:Name="SettingsVersionText" Text="v1.15.0_BETA5" FontSize="13"
+                                <TextBlock x:Name="SettingsVersionText" Text="v1.15.0_BETA6" FontSize="13"
                                            Foreground="{ThemeResource TextSecondaryBrush}" />
                             </StackPanel>
                         </Border>
@@ -382,7 +382,7 @@
                     <Border Style="{StaticResource PanelCardStyle}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="版本信息" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock x:Name="AboutVersion" Text="v1.15.0_BETA5" FontSize="14"
+                            <TextBlock x:Name="AboutVersion" Text="v1.15.0_BETA6" FontSize="14"
                                        Foreground="{ThemeResource TextPrimaryBrush}" />
                             <TextBlock Text="基于 Re:PhiEdit Next 逻辑重制的原生 WinUI 3 制谱器。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />

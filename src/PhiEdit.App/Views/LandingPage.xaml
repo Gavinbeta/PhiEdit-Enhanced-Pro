@@ -154,6 +154,17 @@
                                             </StackPanel>
                                         </StackPanel>
                                     </Border>
+
+                                    <!-- 资源包（可选）：项目采用的材质包，与谱面信息等宽 -->
+                                    <Border x:Name="StartResourceGroup" Style="{StaticResource PanelCardStyle}">
+                                        <StackPanel Spacing="12">
+                                            <TextBlock Text="资源包（可选）" Style="{StaticResource GroupTitleStyle}" />
+                                            <Button x:Name="StartResourceButton" Content="选择资源包" HorizontalAlignment="Left" Click="OnStartResourceClick" />
+                                            <TextBlock x:Name="StartResourceFileName" Text="未选择资源包" FontSize="12"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Foreground="{ThemeResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
 
                                 <!-- 右列：音乐分组 -->
@@ -241,17 +252,6 @@
                                     </StackPanel>
                                 </Border>
                             </Grid>
-
-                            <!-- 资源包（可选）：项目采用的材质包 -->
-                            <Border x:Name="StartResourceGroup" Style="{StaticResource PanelCardStyle}">
-                                <StackPanel Spacing="12">
-                                    <TextBlock Text="资源包（可选）" Style="{StaticResource GroupTitleStyle}" />
-                                    <Button x:Name="StartResourceButton" Content="选择资源包" HorizontalAlignment="Left" Click="OnStartResourceClick" />
-                                    <TextBlock x:Name="StartResourceFileName" Text="未选择资源包" FontSize="12"
-                                               TextTrimming="CharacterEllipsis"
-                                               Foreground="{ThemeResource TextSecondaryBrush}" />
-                                </StackPanel>
-                            </Border>
 
                             <!-- 确认创建：随内容流动，内容不足时由 MinHeight 推到右下 -->
                             <Button x:Name="StartCreateButton" Content="确认创建" Click="OnStartCreateClick"
@@ -443,7 +443,7 @@
                         <Border Style="{StaticResource PanelCardStyle}" x:Name="AboutSettingsCard">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="关于" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock x:Name="SettingsVersionText" Text="v1.16.0_BETA3" FontSize="13"
+                                <TextBlock x:Name="SettingsVersionText" Text="v1.16.0_BETA4" FontSize="13"
                                            Foreground="{ThemeResource TextSecondaryBrush}" />
                             </StackPanel>
                         </Border>
@@ -460,7 +460,7 @@
                     <Border Style="{StaticResource PanelCardStyle}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="版本信息" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock x:Name="AboutVersion" Text="v1.16.0_BETA3" FontSize="14"
+                            <TextBlock x:Name="AboutVersion" Text="v1.16.0_BETA4" FontSize="14"
                                        Foreground="{ThemeResource TextPrimaryBrush}" />
                             <TextBlock Text="基于 Re:PhiEdit Next 逻辑重制的原生 WinUI 3 制谱器。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />

@@ -18,8 +18,7 @@
 
         <!-- 标题 -->
         <StackPanel Grid.Row="0">
-            <TextBlock Text="BPM 计算器" FontSize="26" FontWeight="SemiBold"
-                       Foreground="{ThemeResource TextPrimaryBrush}" />
+            <TextBlock Text="BPM 计算器" Style="{StaticResource PageTitleStyle}" />
         </StackPanel>
 
         <!-- 音频来源 -->

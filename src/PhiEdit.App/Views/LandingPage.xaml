@@ -9,6 +9,9 @@
              mc:Ignorable="d"
              d:DesignWidth="1200" d:DesignHeight="760">
 
+    <!-- 根布局：NavigationView + 固定在页面右下角的开始页操作按钮 -->
+    <Grid x:Name="RootGrid">
+
     <!-- WinUI 3 原生 NavigationView：与系统设置应用同款侧栏 -->
     <NavigationView x:Name="RootNavigation"
                     PaneDisplayMode="Left"
@@ -63,148 +66,148 @@
             <Grid x:Name="ContentRoot" Padding="44,40,44,40" MaxWidth="1000" HorizontalAlignment="Left">
 
                 <!-- 开始页：创建新谱面的封面 / 信息 / 音乐配置 -->
-                <Grid x:Name="StartPanel" Visibility="Visible"
-                      RowDefinitions="Auto,*,Auto" ColumnDefinitions="300,*">
+                <Grid x:Name="StartPanel" Visibility="Visible">
 
-                    <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="开始" FontSize="26" FontWeight="SemiBold"
-                               Foreground="{ThemeResource TextPrimaryBrush}" Margin="0,0,0,24" />
+                    <ScrollViewer x:Name="StartScrollViewer" VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="StartContentRoot" Spacing="20" SizeChanged="OnStartContentSizeChanged">
 
-                    <!-- 左列：封面与谱面信息 -->
-                    <StackPanel Grid.Row="1" Grid.Column="0" Spacing="12" Margin="0,0,32,0">
+                            <TextBlock Text="开始" Style="{StaticResource PageTitleStyle}" />
 
-                        <TextBlock Text="封面" Style="{StaticResource SectionTitleStyle}" />
-                        <Button x:Name="StartCoverButton" Content="选择封面" HorizontalAlignment="Left" />
+                            <!-- 上部：封面 + 谱面信息（宽屏时左列，窄屏时上下堆叠） -->
+                            <Grid x:Name="StartTopGrid" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
 
-                        <!-- 封面框：无封面时显示占位文字，有封面时显示图片 -->
-                        <Border x:Name="StartCoverBox" Width="190" Height="120" HorizontalAlignment="Left"
-                                BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1" CornerRadius="4">
-                            <Grid>
-                                <TextBlock x:Name="StartCoverPlaceholder" Text="暂无封面" HorizontalAlignment="Center"
-                                           VerticalAlignment="Center" FontSize="13"
-                                           Foreground="{ThemeResource TextSecondaryBrush}" />
-                                <Image x:Name="StartCoverImage" Stretch="UniformToFill" Visibility="Collapsed" />
-                            </Grid>
-                        </Border>
-                        <!-- 封面文件名：过长时右对齐显示末尾部分 -->
-                        <TextBlock x:Name="StartCoverFileName" Text="" FontSize="11" MaxWidth="190"
-                                   TextAlignment="Right" TextTrimming="CharacterEllipsis"
-                                   Foreground="{ThemeResource TextSecondaryBrush}" />
-
-                        <TextBlock Text="谱面信息" Style="{StaticResource SectionTitleStyle}" Margin="0,10,0,0" />
-
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="名称" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBox x:Name="StartNameBox" PlaceholderText="" />
-                        </StackPanel>
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="作者" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBox x:Name="StartAuthorBox" PlaceholderText="" />
-                        </StackPanel>
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="难度" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBox x:Name="StartDifficultyBox" PlaceholderText="" />
-                        </StackPanel>
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="基础判定线数量" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBox x:Name="StartLineCountBox" PlaceholderText="" />
-                        </StackPanel>
-                    </StackPanel>
-
-                    <!-- 右列：音乐配置 -->
-                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="12">
-
-                        <TextBlock Text="音乐" Style="{StaticResource SectionTitleStyle}" />
-                        <Button x:Name="StartMainMusicButton" Content="选择主音乐" HorizontalAlignment="Left" />
-
-                        <!-- 主音乐行 -->
-                        <Grid ColumnDefinitions="180,*,Auto,Auto,Auto" Margin="0,2,0,0">
-                            <!-- 波形占位：无音乐显示文字，有音乐时显示波形 -->
-                            <Border x:Name="StartMainWaveBox" Grid.Column="0" Height="44"
-                                    BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1" CornerRadius="4"
-                                    Background="{ThemeResource SurfaceAltBrush}">
-                                <Grid>
-                                    <TextBlock x:Name="StartMainWavePlaceholder" Text="暂无音乐"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12"
-                                               Foreground="{ThemeResource TextSecondaryBrush}" />
-                                    <!-- 有音乐时显示的波形占位（竖条模拟） -->
-                                    <StackPanel x:Name="StartMainWaveform" Orientation="Horizontal" VerticalAlignment="Center"
-                                                HorizontalAlignment="Center" Visibility="Collapsed" Spacing="2">
-                                        <Rectangle Width="2" Height="12" Fill="{ThemeResource AccentBrush}" />
-                                        <Rectangle Width="2" Height="24" Fill="{ThemeResource AccentBrush}" />
-                                        <Rectangle Width="2" Height="8" Fill="{ThemeResource AccentBrush}" />
-                                        <Rectangle Width="2" Height="30" Fill="{ThemeResource AccentBrush}" />
-                                        <Rectangle Width="2" Height="16" Fill="{ThemeResource AccentBrush}" />
-                                        <Rectangle Width="2" Height="26" Fill="{ThemeResource AccentBrush}" />
-                                        <Rectangle Width="2" Height="10" Fill="{ThemeResource AccentBrush}" />
+                                <!-- 封面分组 -->
+                                <Border x:Name="StartCoverGroup" Grid.Column="0" Grid.Row="0"
+                                        Style="{StaticResource PanelCardStyle}" Margin="0,0,10,0">
+                                    <StackPanel Spacing="12">
+                                        <TextBlock Text="封面" Style="{StaticResource GroupTitleStyle}" />
+                                        <Button x:Name="StartCoverButton" Content="选择封面" HorizontalAlignment="Left" Click="OnStartCoverClick" />
+                                        <Border x:Name="StartCoverBox" Width="220" Height="140" HorizontalAlignment="Left"
+                                                BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1" CornerRadius="4">
+                                            <Grid>
+                                                <TextBlock x:Name="StartCoverPlaceholder" Text="暂无封面"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                           FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
+                                                <Image x:Name="StartCoverImage" Stretch="UniformToFill" Visibility="Collapsed" />
+                                            </Grid>
+                                        </Border>
+                                        <TextBlock x:Name="StartCoverFileName" Text="" FontSize="12" MaxWidth="220"
+                                                   TextAlignment="Right" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{ThemeResource TextSecondaryBrush}" />
                                     </StackPanel>
-                                </Grid>
-                            </Border>
+                                </Border>
 
-                            <TextBlock x:Name="StartMainFileName" Grid.Column="1" Text="" FontSize="12" Margin="10,0,0,0"
-                                       TextAlignment="Right" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                       Foreground="{ThemeResource TextSecondaryBrush}" />
+                                <!-- 谱面信息分组 -->
+                                <Border x:Name="StartInfoGroup" Grid.Column="0" Grid.Row="1"
+                                        Style="{StaticResource PanelCardStyle}" Margin="0,10,10,0">
+                                    <StackPanel Spacing="12">
+                                        <TextBlock Text="谱面信息" Style="{StaticResource GroupTitleStyle}" />
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="名称" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBox x:Name="StartNameBox" />
+                                        </StackPanel>
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="作者" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBox x:Name="StartAuthorBox" />
+                                        </StackPanel>
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="难度" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBox x:Name="StartDifficultyBox" />
+                                        </StackPanel>
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="基础判定线数量" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBox x:Name="StartLineCountBox" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
 
-                            <Button x:Name="StartMainDeleteButton" Grid.Column="2" Content="删除" Margin="10,0,0,0"
-                                    VerticalAlignment="Center" />
+                                <!-- 音乐分组：宽屏时占右列并跨两行；窄屏时移到下方 -->
+                                <Border x:Name="StartMusicGroup" Grid.Column="1" Grid.Row="0" Grid.RowSpan="2"
+                                        Style="{StaticResource PanelCardStyle}" Margin="10,0,0,0">
+                                    <StackPanel Spacing="12">
+                                        <TextBlock Text="音乐" Style="{StaticResource GroupTitleStyle}" />
+                                        <Button x:Name="StartMainMusicButton" Content="选择主音乐" HorizontalAlignment="Left" Click="OnStartMainMusicClick" />
 
-                            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" Margin="10,0,0,0"
-                                        VerticalAlignment="Center">
-                                <TextBlock Text="BPM:" FontSize="12" VerticalAlignment="Center"
-                                           Foreground="{ThemeResource TextSecondaryBrush}" />
-                                <TextBox x:Name="StartMainBpmBox" Width="72" PlaceholderText="" />
-                            </StackPanel>
+                                        <Grid ColumnDefinitions="200,*,Auto,Auto,Auto" Margin="0,2,0,0">
+                                            <Border x:Name="StartMainWaveBox" Grid.Column="0" Height="48"
+                                                    BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1" CornerRadius="4"
+                                                    Background="{ThemeResource SurfaceBrush}">
+                                                <Grid>
+                                                    <TextBlock x:Name="StartMainWavePlaceholder" Text="暂无音乐"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                               FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}" />
+                                                    <StackPanel x:Name="StartMainWaveform" Orientation="Horizontal"
+                                                                VerticalAlignment="Center" HorizontalAlignment="Center"
+                                                                Visibility="Collapsed" Spacing="2">
+                                                        <Rectangle Width="2" Height="12" Fill="{ThemeResource AccentBrush}" />
+                                                        <Rectangle Width="2" Height="24" Fill="{ThemeResource AccentBrush}" />
+                                                        <Rectangle Width="2" Height="8" Fill="{ThemeResource AccentBrush}" />
+                                                        <Rectangle Width="2" Height="30" Fill="{ThemeResource AccentBrush}" />
+                                                        <Rectangle Width="2" Height="16" Fill="{ThemeResource AccentBrush}" />
+                                                        <Rectangle Width="2" Height="26" Fill="{ThemeResource AccentBrush}" />
+                                                        <Rectangle Width="2" Height="10" Fill="{ThemeResource AccentBrush}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                            <TextBlock x:Name="StartMainFileName" Grid.Column="1" Text="" FontSize="12"
+                                                       Margin="10,0,0,0" TextAlignment="Right" TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center" Foreground="{ThemeResource TextSecondaryBrush}" />
+                                            <Button x:Name="StartMainDeleteButton" Grid.Column="2" Content="删除"
+                                                    Margin="10,0,0,0" VerticalAlignment="Center" IsEnabled="False" Click="OnStartMainDeleteClick" />
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6"
+                                                        Margin="10,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="BPM:" FontSize="12" VerticalAlignment="Center"
+                                                           Foreground="{ThemeResource TextSecondaryBrush}" />
+                                                <TextBox x:Name="StartMainBpmBox" Width="72" IsEnabled="False" />
+                                            </StackPanel>
+                                            <Button x:Name="StartMainAutoFillButton" Grid.Column="4" Content="自动填入"
+                                                    Margin="10,0,0,0" VerticalAlignment="Center" IsEnabled="False" Click="OnStartMainAutoFillClick" />
+                                        </Grid>
 
-                            <Button x:Name="StartMainAutoFillButton" Grid.Column="4" Content="自动填入" Margin="10,0,0,0"
-                                    VerticalAlignment="Center" />
-                        </Grid>
+                                        <TextBlock x:Name="StartMainDurationText" Text="时长未知" FontSize="11"
+                                                   Foreground="{ThemeResource TextSecondaryBrush}" />
 
-                        <TextBlock Text="时长未知" x:Name="StartMainDurationText" FontSize="11" Margin="0,-6,0,0"
-                                   Foreground="{ThemeResource TextSecondaryBrush}" />
+                                        <Button x:Name="StartAddOtherMusicButton" Content="新增其他音乐"
+                                                HorizontalAlignment="Left" Margin="0,6,0,0" Click="OnStartAddOtherMusicClick" />
 
-                        <Button x:Name="StartAddOtherMusicButton" Content="新增其他音乐" HorizontalAlignment="Left"
-                                Margin="0,6,0,0" />
+                                        <StackPanel x:Name="StartOtherMusicList" Spacing="14" />
 
-                        <!-- 其他音乐列表：初始为空，点“新增其他音乐”后逐行添加 -->
-                        <StackPanel x:Name="StartOtherMusicList" Spacing="14" />
-
-                        <!-- 其他音乐行的隐藏模板（供后续逻辑实例化） -->
-                        <Grid x:Name="StartOtherMusicRowTemplate" Visibility="Collapsed"
-                              ColumnDefinitions="Auto,180,*,Auto,Auto,Auto" Margin="0,2,0,0">
-                            <!-- 上移 / 下移 -->
-                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                <Button x:Name="StartRowMoveUpTemplate" Width="28" Height="22" Padding="0"
-                                        ToolTipService.ToolTip="上移">
-                                    <FontIcon Glyph="&#xE70E;" FontSize="11" />
-                                </Button>
-                                <Button x:Name="StartRowMoveDownTemplate" Width="28" Height="22" Padding="0"
-                                        ToolTipService.ToolTip="下移">
-                                    <FontIcon Glyph="&#xE70D;" FontSize="11" />
-                                </Button>
-                            </StackPanel>
-                            <!-- 波形占位 -->
-                            <Border Grid.Column="1" Height="44" Margin="10,0,0,0" BorderBrush="{ThemeResource StrokeBrush}"
-                                    BorderThickness="1" CornerRadius="4" Background="{ThemeResource SurfaceAltBrush}">
-                                <TextBlock Text="暂无音乐" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}" />
-                            </Border>
-                            <TextBlock Grid.Column="2" Text="" FontSize="12" Margin="10,0,0,0" TextAlignment="Right"
-                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                       Foreground="{ThemeResource TextSecondaryBrush}" />
-                            <Button Grid.Column="3" Content="删除" Margin="10,0,0,0" VerticalAlignment="Center" />
-                            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6" Margin="10,0,0,0"
-                                        VerticalAlignment="Center">
-                                <TextBlock Text="BPM:" FontSize="12" VerticalAlignment="Center"
-                                           Foreground="{ThemeResource TextSecondaryBrush}" />
-                                <TextBox Width="72" PlaceholderText="" />
-                            </StackPanel>
-                            <Button Grid.Column="5" Content="自动填入" Margin="10,0,0,0" VerticalAlignment="Center" />
-                        </Grid>
-                    </StackPanel>
-
-                    <!-- 底部：确认创建（强调色） -->
-                    <Button x:Name="StartCreateButton" Grid.Row="2" Grid.ColumnSpan="2"
-                            Content="确认创建" Style="{StaticResource AccentButtonStyle}"
-                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,24,0,0" />
+                                        <!-- 隐藏模板：供新增行时克隆 -->
+                                        <Grid x:Name="StartOtherMusicRowTemplate" Visibility="Collapsed"
+                                              ColumnDefinitions="Auto,200,*,Auto,Auto,Auto" Margin="0,2,0,0">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <Button Width="28" Height="22" Padding="0" ToolTipService.ToolTip="上移">
+                                                    <FontIcon Glyph="&#xE70E;" FontSize="11" />
+                                                </Button>
+                                                <Button Width="28" Height="22" Padding="0" ToolTipService.ToolTip="下移">
+                                                    <FontIcon Glyph="&#xE70D;" FontSize="11" />
+                                                </Button>
+                                            </StackPanel>
+                                            <Border Grid.Column="1" Height="48" Margin="10,0,0,0"
+                                                    BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1" CornerRadius="4"
+                                                    Background="{ThemeResource SurfaceBrush}">
+                                                <TextBlock Text="暂无音乐" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                           FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}" />
+                                            </Border>
+                                            <TextBlock Grid.Column="2" Text="" FontSize="12" Margin="10,0,0,0"
+                                                       TextAlignment="Right" TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center" Foreground="{ThemeResource TextSecondaryBrush}" />
+                                            <Button Grid.Column="3" Content="删除" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6"
+                                                        Margin="10,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="BPM:" FontSize="12" VerticalAlignment="Center"
+                                                           Foreground="{ThemeResource TextSecondaryBrush}" />
+                                                <TextBox Width="72" />
+                                            </StackPanel>
+                                            <Button Grid.Column="5" Content="自动填入" Margin="10,0,0,0"
+                                                    VerticalAlignment="Center" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
                 </Grid>
 
                 <!-- 谱面库页 -->
@@ -216,8 +219,7 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Margin="0,0,0,8">
-                        <TextBlock Text="谱面库" FontSize="26" FontWeight="SemiBold"
-                                   Foreground="{ThemeResource TextPrimaryBrush}" />
+                        <TextBlock Text="谱面库" Style="{StaticResource PageTitleStyle}" />
                         <TextBlock Text="导入过的、新建的与示例谱面都会保存在这里" FontSize="14"
                                    Foreground="{ThemeResource TextSecondaryBrush}" Margin="0,4,0,0" />
                     </StackPanel>
@@ -282,8 +284,7 @@
 
                 <!-- 渲染页 -->
                 <StackPanel x:Name="RenderPanel" Visibility="Collapsed">
-                    <TextBlock Text="渲染" FontSize="26" FontWeight="SemiBold"
-                               Foreground="{ThemeResource TextPrimaryBrush}" Margin="0,0,0,8" />
+                    <TextBlock Text="渲染" Style="{StaticResource PageTitleStyle}" />
                     <TextBlock Text="实时预览与导出（规划中）" FontSize="14"
                                Foreground="{ThemeResource TextSecondaryBrush}" Margin="0,0,0,28" />
                     <Border Style="{StaticResource PanelCardStyle}">
@@ -307,8 +308,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <TextBlock Text="设置" FontSize="26" FontWeight="SemiBold"
-                               Foreground="{ThemeResource TextPrimaryBrush}" Margin="0,0,0,8" />
+                    <TextBlock Text="设置" Style="{StaticResource PageTitleStyle}" />
 
                     <AutoSuggestBox x:Name="SettingsSearch" Grid.Row="1" PlaceholderText="查找设置"
                                     QueryIcon="Find" TextChanged="OnSettingsSearchChanged"
@@ -358,7 +358,7 @@
                         <Border Style="{StaticResource PanelCardStyle}" x:Name="AboutSettingsCard">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="关于" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock x:Name="SettingsVersionText" Text="v1.14.0_BETA1" FontSize="13"
+                                <TextBlock x:Name="SettingsVersionText" Text="v1.14.1_BETA1" FontSize="13"
                                            Foreground="{ThemeResource TextSecondaryBrush}" />
                             </StackPanel>
                         </Border>
@@ -369,14 +369,13 @@
 
                 <!-- 关于页 -->
                 <StackPanel x:Name="AboutPanel" Visibility="Collapsed">
-                    <TextBlock Text="关于" FontSize="26" FontWeight="SemiBold"
-                               Foreground="{ThemeResource TextPrimaryBrush}" Margin="0,0,0,8" />
+                    <TextBlock Text="关于" Style="{StaticResource PageTitleStyle}" />
                     <TextBlock Text="PhiEdit Enhanced Pro" FontSize="14"
                                Foreground="{ThemeResource TextSecondaryBrush}" Margin="0,0,0,28" />
                     <Border Style="{StaticResource PanelCardStyle}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="版本信息" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock x:Name="AboutVersion" Text="v1.14.0_BETA1" FontSize="14"
+                            <TextBlock x:Name="AboutVersion" Text="v1.14.1_BETA1" FontSize="14"
                                        Foreground="{ThemeResource TextPrimaryBrush}" />
                             <TextBlock Text="基于 Re:PhiEdit Next 逻辑重制的原生 WinUI 3 制谱器。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
@@ -389,4 +388,13 @@
             </Grid>
         </ScrollViewer>
     </NavigationView>
+
+    <!-- 开始页操作：固定在页面严格右下角，带合适边距 -->
+    <Grid x:Name="StartActionLayer" IsHitTestVisible="False" Margin="28">
+        <Button x:Name="StartCreateButton" Content="确认创建" IsHitTestVisible="True" Click="OnStartCreateClick"
+                Style="{StaticResource AccentButtonStyle}"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                MinWidth="112" />
+    </Grid>
+    </Grid>
 </UserControl>

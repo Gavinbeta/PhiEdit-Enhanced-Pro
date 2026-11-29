@@ -171,13 +171,17 @@ public sealed partial class LandingPage : UserControl
         SettingsPanel.Visibility = tag == "settings" ? Visibility.Visible : Visibility.Collapsed;
         AboutPanel.Visibility = tag == "about" ? Visibility.Visible : Visibility.Collapsed;
 
-        ContentRoot.MaxWidth = tag == "library" ? double.PositiveInfinity : 1000;
-        ContentRoot.Padding = tag == "library"
+        // 谱面库与开始页使用全宽自适应；其余页保持固定最大宽度。
+        var stretch = tag is "library" or "start";
+        ContentRoot.MaxWidth = stretch ? double.PositiveInfinity : 1000;
+        ContentRoot.Padding = stretch
             ? new Thickness(24, 28, 24, 28)
             : new Thickness(44, 40, 44, 40);
-        ContentRoot.HorizontalAlignment = tag == "library"
+        ContentRoot.HorizontalAlignment = stretch
             ? HorizontalAlignment.Stretch
             : HorizontalAlignment.Left;
+
+        StartActionLayer.Visibility = tag == "start" ? Visibility.Visible : Visibility.Collapsed;
 
         if (tag != "library" && IsMultiSelect)
         {

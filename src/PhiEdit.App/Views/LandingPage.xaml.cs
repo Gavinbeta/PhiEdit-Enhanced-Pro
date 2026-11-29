@@ -211,6 +211,7 @@ public sealed partial class LandingPage : UserControl
             "library" => NavLibrary,
             "render" => NavRender,
             "bpm" => NavBpm,
+            "convert" => NavConvert,
             "settings" => NavSettings,
             "about" => NavAbout,
             _ => NavStart,
@@ -302,7 +303,8 @@ public sealed partial class LandingPage : UserControl
     {
         LibraryMultiSelectButton.Visibility = IsMultiSelect ? Visibility.Collapsed : Visibility.Visible;
         LibraryCancelMultiSelectButton.Visibility = IsMultiSelect ? Visibility.Visible : Visibility.Collapsed;
-        LibraryExportButton.IsEnabled = LibraryList.SelectedItems.Count > 0;
+        // 导出逻辑待定，暂禁用导出功能。
+        LibraryExportButton.IsEnabled = false;
         LibraryExportButton.Content = IsMultiSelect
             ? $"导出选中 ({LibraryList.SelectedItems.Count})"
             : "导出选中";

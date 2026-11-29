@@ -38,32 +38,47 @@ public sealed class ChartLibraryStore
     public void Load()
     {
         Directory.CreateDirectory(_chartsDirectory);
-        if (!File.Exists(_indexPath))
+
+        // 程序尚未发布，不需要向前兼容：只保留 .pezp 工程。
+        // 索引中的旧格式条目与其文件一并清理，.pezp 项目正常保留。
+        if (File.Exists(_indexPath))
+        {
+            try
+            {
+                var json = File.ReadAllText(_indexPath);
+                _items = JsonSerializer.Deserialize<List<ChartLibraryItem>>(json, JsonOptions) ?? new List<ChartLibraryItem>();
+            }
+            catch
+            {
+                _items = new List<ChartLibraryItem>();
+            }
+        }
+        else
         {
             _items = new List<ChartLibraryItem>();
-            return;
         }
 
-        try
+        // 移除非 .pezp 的旧条目，并删除对应的旧格式文件。
+        var stale = _items.Where(item =>
+            !Path.GetExtension(item.FileName).Equals(ProjectStore.Extension, StringComparison.OrdinalIgnoreCase) ||
+            !File.Exists(GetPath(item))).ToList();
+        foreach (var item in stale)
         {
-            var json = File.ReadAllText(_indexPath);
-            _items = JsonSerializer.Deserialize<List<ChartLibraryItem>>(json, JsonOptions) ?? new List<ChartLibraryItem>();
-            // 清理索引中已不存在文件的条目。
-            _items = _items.Where(item => File.Exists(GetPath(item))).ToList();
-            // 旧索引条目可能没有背景图，从已存谱面补提取一次。
-            foreach (var item in _items)
+            try
             {
-                if (string.IsNullOrWhiteSpace(item.BackgroundFile) && File.Exists(GetPath(item)))
+                File.Delete(GetPath(item));
+                if (!string.IsNullOrWhiteSpace(item.BackgroundFile))
                 {
-                    ReadMeta(GetPath(item), item);
+                    File.Delete(Path.Combine(_chartsDirectory, item.BackgroundFile));
                 }
             }
-            Save();
+            catch
+            {
+                // 单个文件删除失败不影响索引清理。
+            }
+            _items.Remove(item);
         }
-        catch
-        {
-            _items = new List<ChartLibraryItem>();
-        }
+        Save();
     }
 
     private void Save()

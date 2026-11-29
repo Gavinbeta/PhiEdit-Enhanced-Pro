@@ -255,13 +255,20 @@ public sealed partial class MainWindow : Window
                 }
                 var name = $"audio/other/{Path.GetFileName(other.Path)}";
                 project.Assets.Add(name, await File.ReadAllBytesAsync(other.Path));
-                project.Manifest.OtherAudio.Add(name);
+                project.Manifest.OtherAudio.Add(new ProjectStore.AudioTrack
+                {
+                    Name = name,
+                    OffsetMilliseconds = 0,
+                    Volume = 1,
+                });
             }
+            project.Manifest.UseOtherAudio = project.Manifest.OtherAudio.Count > 0;
             if (!string.IsNullOrWhiteSpace(draft.ResourcePackPath) && File.Exists(draft.ResourcePackPath))
             {
                 var name = $"skin/{Path.GetFileName(draft.ResourcePackPath)}";
                 project.Assets.Add(name, await File.ReadAllBytesAsync(draft.ResourcePackPath));
                 project.Manifest.Skins.Add(name);
+                project.Manifest.UseSkin = true;
             }
 
             // 资源名确定后重写谱面 JSON，保证 SongFilename / Background 与包内路径一致。

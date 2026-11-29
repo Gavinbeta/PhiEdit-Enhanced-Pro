@@ -13,6 +13,7 @@ using PhiEdit.Core.IO;
 using PhiEdit.Core.Playback;
 using PhiEdit.Core.Preview;
 using PhiEdit.Core.Rendering;
+using PhiEdit.Core.Skins;
 using Windows.Foundation;
 using Windows.Graphics;
 using Windows.Storage;
@@ -1973,16 +1974,106 @@ public sealed partial class EditorWindow : Window
 
     /// <summary>供命令行或自动化测试直接打开谱面文件。</summary>
 
+    /// <summary>弹窗提示错误（类似系统对话框：标题 + 正文 + 确定）。</summary>
+    private async Task ShowErrorDialog(string title, string message)
+    {
+        try
+        {
+            var dialog = new ContentDialog
+            {
+                Title = title,
+                Content = message,
+                CloseButtonText = "确定",
+                XamlRoot = Content.XamlRoot,
+            };
+            await dialog.ShowAsync();
+        }
+        catch
+        {
+            // 弹窗失败时忽略，状态栏已有提示。
+        }
+    }
+
+    /// <summary>
+    /// 加载工程自带材质包：启用时优先使用清单 Skins 条目，其次扫描包内 skin/*。
+    /// 合法则加入并激活；都不合法则记录错误并保留设置中已同步的材质包。
+    /// </summary>
+    private void LoadProjectSkin(ProjectStore.Project project, List<string> warnings)
+    {
+        var candidates = project.Manifest.Skins
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .ToList();
+        if (candidates.Count == 0)
+        {
+            candidates = project.Assets.Names
+                .Where(name => name.StartsWith("skin/", StringComparison.OrdinalIgnoreCase) &&
+                               !name.EndsWith('/'))
+                .ToList();
+        }
+
+        foreach (var name in candidates)
+        {
+            var bytes = project.Assets.Resolve(name);
+            if (bytes is null)
+            {
+                continue;
+            }
+            try
+            {
+                var skin = NoteSkin.FromZip(bytes, $"project-{Path.GetFileName(name)}");
+                _session.Skins.Add(skin);
+                if (_session.Skins.Activate(skin.Id))
+                {
+                    return;
+                }
+            }
+            catch (Exception exception)
+            {
+                warnings.Add($"工程材质包 {Path.GetFileName(name)} 无效：{exception.Message}");
+            }
+        }
+
+        warnings.Add("工程启用材质包但 skin/* 下没有合法材质包，已使用设置中的材质包");
+    }
+
     private void LoadChartPath(string path)
     {
         try
         {
             ChartAssetStore assets;
             string text;
+            var projectWarnings = new List<string>();
             var extension = Path.GetExtension(path).ToLowerInvariant();
             if (extension == ProjectStore.Extension)
             {
+                // 先读取入口清单 info.json（ProjectStore.Open 内部先解析清单）。
                 var project = ProjectStore.Open(path);
+
+                // 文件完整性：哈希不一致时提示用户。
+                var hashProblems = ProjectStore.VerifyHashes(project);
+                if (hashProblems.Count > 0)
+                {
+                    projectWarnings.Add($"文件校验失败：{string.Join("、", hashProblems.Take(3))}");
+                }
+
+                // 其他音频：启用时校验数量是否与清单记录一致。
+                if (project.Manifest.UseOtherAudio)
+                {
+                    var actual = project.Assets.Names.Count(name =>
+                        name.StartsWith("audio/other/", StringComparison.OrdinalIgnoreCase) &&
+                        !name.EndsWith('/'));
+                    if (actual != project.Manifest.OtherAudio.Count)
+                    {
+                        projectWarnings.Add($"其他音频数量不符：清单 {project.Manifest.OtherAudio.Count} 段，包内 {actual} 段");
+                    }
+                }
+
+                // 材质包：启用时加载工程自带包，失败则报错并回退设置中的材质包。
+                if (project.Manifest.UseSkin)
+                {
+                    LoadProjectSkin(project, projectWarnings);
+                }
+
                 text = project.ChartJson;
                 assets = project.Assets;
                 // 清单元数据写入文档，作为谱面内缺失字段的补充。
@@ -2072,10 +2163,17 @@ public sealed partial class EditorWindow : Window
             StatusReadout.Text = warnings.Count == 0
                 ? $"已打开 {Path.GetFileName(path)}"
                 : $"已打开 {Path.GetFileName(path)} · 已忽略 {warnings.Count} 项：{string.Join("；", warnings.Take(2))}";
+
+            // 工程校验错误（材质包/哈希/音频数量）用弹窗提示。
+            if (projectWarnings.Count > 0)
+            {
+                _ = ShowErrorDialog("工程打开提示", string.Join("\n", projectWarnings));
+            }
         }
         catch (Exception exception)
         {
             StatusReadout.Text = $"打开失败：{exception.Message}";
+            _ = ShowErrorDialog("打开失败", exception.Message);
         }
     }
 

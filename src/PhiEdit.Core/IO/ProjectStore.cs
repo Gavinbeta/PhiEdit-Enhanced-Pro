@@ -1,15 +1,17 @@
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
 namespace PhiEdit.Core.IO;
 
 /// <summary>
-/// .pezp 项目格式：一个 ZIP 容器，保存可编辑的工程源文件，元数据字段与 .pez 的 info.txt 相似，
-/// 因此可以随时无损转化为 .pez 谱面。
+/// .pezp 项目格式：一个 ZIP 容器，保存可编辑的工程源文件。
+/// 入口清单为 <c>info.json</c>，程序加载工程时先读取它。清单采用 JSON 字段，
+/// 读取时按字段名取值，新增或删除其他字段都不影响读取（缺失字段用默认值）。
 ///
 /// 目录结构：
-///   project.json            项目清单（版本 + 元数据 + 文件索引）
+///   info.json               工程清单（最重要，先读）
 ///   chart.json              谱面文件（RpeJson 格式）
 ///   audio/main.*            主音频
 ///   audio/other/*           其他音频（可选）
@@ -19,9 +21,9 @@ namespace PhiEdit.Core.IO;
 public static class ProjectStore
 {
     public const string Extension = ".pezp";
-    public const string ManifestName = "project.json";
+    public const string ManifestName = "info.json";
     public const string ChartName = "chart.json";
-    public const int ManifestVersion = 1;
+    public const int ManifestVersion = 2;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -29,37 +31,61 @@ public static class ProjectStore
         PropertyNameCaseInsensitive = true,
     };
 
-    /// <summary>项目清单：元数据与 .pez 的 info.txt 字段保持一致，另记录工程特有资源。</summary>
-    public sealed class Manifest
+    /// <summary>其他音频段落配置。</summary>
+    public sealed class AudioTrack
     {
-        public int Version { get; set; } = ManifestVersion;
+        /// <summary>包内资源名（如 audio/other/1.mp3）。</summary>
+        public string Name { get; set; } = string.Empty;
 
-        /// <summary>谱面名称（对应 info.txt 的 Name）。</summary>
-        public string Name { get; set; } = "未命名";
-
-        /// <summary>作曲（对应 info.txt 的 Composer）。</summary>
-        public string Artist { get; set; } = string.Empty;
-
-        /// <summary>谱师（对应 info.txt 的 Charter）。</summary>
-        public string Charter { get; set; } = string.Empty;
-
-        /// <summary>难度（对应 info.txt 的 Level）。</summary>
-        public string Difficulty { get; set; } = string.Empty;
-
-        /// <summary>主音频资源名（对应 info.txt 的 Song）。</summary>
-        public string MainAudio { get; set; } = string.Empty;
-
-        /// <summary>封面资源名（对应 info.txt 的 Picture）。</summary>
-        public string Cover { get; set; } = string.Empty;
-
-        /// <summary>背景音偏移（毫秒）。</summary>
+        /// <summary>该段音频的偏移量（毫秒）。</summary>
         public double OffsetMilliseconds { get; set; }
 
-        /// <summary>其他音频资源名列表（可选）。</summary>
-        public List<string> OtherAudio { get; set; } = new();
+        /// <summary>该段音频的音量分配（0~1，1 为原始音量）。</summary>
+        public double Volume { get; set; } = 1;
+    }
 
-        /// <summary>材质包资源名列表（可选）。</summary>
+    /// <summary>
+    /// 工程清单。字段稳定：读取按字段名，增删其他字段不影响；
+    /// 旧文件缺少新字段时使用默认值。
+    /// </summary>
+    public sealed class Manifest
+    {
+        /// <summary>清单格式版本。</summary>
+        public int Version { get; set; } = ManifestVersion;
+
+        // ---- 原有谱面工程元数据（与 .pez 的 info.txt 字段对应） ----
+
+        public string Name { get; set; } = "未命名";
+        public string Artist { get; set; } = string.Empty;
+        public string Charter { get; set; } = string.Empty;
+        public string Difficulty { get; set; } = string.Empty;
+        public string MainAudio { get; set; } = string.Empty;
+        public string Cover { get; set; } = string.Empty;
+        public double OffsetMilliseconds { get; set; }
+
+        /// <summary>包内材质包资源名列表（原有内容）。</summary>
         public List<string> Skins { get; set; } = new();
+
+        // ---- 材质包启用策略 ----
+
+        /// <summary>
+        /// 是否启用工程自带材质包。启用且 skin/* 下有合法材质包时加载它；
+        /// 未启用时使用设置中的材质包；启用但无合法包时报错并回退设置中的材质包。
+        /// </summary>
+        public bool UseSkin { get; set; }
+
+        // ---- 其他音频配置 ----
+
+        /// <summary>是否启用其他音频。未启用时忽略 OtherAudio 的内容。</summary>
+        public bool UseOtherAudio { get; set; }
+
+        /// <summary>每段其他音频的资源名、偏移量与音量分配。</summary>
+        public List<AudioTrack> OtherAudio { get; set; } = new();
+
+        // ---- 完整性校验 ----
+
+        /// <summary>包内所有文件的 SHA-256 哈希（键为资源名，不含清单自身）。</summary>
+        public Dictionary<string, string> Hashes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>打开后的项目：清单 + 谱面 JSON + 资源集合。</summary>
@@ -70,11 +96,8 @@ public static class ProjectStore
         public ChartAssetStore Assets { get; set; } = ChartAssetStore.Empty;
     }
 
-    /// <summary>读取 .pezp 项目。</summary>
-    public static Project Open(string path)
-    {
-        return Open(File.ReadAllBytes(path));
-    }
+    /// <summary>读取 .pezp 项目（先读 info.json 清单）。</summary>
+    public static Project Open(string path) => Open(File.ReadAllBytes(path));
 
     /// <summary>读取 .pezp 项目字节。</summary>
     public static Project Open(byte[] bytes)
@@ -85,7 +108,7 @@ public static class ProjectStore
 
         var manifestEntry = entries.FirstOrDefault(entry =>
             Path.GetFileName(entry.FullName).Equals(ManifestName, StringComparison.OrdinalIgnoreCase))
-            ?? throw new InvalidDataException($".pezp 缺少 {ManifestName}。");
+            ?? throw new InvalidDataException($".pezp 缺少入口清单 {ManifestName}。");
 
         Manifest manifest;
         using (var reader = new StreamReader(manifestEntry.Open(), Encoding.UTF8))
@@ -122,7 +145,7 @@ public static class ProjectStore
         return new Project { Manifest = manifest, ChartJson = chartJson, Assets = assets };
     }
 
-    /// <summary>保存 .pezp 项目。同名资源以新内容覆盖。</summary>
+    /// <summary>保存 .pezp 项目：写入清单前先计算所有文件哈希。</summary>
     public static void Save(string path, Project project)
     {
         var fullPath = Path.GetFullPath(path);
@@ -135,7 +158,7 @@ public static class ProjectStore
         File.Move(temp, fullPath, overwrite: true);
     }
 
-    /// <summary>生成 .pezp 字节（供保存/转化使用）。</summary>
+    /// <summary>生成 .pezp 字节。</summary>
     public static byte[] ToBytes(Project project)
     {
         using var stream = new MemoryStream();
@@ -145,6 +168,21 @@ public static class ProjectStore
 
     private static void WriteTo(Stream stream, Project project)
     {
+        // 哈希覆盖 chart.json 与所有资源，清单自身不参与（自引用无意义）。
+        var hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [ChartName] = ComputeHash(Encoding.UTF8.GetBytes(project.ChartJson)),
+        };
+        foreach (var name in project.Assets.Names)
+        {
+            var bytes = project.Assets.Resolve(name);
+            if (bytes is not null)
+            {
+                hashes[name] = ComputeHash(bytes);
+            }
+        }
+        project.Manifest.Hashes = hashes;
+
         using var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true);
 
         var manifestEntry = zip.CreateEntry(ManifestName, CompressionLevel.Optimal);
@@ -172,7 +210,41 @@ public static class ProjectStore
         }
     }
 
-    /// <summary>把 .pezp 转化为 .pez（info.txt + META + 谱面 + 音频 + 封面）。</summary>
+    /// <summary>计算 SHA-256 十六进制字符串。</summary>
+    public static string ComputeHash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
+
+    /// <summary>
+    /// 校验项目文件哈希：返回哈希不匹配或缺失的文件名列表。
+    /// 清单中没有哈希记录的文件视为新增，不报错。
+    /// </summary>
+    public static IReadOnlyList<string> VerifyHashes(Project project)
+    {
+        var problems = new List<string>();
+        foreach (var pair in project.Manifest.Hashes)
+        {
+            byte[]? bytes;
+            if (pair.Key.Equals(ChartName, StringComparison.OrdinalIgnoreCase))
+            {
+                bytes = Encoding.UTF8.GetBytes(project.ChartJson);
+            }
+            else
+            {
+                bytes = project.Assets.Resolve(pair.Key);
+            }
+            if (bytes is null)
+            {
+                problems.Add(pair.Key);
+                continue;
+            }
+            if (!string.Equals(ComputeHash(bytes), pair.Value, StringComparison.OrdinalIgnoreCase))
+            {
+                problems.Add(pair.Key);
+            }
+        }
+        return problems;
+    }
+
+    /// <summary>把 .pezp 转化为 .pez（info.txt + 谱面 + 音频 + 封面）。</summary>
     public static void ToPez(string projectPath, string pezPath)
     {
         var project = Open(projectPath);
@@ -248,14 +320,11 @@ public static class ProjectStore
     }
 
     /// <summary>从谱面 JSON 创建一个新项目（资源由调用方通过 project.Assets.Add 添加）。</summary>
-    public static Project CreateFromChart(string chartJson, Manifest? manifest = null)
+    public static Project CreateFromChart(string chartJson, Manifest? manifest = null) => new()
     {
-        return new Project
-        {
-            Manifest = manifest ?? new Manifest(),
-            ChartJson = chartJson,
-        };
-    }
+        Manifest = manifest ?? new Manifest(),
+        ChartJson = chartJson,
+    };
 
     /// <summary>用新的谱面 JSON 和元数据更新项目内容，保留已有资源。</summary>
     public static void Update(Project project, string chartJson, Manifest? manifest = null)
@@ -267,10 +336,10 @@ public static class ProjectStore
         }
     }
 
-    /// <summary>读取项目的谱面文档（供谱面库元数据提取使用）。</summary>
+    /// <summary>读取项目的谱面文档。</summary>
     public static string ReadChartJson(string projectPath) => Open(projectPath).ChartJson;
 
-    /// <summary>读取项目的清单（供谱面库元数据提取使用）。</summary>
+    /// <summary>读取项目的清单（info.json）。</summary>
     public static Manifest ReadManifest(string projectPath) => Open(projectPath).Manifest;
 
     private static string Get(IReadOnlyDictionary<string, string> info, string key, string fallback = "")

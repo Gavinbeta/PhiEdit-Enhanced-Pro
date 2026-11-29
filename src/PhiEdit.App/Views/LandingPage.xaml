@@ -63,7 +63,7 @@
             </NavigationViewItem>
             <NavigationViewItem x:Name="NavAbout" Tag="about" Content="关于">
                 <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE7F2;" />
+                    <FontIcon Glyph="&#xE946;" />
                 </NavigationViewItem.Icon>
             </NavigationViewItem>
             <NavigationViewItem x:Name="NavHelp" Tag="help" Content="帮助">
@@ -74,6 +74,11 @@
             <NavigationViewItem x:Name="NavSettings" Tag="settings" Content="设置">
                 <NavigationViewItem.Icon>
                     <FontIcon Glyph="&#xE713;" />
+                </NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem x:Name="NavDebug" Tag="debug" Content="调试">
+                <NavigationViewItem.Icon>
+                    <FontIcon Glyph="&#xE9E9;" />
                 </NavigationViewItem.Icon>
             </NavigationViewItem>
         </NavigationView.FooterMenuItems>
@@ -443,7 +448,7 @@
                         <Border Style="{StaticResource PanelCardStyle}" x:Name="AboutSettingsCard">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="关于" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock x:Name="SettingsVersionText" Text="v1.17.0_BETA1" FontSize="13"
+                                <TextBlock x:Name="SettingsVersionText" Text="v1.17.1_BETA1" FontSize="13"
                                            Foreground="{ThemeResource TextSecondaryBrush}" />
                             </StackPanel>
                         </Border>
@@ -460,7 +465,7 @@
                     <Border Style="{StaticResource PanelCardStyle}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="版本信息" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock x:Name="AboutVersion" Text="v1.17.0_BETA1" FontSize="14"
+                            <TextBlock x:Name="AboutVersion" Text="v1.17.1_BETA1" FontSize="14"
                                        Foreground="{ThemeResource TextPrimaryBrush}" />
                             <TextBlock Text="基于 Re:PhiEdit Next 逻辑重制的原生 WinUI 3 制谱器。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
@@ -492,6 +497,29 @@
                             <TextBlock Text="创建谱面" Style="{StaticResource SectionTitleStyle}" />
                             <TextBlock Text="在「新建」页填写封面、谱面信息与音乐，点击确认创建即可生成项目；音频导入后会自动分析波形与时长，BPM 需点击自动填入计算。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 调试页 -->
+                <StackPanel x:Name="DebugPanel" Visibility="Collapsed" Spacing="18">
+                    <TextBlock Text="调试" Style="{StaticResource PageTitleStyle}" />
+                    <Border Style="{StaticResource PanelCardStyle}">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="警告弹窗" Style="{StaticResource GroupTitleStyle}" />
+                            <TextBlock Text="用于验证错误提示弹窗的样式。"
+                                       FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}" />
+                            <Button Content="弹出警告弹窗" HorizontalAlignment="Left" Click="OnDebugWarningClick" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource PanelCardStyle}">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="构造错误谱面" Style="{StaticResource GroupTitleStyle}" />
+                            <TextBlock Text="清除谱面库中所有谱面，并用 Desultory Signals(AT) 生成一个故意出错的工程。"
+                                       FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
+                            <Button Content="清除并生成错误谱面" HorizontalAlignment="Left" Click="OnDebugCreateBrokenClick" />
+                            <TextBlock x:Name="DebugStatusText" Text="" FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{ThemeResource TextSecondaryBrush}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

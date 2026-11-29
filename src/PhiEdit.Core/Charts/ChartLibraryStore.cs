@@ -234,6 +234,28 @@ public sealed class ChartLibraryStore
         Save();
     }
 
+    /// <summary>清空谱面库：删除所有条目与库目录内的文件。</summary>
+    public void ClearAll()
+    {
+        foreach (var item in _items.ToList())
+        {
+            try
+            {
+                File.Delete(GetPath(item));
+                if (!string.IsNullOrWhiteSpace(item.BackgroundFile))
+                {
+                    File.Delete(Path.Combine(_chartsDirectory, item.BackgroundFile));
+                }
+            }
+            catch
+            {
+                // 单个文件删除失败不影响索引清理。
+            }
+        }
+        _items = new List<ChartLibraryItem>();
+        Save();
+    }
+
     public void Remove(string id)
     {
         var item = _items.FirstOrDefault(i => i.Id == id);

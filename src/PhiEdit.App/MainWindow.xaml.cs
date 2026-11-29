@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using PhiEdit.App.Services;
@@ -64,6 +66,8 @@ public sealed partial class MainWindow : Window
         Landing.ConvertToPezRequested += (_, _) => _ = ConvertProjectToPez();
         Landing.ConvertToPezpRequested += (_, _) => _ = ConvertPezToProject();
         Landing.ResourcePackRequested += (_, _) => _ = PickResourcePack();
+        Landing.DebugWarningRequested += (_, _) => _ = ShowDebugWarning();
+        Landing.DebugCreateBrokenRequested += (_, _) => _ = CreateBrokenProject();
         Landing.BpmView.PickAudioRequested += (_, _) => _ = PickBpmSource();
 
         BuiltinSkins.Load(_skinSession);
@@ -196,6 +200,69 @@ public sealed partial class MainWindow : Window
         {
             Landing.SetResourcePack(file.Path);
         }
+    }
+
+    private async Task ShowDebugWarning()
+    {
+        try
+        {
+            var dialog = new ContentDialog
+            {
+                Title = "警告",
+                Content = "这是一个调试用警告弹窗，用于验证错误提示的显示效果。",
+                CloseButtonText = "确定",
+                XamlRoot = Content.XamlRoot,
+            };
+            await dialog.ShowAsync();
+        }
+        catch (Exception exception)
+        {
+            Landing.DebugStatus = $"弹窗失败：{exception.Message}";
+        }
+    }
+
+    /// <summary>调试：清空谱面库，并用 Desultory Signals(AT) 生成一个哈希故意出错的工程。</summary>
+    private async Task CreateBrokenProject()
+    {
+        const string sourceName = "Desultory Signals(AT).zip";
+        var source = Path.Combine("D:\\download", sourceName);
+        if (!File.Exists(source))
+        {
+            Landing.DebugStatus = $"找不到源文件：{source}";
+            return;
+        }
+
+        try
+        {
+            _library.ClearAll();
+            var temp = Path.Combine(Path.GetTempPath(), $"broken-{Guid.NewGuid():N}{ProjectStore.Extension}");
+            ProjectStore.FromPez(source, temp);
+
+            // 直接篡改包内 chart.json，不更新 info.json 的哈希，制造校验失败。
+            using (var stream = File.Open(temp, FileMode.Open, FileAccess.ReadWrite))
+            using (var zip = new ZipArchive(stream, ZipArchiveMode.Update))
+            {
+                var chartEntry = zip.Entries.FirstOrDefault(entry =>
+                    entry.FullName.Equals(ProjectStore.ChartName, StringComparison.OrdinalIgnoreCase));
+                if (chartEntry is not null)
+                {
+                    chartEntry.Delete();
+                    var broken = zip.CreateEntry(ProjectStore.ChartName, CompressionLevel.Optimal);
+                    using var writer = new StreamWriter(broken.Open(), new UTF8Encoding(false));
+                    writer.Write("{ \"RpeVersion\": 240 }");
+                }
+            }
+
+            var item = _library.Import(temp);
+            File.Delete(temp);
+            RefreshLibraryList();
+            Landing.DebugStatus = $"已清空谱面库并生成错误谱面：{item.Name}（打开时将触发哈希校验弹窗）";
+        }
+        catch (Exception exception)
+        {
+            Landing.DebugStatus = $"生成失败：{exception.Message}";
+        }
+        await Task.CompletedTask;
     }
 
     /// <summary>从开始页草稿创建 .pezp 工程：写入谱面信息、主音频、其他音频与封面，存库并打开编辑器。</summary>

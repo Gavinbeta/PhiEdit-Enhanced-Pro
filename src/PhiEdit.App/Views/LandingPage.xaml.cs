@@ -20,6 +20,7 @@ internal static class NavTags
     public const string Settings = "settings";
     public const string About = "about";
     public const string Help = "help";
+    public const string Debug = "debug";
     public const string Exit = "exit";
 }
 
@@ -84,6 +85,8 @@ public sealed partial class LandingPage : UserControl
     public event EventHandler? ConvertToPezRequested;
     public event EventHandler? ConvertToPezpRequested;
     public event EventHandler? ResourcePackRequested;
+    public event EventHandler? DebugWarningRequested;
+    public event EventHandler? DebugCreateBrokenRequested;
 
     private readonly List<LibraryCard> _libraryCards = new();
 
@@ -186,6 +189,12 @@ public sealed partial class LandingPage : UserControl
         set => StartResourceFileName.Text = value;
     }
 
+    public string DebugStatus
+    {
+        get => DebugStatusText.Text;
+        set => DebugStatusText.Text = value;
+    }
+
     public ListView SkinListView => SkinList;
 
     public string SkinPreview
@@ -221,6 +230,7 @@ public sealed partial class LandingPage : UserControl
         [NavTags.Settings] = new(SettingsPanel, NavSettings, false),
         [NavTags.About] = new(AboutPanel, NavAbout, false),
         [NavTags.Help] = new(HelpPanel, NavHelp, false),
+        [NavTags.Debug] = new(DebugPanel, NavDebug, false),
     };
 
     /// <summary>直接显示指定页面；未知标签回退到开始首页。</summary>
@@ -425,6 +435,10 @@ public sealed partial class LandingPage : UserControl
     private void OnHomeHelpClick(object sender, RoutedEventArgs e) => Select(NavTags.Help);
 
     private void OnStartResourceClick(object sender, RoutedEventArgs e) => ResourcePackRequested?.Invoke(this, EventArgs.Empty);
+
+    private void OnDebugWarningClick(object sender, RoutedEventArgs e) => DebugWarningRequested?.Invoke(this, EventArgs.Empty);
+
+    private void OnDebugCreateBrokenClick(object sender, RoutedEventArgs e) => DebugCreateBrokenRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnLibraryNewClick(object sender, RoutedEventArgs e) => LibraryNewRequested?.Invoke(this, EventArgs.Empty);
 

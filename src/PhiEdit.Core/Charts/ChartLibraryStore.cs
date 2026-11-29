@@ -253,6 +253,18 @@ public sealed class ChartLibraryStore
             }
         }
         _items = new List<ChartLibraryItem>();
+        // 清理未登记在索引中的孤儿文件（如残留背景图）。
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(_chartsDirectory))
+            {
+                File.Delete(file);
+            }
+        }
+        catch
+        {
+            // 单个文件删除失败不影响库清空。
+        }
         Save();
     }
 

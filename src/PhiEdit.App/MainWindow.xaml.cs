@@ -210,7 +210,8 @@ public sealed partial class MainWindow : Window
             {
                 Title = "警告",
                 Content = "这是一个调试用警告弹窗，用于验证错误提示的显示效果。",
-                CloseButtonText = "确定",
+                PrimaryButtonText = "确定",
+                DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = Content.XamlRoot,
             };
             await dialog.ShowAsync();

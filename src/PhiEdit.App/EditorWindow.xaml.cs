@@ -113,6 +113,25 @@ public sealed partial class EditorWindow : Window
         UpdateWindowTitle();
 
         Closed += OnEditorClosed;
+        if (Content is FrameworkElement root)
+        {
+            root.Loaded += OnContentLoaded;
+        }
+    }
+
+    private void OnContentLoaded(object sender, RoutedEventArgs e)
+    {
+        if (_pendingDialog is not { } pending)
+        {
+            return;
+        }
+        if (Content.XamlRoot is null)
+        {
+            Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(() => OnContentLoaded(sender, e));
+            return;
+        }
+        _pendingDialog = null;
+        _ = ShowErrorDialog(pending.Title, pending.Message);
     }
 
     /// <summary>窗口关闭时释放资源。</summary>
@@ -171,6 +190,9 @@ public sealed partial class EditorWindow : Window
     private PreviewWindow? _previewWindow;
 
     private string? _currentFilePath;
+
+    /// <summary>打开谱面时产生的错误提示，延迟到窗口 Loaded 后弹窗（构造时 XamlRoot 尚未就绪）。</summary>
+    private (string Title, string Message)? _pendingDialog;
 
 
     private bool _refreshingInspector;
@@ -1977,13 +1999,20 @@ public sealed partial class EditorWindow : Window
     /// <summary>弹窗提示错误（类似系统对话框：标题 + 正文 + 确定）。</summary>
     private async Task ShowErrorDialog(string title, string message)
     {
+        // 构造期间 XamlRoot 尚未就绪，延迟到窗口 Loaded 后再弹窗。
+        if (Content.XamlRoot is null)
+        {
+            _pendingDialog = (title, message);
+            return;
+        }
         try
         {
             var dialog = new ContentDialog
             {
                 Title = title,
                 Content = message,
-                CloseButtonText = "确定",
+                PrimaryButtonText = "确定",
+                DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = Content.XamlRoot,
             };
             await dialog.ShowAsync();

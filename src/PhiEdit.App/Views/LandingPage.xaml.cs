@@ -8,6 +8,21 @@ using Windows.UI.Core;
 
 namespace PhiEdit.App.Views;
 
+/// <summary>导航页标签的统一定义。修改页面标识时只需改这里与 XAML 的 Tag。</summary>
+internal static class NavTags
+{
+    public const string Home = "home";
+    public const string Library = "library";
+    public const string New = "new";
+    public const string Render = "render";
+    public const string Bpm = "bpm";
+    public const string Convert = "convert";
+    public const string Settings = "settings";
+    public const string About = "about";
+    public const string Help = "help";
+    public const string Exit = "exit";
+}
+
 /// <summary>谱面库卡片的展示模型，携带背景图与原始条目。</summary>
 public sealed class LibraryCard
 {
@@ -101,7 +116,7 @@ public sealed partial class LandingPage : UserControl
             ApplyCardSize(DefaultCardWidth);
         };
 
-        Select("home");
+        Select(NavTags.Home);
     }
 
     private IReadOnlyList<ChartLibraryItem> _libraryItems = Array.Empty<ChartLibraryItem>();
@@ -189,48 +204,55 @@ public sealed partial class LandingPage : UserControl
     /// <summary>BPM 计算器视图，供主窗口接线（文件选择与写回谱面）。</summary>
     public BpmCalculatorView BpmView => BpmPanel;
 
-    /// <summary>直接显示指定页面：library / start / render / bpm / settings / about。</summary>
+    /// <summary>
+    /// 导航页映射：标签 →（面板、导航项、是否全宽）。
+    /// 面板显隐、页面宽度、导航项选中都由这一份表驱动，避免多处判断是否一致。
+    /// </summary>
+    private sealed record PageEntry(UIElement Panel, NavigationViewItem NavItem, bool Stretch);
+
+    private IReadOnlyDictionary<string, PageEntry> BuildPages() => new Dictionary<string, PageEntry>
+    {
+        [NavTags.Home] = new(HomePanel, NavHome, false),
+        [NavTags.Library] = new(LibraryPanel, NavLibrary, true),
+        [NavTags.New] = new(StartPanel, NavStart, true),
+        [NavTags.Render] = new(RenderPanel, NavRender, false),
+        [NavTags.Bpm] = new(BpmPanel, NavBpm, false),
+        [NavTags.Convert] = new(ConvertPanel, NavConvert, false),
+        [NavTags.Settings] = new(SettingsPanel, NavSettings, false),
+        [NavTags.About] = new(AboutPanel, NavAbout, false),
+        [NavTags.Help] = new(HelpPanel, NavHelp, false),
+    };
+
+    /// <summary>直接显示指定页面；未知标签回退到开始首页。</summary>
     public void Select(string tag)
     {
-        HomePanel.Visibility = tag == "home" ? Visibility.Visible : Visibility.Collapsed;
-        StartPanel.Visibility = tag == "new" ? Visibility.Visible : Visibility.Collapsed;
-        LibraryPanel.Visibility = tag == "library" ? Visibility.Visible : Visibility.Collapsed;
-        RenderPanel.Visibility = tag == "render" ? Visibility.Visible : Visibility.Collapsed;
-        BpmPanel.Visibility = tag == "bpm" ? Visibility.Visible : Visibility.Collapsed;
-        ConvertPanel.Visibility = tag == "convert" ? Visibility.Visible : Visibility.Collapsed;
-        SettingsPanel.Visibility = tag == "settings" ? Visibility.Visible : Visibility.Collapsed;
-        AboutPanel.Visibility = tag == "about" ? Visibility.Visible : Visibility.Collapsed;
-        HelpPanel.Visibility = tag == "help" ? Visibility.Visible : Visibility.Collapsed;
+        var pages = BuildPages();
+        foreach (var entry in pages.Values)
+        {
+            entry.Panel.Visibility = Visibility.Collapsed;
+        }
 
-        // 所有页面标题左上角统一对齐（左边距 44）；谱面库与开始页全宽自适应。
-        var stretch = tag is "library" or "start";
-        ContentRoot.MaxWidth = stretch ? double.PositiveInfinity : 1000;
-        ContentRoot.Padding = new Thickness(44, 40, stretch ? 44 : 44, 40);
-        ContentRoot.HorizontalAlignment = stretch
+        if (!pages.TryGetValue(tag, out var selected))
+        {
+            tag = NavTags.Home;
+            selected = pages[tag];
+        }
+        selected.Panel.Visibility = Visibility.Visible;
+
+        // 谱面库与新建页需要全宽，其余页面保持窄列居中。
+        ContentRoot.MaxWidth = selected.Stretch ? double.PositiveInfinity : 1000;
+        ContentRoot.HorizontalAlignment = selected.Stretch
             ? HorizontalAlignment.Stretch
             : HorizontalAlignment.Left;
 
-        if (tag != "library" && IsMultiSelect)
+        if (tag != NavTags.Library && IsMultiSelect)
         {
             ExitMultiSelect();
         }
 
-        var selectedItem = tag switch
+        if (!ReferenceEquals(RootNavigation.SelectedItem, selected.NavItem))
         {
-            "home" => NavHome,
-            "library" => NavLibrary,
-            "new" => NavStart,
-            "render" => NavRender,
-            "bpm" => NavBpm,
-            "convert" => NavConvert,
-            "settings" => NavSettings,
-            "about" => NavAbout,
-            "help" => NavHelp,
-            _ => NavHome,
-        };
-        if (!ReferenceEquals(RootNavigation.SelectedItem, selectedItem))
-        {
-            RootNavigation.SelectedItem = selectedItem;
+            RootNavigation.SelectedItem = selected.NavItem;
         }
     }
 
@@ -244,12 +266,12 @@ public sealed partial class LandingPage : UserControl
         var tag = item.Tag as string ?? string.Empty;
         switch (tag)
         {
-            case "exit":
+            case NavTags.Exit:
                 ExitRequested?.Invoke(this, EventArgs.Empty);
                 break;
-            case "settings":
+            case NavTags.Settings:
                 SettingsRequested?.Invoke(this, EventArgs.Empty);
-                Select("settings");
+                Select(NavTags.Settings);
                 break;
             default:
                 Select(tag);
@@ -394,13 +416,13 @@ public sealed partial class LandingPage : UserControl
 
     private void OnConvertToPezpClick(object sender, RoutedEventArgs e) => ConvertToPezpRequested?.Invoke(this, EventArgs.Empty);
 
-    private void OnHomeNewClick(object sender, RoutedEventArgs e) => Select("new");
+    private void OnHomeNewClick(object sender, RoutedEventArgs e) => Select(NavTags.New);
 
-    private void OnHomeLibraryClick(object sender, RoutedEventArgs e) => Select("library");
+    private void OnHomeLibraryClick(object sender, RoutedEventArgs e) => Select(NavTags.Library);
 
-    private void OnHomeConvertClick(object sender, RoutedEventArgs e) => Select("convert");
+    private void OnHomeConvertClick(object sender, RoutedEventArgs e) => Select(NavTags.Convert);
 
-    private void OnHomeHelpClick(object sender, RoutedEventArgs e) => Select("help");
+    private void OnHomeHelpClick(object sender, RoutedEventArgs e) => Select(NavTags.Help);
 
     private void OnStartResourceClick(object sender, RoutedEventArgs e) => ResourcePackRequested?.Invoke(this, EventArgs.Empty);
 

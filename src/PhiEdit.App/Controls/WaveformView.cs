@@ -29,6 +29,9 @@ public sealed class WaveformView : UserControl
         _canvas.Draw += OnDraw;
         // 尺寸变化时重绘，波形随控件大小自适应缩放。
         _canvas.SizeChanged += (_, _) => _canvas.Invalidate();
+        // Win2D 资源在 Loaded 后才就绪，首次加载后主动重绘一次。
+        _canvas.Loaded += (_, _) => _canvas.Invalidate();
+        Loaded += (_, _) => _canvas.Invalidate();
     }
 
     /// <summary>设置波形包络；传入空数组表示清空。</summary>

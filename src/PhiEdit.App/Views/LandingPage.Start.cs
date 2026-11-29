@@ -126,7 +126,6 @@ public sealed partial class LandingPage
             ApplyPath(StartMainFileName, _startMainMusicPath!);
         }
         StartMainWavePlaceholder.Visibility = hasMusic ? Visibility.Collapsed : Visibility.Visible;
-        StartMainWaveform.Visibility = hasMusic ? Visibility.Visible : Visibility.Collapsed;
         StartMainDeleteButton.IsEnabled = hasMusic;
         StartMainBpmBox.IsEnabled = hasMusic;
         StartMainAutoFillButton.IsEnabled = hasMusic;

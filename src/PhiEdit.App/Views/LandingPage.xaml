@@ -137,7 +137,7 @@
                                                     BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1" CornerRadius="4"
                                                     Background="{ThemeResource SurfaceBrush}">
                                                 <Grid>
-                                                    <controls:WaveformView x:Name="StartMainWaveform" Visibility="Collapsed" />
+                                                    <controls:WaveformView x:Name="StartMainWaveform" />
                                                     <TextBlock x:Name="StartMainWavePlaceholder" Text="暂无音乐"
                                                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                                                FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}" />
@@ -361,7 +361,7 @@
                         <Border Style="{StaticResource PanelCardStyle}" x:Name="AboutSettingsCard">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="关于" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock x:Name="SettingsVersionText" Text="v1.15.0_BETA1" FontSize="13"
+                                <TextBlock x:Name="SettingsVersionText" Text="v1.15.0_BETA2" FontSize="13"
                                            Foreground="{ThemeResource TextSecondaryBrush}" />
                             </StackPanel>
                         </Border>
@@ -378,7 +378,7 @@
                     <Border Style="{StaticResource PanelCardStyle}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="版本信息" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock x:Name="AboutVersion" Text="v1.15.0_BETA1" FontSize="14"
+                            <TextBlock x:Name="AboutVersion" Text="v1.15.0_BETA2" FontSize="14"
                                        Foreground="{ThemeResource TextPrimaryBrush}" />
                             <TextBlock Text="基于 Re:PhiEdit Next 逻辑重制的原生 WinUI 3 制谱器。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />

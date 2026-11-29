@@ -18,7 +18,7 @@ public sealed class StartMusicRow
     private readonly TextBlock _duration;
     private readonly StackPanel _moves;
     private readonly Border _wave;
-    private readonly Grid _bpmGroup;
+    private readonly Panel _bpmGroup;
     private readonly Grid _root;
 
     public StartMusicRow(string path)
@@ -107,19 +107,19 @@ public sealed class StartMusicRow
         _deleteButton = new Button { Content = "删除", Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         _deleteButton.Click += (_, _) => RemoveRequested?.Invoke(this, EventArgs.Empty);
 
-        _bpmGroup = new Grid
+        _bpmGroup = new StackPanel
         {
-            ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition { Width = new GridLength(72) } },
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
             Margin = new Thickness(10, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
         };
         _bpmGroup.Children.Add(new TextBlock
         {
-            Text = "BPM: ", FontSize = 12, VerticalAlignment = VerticalAlignment.Center,
+            Text = "BPM:\u00a0", FontSize = 12, VerticalAlignment = VerticalAlignment.Center,
             Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextSecondaryBrush"],
         });
-        _bpmBox = new TextBox();
-        Grid.SetColumn(_bpmBox, 1);
+        _bpmBox = new TextBox { Width = 72 };
         _bpmGroup.Children.Add(_bpmBox);
 
         _autoFillButton = new Button { Content = "自动填入", Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };

@@ -6,6 +6,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:charts="using:PhiEdit.Core.Charts"
              xmlns:local="using:PhiEdit.App.Views"
+             xmlns:controls="using:PhiEdit.App.Controls"
              mc:Ignorable="d"
              d:DesignWidth="1200" d:DesignHeight="760">
 
@@ -136,17 +137,7 @@
                                                     BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1" CornerRadius="4"
                                                     Background="{ThemeResource SurfaceBrush}">
                                                 <Grid>
-                                                    <StackPanel x:Name="StartMainWaveform" Orientation="Horizontal"
-                                                                VerticalAlignment="Center" HorizontalAlignment="Center"
-                                                                Visibility="Collapsed" Spacing="2">
-                                                        <Rectangle Width="2" Height="12" Fill="{ThemeResource AccentBrush}" />
-                                                        <Rectangle Width="2" Height="24" Fill="{ThemeResource AccentBrush}" />
-                                                        <Rectangle Width="2" Height="8" Fill="{ThemeResource AccentBrush}" />
-                                                        <Rectangle Width="2" Height="30" Fill="{ThemeResource AccentBrush}" />
-                                                        <Rectangle Width="2" Height="16" Fill="{ThemeResource AccentBrush}" />
-                                                        <Rectangle Width="2" Height="26" Fill="{ThemeResource AccentBrush}" />
-                                                        <Rectangle Width="2" Height="10" Fill="{ThemeResource AccentBrush}" />
-                                                    </StackPanel>
+                                                    <controls:WaveformView x:Name="StartMainWaveform" Visibility="Collapsed" />
                                                     <TextBlock x:Name="StartMainWavePlaceholder" Text="暂无音乐"
                                                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                                                FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}" />
@@ -370,7 +361,7 @@
                         <Border Style="{StaticResource PanelCardStyle}" x:Name="AboutSettingsCard">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="关于" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock x:Name="SettingsVersionText" Text="v1.14.1_BETA8" FontSize="13"
+                                <TextBlock x:Name="SettingsVersionText" Text="v1.15.0_BETA1" FontSize="13"
                                            Foreground="{ThemeResource TextSecondaryBrush}" />
                             </StackPanel>
                         </Border>
@@ -387,7 +378,7 @@
                     <Border Style="{StaticResource PanelCardStyle}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="版本信息" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock x:Name="AboutVersion" Text="v1.14.1_BETA8" FontSize="14"
+                            <TextBlock x:Name="AboutVersion" Text="v1.15.0_BETA1" FontSize="14"
                                        Foreground="{ThemeResource TextPrimaryBrush}" />
                             <TextBlock Text="基于 Re:PhiEdit Next 逻辑重制的原生 WinUI 3 制谱器。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />

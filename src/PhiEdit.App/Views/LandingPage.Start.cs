@@ -79,6 +79,34 @@ public sealed partial class LandingPage
         }
         _startMainMusicPath = file.Path;
         ApplyMainMusicState();
+        _ = LoadMainWaveformAsync(file.Path);
+    }
+
+    /// <summary>解码主音乐并生成波形与时长。</summary>
+    private async Task LoadMainWaveformAsync(string path)
+    {
+        StartMainWaveform.Clear();
+        StartMainDurationText.Text = "时长未知";
+        try
+        {
+            var bytes = await File.ReadAllBytesAsync(path);
+            var envelope = await Task.Run(() =>
+            {
+                var pcm = BpmAnalysisService.Decode(bytes, path);
+                return (envelope: WaveformService.BuildEnvelope(pcm), duration: pcm.DurationSeconds);
+            });
+            // 防止快速换歌时旧结果覆盖新结果。
+            if (!string.Equals(_startMainMusicPath, path, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+            StartMainWaveform.SetEnvelope(envelope.envelope);
+            StartMainDurationText.Text = FormatDuration(envelope.duration);
+        }
+        catch
+        {
+            // 解码失败时保留占位波形与“时长未知”，不影响选择状态。
+        }
     }
 
     private void OnStartMainDeleteClick(object sender, RoutedEventArgs e)
@@ -117,7 +145,7 @@ public sealed partial class LandingPage
         {
             var result = await new BpmAnalysisService().AnalyzeAsync(_startMainMusicPath);
             StartMainBpmBox.Text = result.Bpm.ToString("0.00");
-            StartMainDurationText.Text = $"时长 {result.DurationSeconds:0.0}s";
+            StartMainDurationText.Text = FormatDuration(result.DurationSeconds);
         }
         catch
         {
@@ -155,7 +183,7 @@ public sealed partial class LandingPage
             {
                 var result = await new BpmAnalysisService().AnalyzeAsync(row.Path);
                 row.SetBpm(Math.Round(result.Bpm, 2));
-                row.SetDuration($"时长 {result.DurationSeconds:0.0}s");
+                row.SetDuration(FormatDuration(result.DurationSeconds));
             }
             catch
             {
@@ -169,6 +197,31 @@ public sealed partial class LandingPage
         _otherMusicRows.Add(row);
         StartOtherMusicList.Children.Add(row.Root);
         RefreshOtherMusicOrder();
+        _ = LoadOtherWaveformAsync(row, file.Path);
+    }
+
+    /// <summary>解码其他音乐并生成波形与时长。</summary>
+    private async Task LoadOtherWaveformAsync(StartMusicRow row, string path)
+    {
+        try
+        {
+            var bytes = await File.ReadAllBytesAsync(path);
+            var result = await Task.Run(() =>
+            {
+                var pcm = BpmAnalysisService.Decode(bytes, path);
+                return (envelope: WaveformService.BuildEnvelope(pcm), duration: pcm.DurationSeconds);
+            });
+            if (!_otherMusicRows.Contains(row))
+            {
+                return;
+            }
+            row.SetWaveform(result.envelope);
+            row.SetDuration(FormatDuration(result.duration));
+        }
+        catch
+        {
+            // 解码失败保留占位状态。
+        }
     }
 
     private void MoveOtherMusic(StartMusicRow row, int delta)
@@ -229,6 +282,13 @@ public sealed partial class LandingPage
     {
         var window = App.LandingWindow;
         return window is null ? IntPtr.Zero : WindowNative.GetWindowHandle(window);
+    }
+
+    /// <summary>把秒数格式化为与谱面库一致的时长文本。</summary>
+    private static string FormatDuration(double seconds)
+    {
+        var total = seconds > 0 ? (int)Math.Round(seconds) : 0;
+        return total > 0 ? $"{total / 60}分{total % 60}秒" : "时长未知";
     }
 
     /// <summary>路径过长时保留末尾部分（文件名端），前面加省略号。</summary>

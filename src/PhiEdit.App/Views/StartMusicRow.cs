@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Shapes;
+using PhiEdit.App.Controls;
 
 namespace PhiEdit.App.Views;
 
@@ -16,6 +17,7 @@ public sealed class StartMusicRow
     private readonly TextBlock _fileName;
     private readonly TextBlock _placeholder;
     private readonly TextBlock _duration;
+    private readonly WaveformView _waveform;
     private readonly StackPanel _moves;
     private readonly Border _wave;
     private readonly Panel _bpmGroup;
@@ -63,22 +65,8 @@ public sealed class StartMusicRow
             Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextSecondaryBrush"],
             Visibility = Visibility.Collapsed,
         };
-        var bars = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            Spacing = 2,
-        };
-        foreach (var height in new[] { 12, 24, 8, 30, 16, 26, 10, 20 })
-        {
-            bars.Children.Add(new Rectangle
-            {
-                Width = 2, Height = height,
-                Fill = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["AccentBrush"],
-            });
-        }
-        waveContent.Children.Add(bars);
+        _waveform = new WaveformView();
+        waveContent.Children.Add(_waveform);
         waveContent.Children.Add(_placeholder);
         _duration = new TextBlock
         {
@@ -175,6 +163,11 @@ public sealed class StartMusicRow
     public void SetDuration(string text)
     {
         _duration.Text = text;
+    }
+
+    public void SetWaveform(IReadOnlyList<float> envelope)
+    {
+        _waveform.SetEnvelope(envelope);
     }
 
     public void SetBusy(bool busy)

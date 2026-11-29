@@ -62,7 +62,8 @@ public sealed class StartMusicRow
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             FontSize = 12,
-            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextSecondaryBrush"],
+            Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(
+                Windows.UI.Color.FromArgb(255, 255, 255, 255)),
             Visibility = Visibility.Collapsed,
         };
         _waveform = new WaveformView();
@@ -76,7 +77,7 @@ public sealed class StartMusicRow
             VerticalAlignment = VerticalAlignment.Bottom,
             Margin = new Thickness(6, 0, 0, 3),
             Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(
-                Windows.UI.Color.FromArgb(160, 255, 255, 255)),
+                Windows.UI.Color.FromArgb(255, 255, 255, 255)),
         };
         waveContent.Children.Add(_duration);
         _wave.Child = waveContent;

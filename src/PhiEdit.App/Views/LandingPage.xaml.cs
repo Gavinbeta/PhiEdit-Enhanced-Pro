@@ -68,6 +68,7 @@ public sealed partial class LandingPage : UserControl
     public event EventHandler<IReadOnlyList<ChartLibraryItem>>? LibraryExportRequested;
     public event EventHandler? ConvertToPezRequested;
     public event EventHandler? ConvertToPezpRequested;
+    public event EventHandler? ResourcePackRequested;
 
     private readonly List<LibraryCard> _libraryCards = new();
 
@@ -100,7 +101,7 @@ public sealed partial class LandingPage : UserControl
             ApplyCardSize(DefaultCardWidth);
         };
 
-        Select("library");
+        Select("home");
     }
 
     private IReadOnlyList<ChartLibraryItem> _libraryItems = Array.Empty<ChartLibraryItem>();
@@ -164,6 +165,12 @@ public sealed partial class LandingPage : UserControl
         set => ConvertStatusText.Text = value;
     }
 
+    public string ResourcePackName
+    {
+        get => StartResourceFileName.Text;
+        set => StartResourceFileName.Text = value;
+    }
+
     public ListView SkinListView => SkinList;
 
     public string SkinPreview
@@ -185,13 +192,15 @@ public sealed partial class LandingPage : UserControl
     /// <summary>直接显示指定页面：library / start / render / bpm / settings / about。</summary>
     public void Select(string tag)
     {
-        StartPanel.Visibility = tag == "start" ? Visibility.Visible : Visibility.Collapsed;
+        HomePanel.Visibility = tag == "home" ? Visibility.Visible : Visibility.Collapsed;
+        StartPanel.Visibility = tag == "new" ? Visibility.Visible : Visibility.Collapsed;
         LibraryPanel.Visibility = tag == "library" ? Visibility.Visible : Visibility.Collapsed;
         RenderPanel.Visibility = tag == "render" ? Visibility.Visible : Visibility.Collapsed;
         BpmPanel.Visibility = tag == "bpm" ? Visibility.Visible : Visibility.Collapsed;
         ConvertPanel.Visibility = tag == "convert" ? Visibility.Visible : Visibility.Collapsed;
         SettingsPanel.Visibility = tag == "settings" ? Visibility.Visible : Visibility.Collapsed;
         AboutPanel.Visibility = tag == "about" ? Visibility.Visible : Visibility.Collapsed;
+        HelpPanel.Visibility = tag == "help" ? Visibility.Visible : Visibility.Collapsed;
 
         // 所有页面标题左上角统一对齐（左边距 44）；谱面库与开始页全宽自适应。
         var stretch = tag is "library" or "start";
@@ -208,13 +217,16 @@ public sealed partial class LandingPage : UserControl
 
         var selectedItem = tag switch
         {
+            "home" => NavHome,
             "library" => NavLibrary,
+            "new" => NavStart,
             "render" => NavRender,
             "bpm" => NavBpm,
             "convert" => NavConvert,
             "settings" => NavSettings,
             "about" => NavAbout,
-            _ => NavStart,
+            "help" => NavHelp,
+            _ => NavHome,
         };
         if (!ReferenceEquals(RootNavigation.SelectedItem, selectedItem))
         {
@@ -381,6 +393,16 @@ public sealed partial class LandingPage : UserControl
     private void OnConvertToPezClick(object sender, RoutedEventArgs e) => ConvertToPezRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnConvertToPezpClick(object sender, RoutedEventArgs e) => ConvertToPezpRequested?.Invoke(this, EventArgs.Empty);
+
+    private void OnHomeNewClick(object sender, RoutedEventArgs e) => Select("new");
+
+    private void OnHomeLibraryClick(object sender, RoutedEventArgs e) => Select("library");
+
+    private void OnHomeConvertClick(object sender, RoutedEventArgs e) => Select("convert");
+
+    private void OnHomeHelpClick(object sender, RoutedEventArgs e) => Select("help");
+
+    private void OnStartResourceClick(object sender, RoutedEventArgs e) => ResourcePackRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnLibraryNewClick(object sender, RoutedEventArgs e) => LibraryNewRequested?.Invoke(this, EventArgs.Empty);
 

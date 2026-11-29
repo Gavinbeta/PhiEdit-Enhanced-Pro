@@ -63,6 +63,7 @@ public sealed partial class MainWindow : Window
         Landing.LibraryExportRequested += (_, items) => _ = ExportFromLibrary(items);
         Landing.ConvertToPezRequested += (_, _) => _ = ConvertProjectToPez();
         Landing.ConvertToPezpRequested += (_, _) => _ = ConvertPezToProject();
+        Landing.ResourcePackRequested += (_, _) => _ = PickResourcePack();
         Landing.BpmView.PickAudioRequested += (_, _) => _ = PickBpmSource();
 
         BuiltinSkins.Load(_skinSession);
@@ -185,6 +186,18 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private async Task PickResourcePack()
+    {
+        var picker = new FileOpenPicker();
+        picker.FileTypeFilter.Add(".zip");
+        InitializeWithWindow.Initialize(picker, GetWindowHandle());
+        var file = await picker.PickSingleFileAsync();
+        if (file is not null)
+        {
+            Landing.SetResourcePack(file.Path);
+        }
+    }
+
     /// <summary>从开始页草稿创建 .pezp 工程：写入谱面信息、主音频、其他音频与封面，存库并打开编辑器。</summary>
     private async Task CreateProjectFromDraft(StartChartDraft draft)
     {
@@ -243,6 +256,12 @@ public sealed partial class MainWindow : Window
                 var name = $"audio/other/{Path.GetFileName(other.Path)}";
                 project.Assets.Add(name, await File.ReadAllBytesAsync(other.Path));
                 project.Manifest.OtherAudio.Add(name);
+            }
+            if (!string.IsNullOrWhiteSpace(draft.ResourcePackPath) && File.Exists(draft.ResourcePackPath))
+            {
+                var name = $"skin/{Path.GetFileName(draft.ResourcePackPath)}";
+                project.Assets.Add(name, await File.ReadAllBytesAsync(draft.ResourcePackPath));
+                project.Manifest.Skins.Add(name);
             }
 
             // 资源名确定后重写谱面 JSON，保证 SongFilename / Background 与包内路径一致。

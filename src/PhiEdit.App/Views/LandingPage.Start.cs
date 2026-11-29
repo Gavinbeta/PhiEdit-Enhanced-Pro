@@ -17,6 +17,7 @@ public sealed class StartChartDraft
     public string Author { get; set; } = string.Empty;
     public string Difficulty { get; set; } = string.Empty;
     public int LineCount { get; set; } = 1;
+    public string? ResourcePackPath { get; set; }
     public IReadOnlyList<StartMusicDraft> OtherMusic { get; set; } = Array.Empty<StartMusicDraft>();
 }
 
@@ -34,6 +35,7 @@ public sealed partial class LandingPage
     public event EventHandler<StartChartDraft>? StartCreateRequested;
 
     private string? _startCoverPath;
+    private string? _startResourcePackPath;
     private string? _startMainMusicPath;
     private readonly List<StartMusicRow> _otherMusicRows = new();
 
@@ -288,9 +290,17 @@ public sealed partial class LandingPage
             Author = StartAuthorBox.Text.Trim(),
             Difficulty = StartDifficultyBox.Text.Trim(),
             LineCount = lineCount,
+            ResourcePackPath = _startResourcePackPath,
             OtherMusic = _otherMusicRows.Select(r => new StartMusicDraft { Path = r.Path, Bpm = r.Bpm }).ToList(),
         };
         StartCreateRequested?.Invoke(this, draft);
+    }
+
+    /// <summary>设置新建页选中的资源包（由主窗口文件选择器回调）。</summary>
+    public void SetResourcePack(string? path)
+    {
+        _startResourcePackPath = path;
+        ResourcePackName = string.IsNullOrWhiteSpace(path) ? "未选择资源包" : Path.GetFileName(path);
     }
 
     // ---------------------------------------------------------------- 辅助

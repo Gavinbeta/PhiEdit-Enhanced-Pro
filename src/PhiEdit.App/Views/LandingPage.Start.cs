@@ -46,51 +46,29 @@ public sealed partial class LandingPage
             return;
         }
         _startNarrow = narrow;
+        StartTopGrid.ColumnDefinitions.Clear();
+        StartTopGrid.RowDefinitions.Clear();
         if (narrow)
         {
-            StartTopGrid.ColumnDefinitions.Clear();
             StartTopGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Grid.SetColumn(StartCoverGroup, 0);
-            Grid.SetRow(StartCoverGroup, 0);
-            Grid.SetRowSpan(StartCoverGroup, 1);
-            StartCoverGroup.Margin = new Thickness(0, 0, 0, 10);
-
-            Grid.SetColumn(StartInfoGroup, 0);
-            Grid.SetRow(StartInfoGroup, 1);
-            Grid.SetRowSpan(StartInfoGroup, 1);
-            StartInfoGroup.Margin = new Thickness(0, 0, 0, 10);
-
+            StartTopGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            StartTopGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetColumn(StartLeftStack, 0);
+            Grid.SetRow(StartLeftStack, 0);
             Grid.SetColumn(StartMusicGroup, 0);
-            Grid.SetRow(StartMusicGroup, 2);
-            Grid.SetRowSpan(StartMusicGroup, 1);
-            StartMusicGroup.Margin = new Thickness(0);
-            StartTopGrid.RowDefinitions.Clear();
-            StartTopGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            StartTopGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            StartTopGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetRow(StartMusicGroup, 1);
+            StartMusicGroup.Margin = new Thickness(0, 10, 0, 0);
         }
         else
         {
-            StartTopGrid.ColumnDefinitions.Clear();
             StartTopGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(260) });
             StartTopGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            Grid.SetColumn(StartCoverGroup, 0);
-            Grid.SetRow(StartCoverGroup, 0);
-            Grid.SetRowSpan(StartCoverGroup, 1);
-            StartCoverGroup.Margin = new Thickness(0, 0, 10, 0);
-
-            Grid.SetColumn(StartInfoGroup, 0);
-            Grid.SetRow(StartInfoGroup, 1);
-            Grid.SetRowSpan(StartInfoGroup, 1);
-            StartInfoGroup.Margin = new Thickness(0, 10, 10, 0);
-
+            StartTopGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetColumn(StartLeftStack, 0);
+            Grid.SetRow(StartLeftStack, 0);
             Grid.SetColumn(StartMusicGroup, 1);
             Grid.SetRow(StartMusicGroup, 0);
-            Grid.SetRowSpan(StartMusicGroup, 2);
             StartMusicGroup.Margin = new Thickness(10, 0, 0, 0);
-            StartTopGrid.RowDefinitions.Clear();
-            StartTopGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            StartTopGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         }
     }
 
@@ -118,15 +96,18 @@ public sealed partial class LandingPage
             Grid.SetColumnSpan(element, 1);
             Grid.SetRowSpan(element, 1);
         }
+        // 占位列与其它音乐行的上移/下移列对齐
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumn(StartMainMovePlaceholder, 0);
+        Grid.SetColumn(StartMainWaveBox, 1);
+        Grid.SetColumn(StartMainFileName, 2);
+
         if (narrow)
         {
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Grid.SetColumn(StartMainWaveBox, 0);
-            Grid.SetColumn(StartMainFileName, 1);
             Grid.SetRow(StartMainDeleteButton, 1);
             Grid.SetColumn(StartMainDeleteButton, 0);
             Grid.SetRow(StartMainBpmGroup, 1);
@@ -136,16 +117,13 @@ public sealed partial class LandingPage
         }
         else
         {
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Grid.SetColumn(StartMainWaveBox, 0);
-            Grid.SetColumn(StartMainFileName, 1);
-            Grid.SetColumn(StartMainDeleteButton, 2);
-            Grid.SetColumn(StartMainBpmGroup, 3);
-            Grid.SetColumn(StartMainAutoFillButton, 4);
+            Grid.SetColumn(StartMainDeleteButton, 3);
+            Grid.SetColumn(StartMainBpmGroup, 4);
+            Grid.SetColumn(StartMainAutoFillButton, 5);
         }
     }
 
@@ -222,6 +200,7 @@ public sealed partial class LandingPage
             return;
         }
         StartMainAutoFillButton.IsEnabled = false;
+        StartMainAutoFillButton.Content = "请稍候";
         try
         {
             var result = await new BpmAnalysisService().AnalyzeAsync(_startMainMusicPath);
@@ -234,6 +213,7 @@ public sealed partial class LandingPage
         }
         finally
         {
+            StartMainAutoFillButton.Content = "自动填入";
             StartMainAutoFillButton.IsEnabled = true;
         }
     }

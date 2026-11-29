@@ -47,6 +47,7 @@ public sealed class StartMusicRow
         {
             Height = 48,
             MinWidth = 120,
+            Margin = new Thickness(12, 0, 0, 0),
             BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["StrokeBrush"],
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4),
@@ -87,7 +88,7 @@ public sealed class StartMusicRow
             Margin = new Thickness(10, 0, 0, 0),
             FontSize = 12,
             MinWidth = 120,
-            TextAlignment = TextAlignment.Right,
+            TextAlignment = TextAlignment.Left,
             VerticalAlignment = VerticalAlignment.Center,
             Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextSecondaryBrush"],
         };
@@ -209,6 +210,7 @@ public sealed class StartMusicRow
 
     public void SetBusy(bool busy)
     {
+        _autoFillButton.Content = busy ? "请稍候" : "自动填入";
         _autoFillButton.IsEnabled = !busy;
         _placeholder.Text = "分析中…";
         _placeholder.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;

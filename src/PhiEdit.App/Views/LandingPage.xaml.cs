@@ -87,6 +87,7 @@ public sealed partial class LandingPage : UserControl
             }
         };
         StartMainFileName.SizeChanged += OnPathTextBlockSizeChanged;
+        StartCoverFileName.SizeChanged += OnPathTextBlockSizeChanged;
 
         LibraryList.Loaded += (_, _) =>
         {

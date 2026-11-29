@@ -54,7 +54,7 @@ public sealed partial class LandingPage
         }
         _startCoverPath = file.Path;
         StartCoverButton.Content = "更换封面";
-        StartCoverFileName.Text = TrimPathTail(file.Path, 30);
+        ApplyPath(StartCoverFileName, file.Path);
         StartCoverPlaceholder.Visibility = Visibility.Collapsed;
         try
         {
@@ -241,13 +241,15 @@ public sealed partial class LandingPage
         return "..." + path[^maxChars..];
     }
 
-    /// <summary>按控件实际宽度动态截断路径，使文字占满可用空间且始终显示末尾文件名。</summary>
-    internal static void ApplyPath(TextBlock block, string path)
+    /// <summary>按控件实际宽度动态截断路径，使文字占满可用空间且始终显示末尾文件名。
+    /// width 由 SizeChanged 事件传入新宽度，避免 ActualWidth 尚未更新的时序问题。</summary>
+    internal static void ApplyPath(TextBlock block, string path, double? width = null)
     {
         block.Tag = path;
         var fontSize = block.FontSize > 0 ? block.FontSize : 12;
+        var actual = width ?? block.ActualWidth;
         // 省略号宽度约为三个 ASCII 字符；预留少量边距。
-        var available = block.ActualWidth - fontSize * 1.2;
+        var available = actual - fontSize * 1.2;
         if (available <= 0)
         {
             block.Text = path;
@@ -283,7 +285,7 @@ public sealed partial class LandingPage
     {
         if (sender is TextBlock block && block.Tag is string path)
         {
-            ApplyPath(block, path);
+            ApplyPath(block, path, e.NewSize.Width);
         }
     }
 }

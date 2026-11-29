@@ -12,7 +12,7 @@ public partial class App : Application
     private static readonly Dictionary<string, EditorWindow> OpenEditors = new(StringComparer.OrdinalIgnoreCase);
     private static readonly List<EditorWindow> EditorsWithoutFile = new();
 
-    public static string VersionText => "1.14.1_BETA2";
+    public static string VersionText => "1.14.1_BETA3";
 
     public App()
     {
@@ -112,8 +112,8 @@ public partial class App : Application
             appWindow.Move(new PointInt32(work.X + (work.Width - width) / 2, work.Y + (work.Height - height) / 2));
 
             // 主界面最小尺寸，防止窗口过小时布局混乱。
-            const int minWidth = 900;
-            const int minHeight = 600;
+            const int minWidth = 1200;
+            const int minHeight = 760;
             appWindow.Changed += (sender, args) =>
             {
                 if (!args.DidSizeChange)

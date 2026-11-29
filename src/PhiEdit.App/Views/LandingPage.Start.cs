@@ -96,6 +96,61 @@ public sealed partial class LandingPage
 
     private bool _startNarrow;
 
+    /// <summary>主音乐行窄屏换行：删除/BPM/自动填入移到第二行。</summary>
+    private void OnStartMainRowSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var narrow = e.NewSize.Width < 560;
+        if (narrow == _mainRowNarrow)
+        {
+            return;
+        }
+        _mainRowNarrow = narrow;
+        var grid = StartMainRowGrid;
+        grid.RowDefinitions.Clear();
+        grid.ColumnDefinitions.Clear();
+        foreach (var child in grid.Children)
+        {
+            if (child is not FrameworkElement element)
+            {
+                continue;
+            }
+            Grid.SetRow(element, 0);
+            Grid.SetColumnSpan(element, 1);
+            Grid.SetRowSpan(element, 1);
+        }
+        if (narrow)
+        {
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(StartMainWaveBox, 0);
+            Grid.SetColumn(StartMainFileName, 1);
+            Grid.SetRow(StartMainDeleteButton, 1);
+            Grid.SetColumn(StartMainDeleteButton, 0);
+            Grid.SetRow(StartMainBpmGroup, 1);
+            Grid.SetColumn(StartMainBpmGroup, 1);
+            Grid.SetRow(StartMainAutoFillButton, 1);
+            Grid.SetColumn(StartMainAutoFillButton, 2);
+        }
+        else
+        {
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(StartMainWaveBox, 0);
+            Grid.SetColumn(StartMainFileName, 1);
+            Grid.SetColumn(StartMainDeleteButton, 2);
+            Grid.SetColumn(StartMainBpmGroup, 3);
+            Grid.SetColumn(StartMainAutoFillButton, 4);
+        }
+    }
+
+    private bool _mainRowNarrow;
+
     // ---------------------------------------------------------------- 封面
 
     private async void OnStartCoverClick(object sender, RoutedEventArgs e)

@@ -14,7 +14,6 @@ public sealed partial class BpmCalculatorView : UserControl
 {
     private readonly BpmAnalysisService _service = new();
     private CancellationTokenSource? _cancellation;
-    private BpmAnalysisResult? _result;
 
     /// <summary>请求选择一个音频文件。</summary>
     public event EventHandler? PickAudioRequested;
@@ -36,7 +35,6 @@ public sealed partial class BpmCalculatorView : UserControl
 
         SourceText.Text = path;
         SetBusy(true, "正在解码音频…");
-        _result = null;
         RecommendedValue.Text = "建议值 --";
         BpmValue.Text = "全速 --";
         BpmHalfValue.Text = "半速 --";
@@ -61,7 +59,6 @@ public sealed partial class BpmCalculatorView : UserControl
                 return;
             }
 
-            _result = result;
             ShowResult(result);
         }
         catch (OperationCanceledException)
@@ -106,8 +103,6 @@ public sealed partial class BpmCalculatorView : UserControl
             Timeline.Clear();
             return;
         }
-
-        SetBusy(false, "分析完成。");
 
         // 建议值是制谱实际该填的 BPM。低可信时不给建议——
         // 证据不足以支撑任何速度结论，这时只说明「未能可靠确定」。

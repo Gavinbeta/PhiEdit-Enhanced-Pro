@@ -66,6 +66,8 @@ public sealed partial class LandingPage : UserControl
     public event EventHandler? LibraryImportRequested;
     public event EventHandler? LibraryNewRequested;
     public event EventHandler<IReadOnlyList<ChartLibraryItem>>? LibraryExportRequested;
+    public event EventHandler? ConvertToPezRequested;
+    public event EventHandler? ConvertToPezpRequested;
 
     private readonly List<LibraryCard> _libraryCards = new();
 
@@ -156,6 +158,12 @@ public sealed partial class LandingPage : UserControl
         set => LandingSettingsStatus.Text = value;
     }
 
+    public string ConvertStatus
+    {
+        get => ConvertStatusText.Text;
+        set => ConvertStatusText.Text = value;
+    }
+
     public ListView SkinListView => SkinList;
 
     public string SkinPreview
@@ -181,6 +189,7 @@ public sealed partial class LandingPage : UserControl
         LibraryPanel.Visibility = tag == "library" ? Visibility.Visible : Visibility.Collapsed;
         RenderPanel.Visibility = tag == "render" ? Visibility.Visible : Visibility.Collapsed;
         BpmPanel.Visibility = tag == "bpm" ? Visibility.Visible : Visibility.Collapsed;
+        ConvertPanel.Visibility = tag == "convert" ? Visibility.Visible : Visibility.Collapsed;
         SettingsPanel.Visibility = tag == "settings" ? Visibility.Visible : Visibility.Collapsed;
         AboutPanel.Visibility = tag == "about" ? Visibility.Visible : Visibility.Collapsed;
 
@@ -366,6 +375,10 @@ public sealed partial class LandingPage : UserControl
     }
 
     private void OnLibraryImportClick(object sender, RoutedEventArgs e) => LibraryImportRequested?.Invoke(this, EventArgs.Empty);
+
+    private void OnConvertToPezClick(object sender, RoutedEventArgs e) => ConvertToPezRequested?.Invoke(this, EventArgs.Empty);
+
+    private void OnConvertToPezpClick(object sender, RoutedEventArgs e) => ConvertToPezpRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnLibraryNewClick(object sender, RoutedEventArgs e) => LibraryNewRequested?.Invoke(this, EventArgs.Empty);
 

@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using PhiEdit.App.Services;
 using PhiEdit.App.Services.Audio;
 using PhiEdit.App.Views;
+using PhiEdit.Core.Beats;
 using PhiEdit.Core.Charts;
 using PhiEdit.Core.Editing;
 using PhiEdit.Core.IO;
@@ -47,6 +48,7 @@ public sealed partial class MainWindow : Window
         Landing.SetVersion(App.VersionText);
         Landing.StartRequested += (_, _) => App.OpenEditor(null);
         Landing.NewChartRequested += (_, _) => App.OpenEditor(null);
+        Landing.StartCreateRequested += (_, draft) => _ = CreateProjectFromDraft(draft);
         Landing.OpenChartRequested += (_, _) => _ = OpenChartInEditor();
         Landing.PreviewRequested += (_, _) => App.OpenEditor(_library.Items.Count > 0 ? _library.GetPath(_library.Items[0]) : null);
         Landing.SettingsRequested += (_, _) => RefreshSkinList();
@@ -59,6 +61,8 @@ public sealed partial class MainWindow : Window
         Landing.LibraryNewRequested += (_, _) => App.OpenEditor(null);
         Landing.LibraryOpenRequested += (_, item) => App.OpenEditor(_library.GetPath(item));
         Landing.LibraryExportRequested += (_, items) => _ = ExportFromLibrary(items);
+        Landing.ConvertToPezRequested += (_, _) => _ = ConvertProjectToPez();
+        Landing.ConvertToPezpRequested += (_, _) => _ = ConvertPezToProject();
         Landing.BpmView.PickAudioRequested += (_, _) => _ = PickBpmSource();
 
         BuiltinSkins.Load(_skinSession);
@@ -93,6 +97,7 @@ public sealed partial class MainWindow : Window
     private async Task ImportToLibrary()
     {
         var picker = new FileOpenPicker();
+        picker.FileTypeFilter.Add(PhiEdit.Core.IO.ProjectStore.Extension);
         picker.FileTypeFilter.Add(".json");
         picker.FileTypeFilter.Add(".pec");
         picker.FileTypeFilter.Add(".pez");
@@ -112,6 +117,144 @@ public sealed partial class MainWindow : Window
         catch (Exception exception)
         {
             Landing.SettingsStatus = $"导入失败：{exception.Message}";
+        }
+    }
+
+    private async Task ConvertProjectToPez()
+    {
+        var picker = new FileOpenPicker();
+        picker.FileTypeFilter.Add(ProjectStore.Extension);
+        InitializeWithWindow.Initialize(picker, GetWindowHandle());
+        var source = await picker.PickSingleFileAsync();
+        if (source is null)
+        {
+            return;
+        }
+
+        var savePicker = new FileSavePicker();
+        savePicker.FileTypeChoices.Add(new KeyValuePair<string, IList<string>>("谱面包", new[] { ".pez" }));
+        savePicker.SuggestedFileName = Path.GetFileNameWithoutExtension(source.Name);
+        InitializeWithWindow.Initialize(savePicker, GetWindowHandle());
+        var target = await savePicker.PickSaveFileAsync();
+        if (target is null)
+        {
+            return;
+        }
+
+        try
+        {
+            ProjectStore.ToPez(source.Path, target.Path);
+            Landing.ConvertStatus = $"转换成功：{Path.GetFileName(source.Name)} → {target.Name}";
+        }
+        catch (Exception exception)
+        {
+            Landing.ConvertStatus = $"转换失败：{exception.Message}";
+        }
+    }
+
+    private async Task ConvertPezToProject()
+    {
+        var picker = new FileOpenPicker();
+        picker.FileTypeFilter.Add(".pez");
+        picker.FileTypeFilter.Add(".zip");
+        InitializeWithWindow.Initialize(picker, GetWindowHandle());
+        var source = await picker.PickSingleFileAsync();
+        if (source is null)
+        {
+            return;
+        }
+
+        var savePicker = new FileSavePicker();
+        savePicker.FileTypeChoices.Add(new KeyValuePair<string, IList<string>>("项目工程", new[] { ProjectStore.Extension }));
+        savePicker.SuggestedFileName = Path.GetFileNameWithoutExtension(source.Name);
+        InitializeWithWindow.Initialize(savePicker, GetWindowHandle());
+        var target = await savePicker.PickSaveFileAsync();
+        if (target is null)
+        {
+            return;
+        }
+
+        try
+        {
+            ProjectStore.FromPez(source.Path, target.Path);
+            Landing.ConvertStatus = $"转换成功：{Path.GetFileName(source.Name)} → {target.Name}";
+        }
+        catch (Exception exception)
+        {
+            Landing.ConvertStatus = $"转换失败：{exception.Message}";
+        }
+    }
+
+    /// <summary>从开始页草稿创建 .pezp 工程：写入谱面信息、主音频、其他音频与封面，存库并打开编辑器。</summary>
+    private async Task CreateProjectFromDraft(StartChartDraft draft)
+    {
+        try
+        {
+            var document = new ChartDocument
+            {
+                SongName = draft.Name,
+                SongArtist = draft.Author,
+                ChartName = "Default",
+                Difficulty = draft.Difficulty,
+                SongFilename = string.IsNullOrWhiteSpace(draft.MainMusicPath)
+                    ? string.Empty
+                    : Path.GetFileName(draft.MainMusicPath),
+                Background = string.IsNullOrWhiteSpace(draft.CoverPath)
+                    ? string.Empty
+                    : Path.GetFileName(draft.CoverPath),
+                OffsetMilliseconds = 0,
+            };
+            document.BpmList.Clear();
+            document.BpmList.Add(new TempoPoint(Beat.Zero, draft.MainBpm > 0 ? draft.MainBpm : 120));
+            for (var i = 1; i < draft.LineCount; i++)
+            {
+                document.AddLine();
+            }
+
+            var manifest = new ProjectStore.Manifest
+            {
+                Name = draft.Name,
+                Artist = draft.Author,
+                Charter = "Default",
+                Difficulty = draft.Difficulty,
+                MainAudio = document.SongFilename,
+                Cover = document.Background,
+            };
+            var project = ProjectStore.CreateFromChart(RpeJson.Write(document), manifest);
+
+            if (!string.IsNullOrWhiteSpace(draft.MainMusicPath) && File.Exists(draft.MainMusicPath))
+            {
+                project.Assets.Add($"audio/{Path.GetFileName(draft.MainMusicPath)}", await File.ReadAllBytesAsync(draft.MainMusicPath));
+                project.Manifest.MainAudio = $"audio/{Path.GetFileName(draft.MainMusicPath)}";
+                document.SongFilename = project.Manifest.MainAudio;
+            }
+            if (!string.IsNullOrWhiteSpace(draft.CoverPath) && File.Exists(draft.CoverPath))
+            {
+                project.Assets.Add($"cover{Path.GetExtension(draft.CoverPath)}", await File.ReadAllBytesAsync(draft.CoverPath));
+                project.Manifest.Cover = $"cover{Path.GetExtension(draft.CoverPath)}";
+                document.Background = project.Manifest.Cover;
+            }
+            foreach (var other in draft.OtherMusic)
+            {
+                if (string.IsNullOrWhiteSpace(other.Path) || !File.Exists(other.Path))
+                {
+                    continue;
+                }
+                var name = $"audio/other/{Path.GetFileName(other.Path)}";
+                project.Assets.Add(name, await File.ReadAllBytesAsync(other.Path));
+                project.Manifest.OtherAudio.Add(name);
+            }
+
+            // 资源名确定后重写谱面 JSON，保证 SongFilename / Background 与包内路径一致。
+            project.ChartJson = RpeJson.Write(document);
+            var item = _library.CreateProject(project, draft.Name);
+            RefreshLibraryList();
+            Landing.SettingsStatus = $"已创建项目：{item.Name}";
+            App.OpenEditor(_library.GetPath(item));
+        }
+        catch (Exception exception)
+        {
+            Landing.SettingsStatus = $"创建失败：{exception.Message}";
         }
     }
 

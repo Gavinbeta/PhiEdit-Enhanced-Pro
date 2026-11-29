@@ -16,7 +16,13 @@ public static class ChartDurationHelper
             ChartAssetStore assets;
             string text;
             var extension = Path.GetExtension(chartPath).ToLowerInvariant();
-            if (extension is ".pez" or ".zip")
+            if (extension == ProjectStore.Extension)
+            {
+                var project = ProjectStore.Open(chartPath);
+                text = project.ChartJson;
+                assets = project.Assets;
+            }
+            else if (extension is ".pez" or ".zip")
             {
                 assets = ChartAssetStore.FromZip(File.ReadAllBytes(chartPath));
                 var chartName = assets.FindChart();

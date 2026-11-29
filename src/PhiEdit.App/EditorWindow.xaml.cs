@@ -1958,6 +1958,7 @@ public sealed partial class EditorWindow : Window
             picker.FileTypeFilter.Add(".json");
             picker.FileTypeFilter.Add(".pec");
         }
+        picker.FileTypeFilter.Add(ProjectStore.Extension);
         picker.FileTypeFilter.Add(".pez");
         picker.FileTypeFilter.Add(".zip");
         InitializeWithWindow.Initialize(picker, GetWindowHandle());
@@ -1979,7 +1980,22 @@ public sealed partial class EditorWindow : Window
             ChartAssetStore assets;
             string text;
             var extension = Path.GetExtension(path).ToLowerInvariant();
-            if (extension is ".pez" or ".zip")
+            if (extension == ProjectStore.Extension)
+            {
+                var project = ProjectStore.Open(path);
+                text = project.ChartJson;
+                assets = project.Assets;
+                // 清单元数据写入文档，作为谱面内缺失字段的补充。
+                var doc = RpeJson.ReadWithWarnings(text).Chart;
+                if (!string.IsNullOrWhiteSpace(project.Manifest.Name)) doc.SongName = project.Manifest.Name;
+                if (!string.IsNullOrWhiteSpace(project.Manifest.Artist)) doc.SongArtist = project.Manifest.Artist;
+                if (!string.IsNullOrWhiteSpace(project.Manifest.Charter)) doc.ChartName = project.Manifest.Charter;
+                if (!string.IsNullOrWhiteSpace(project.Manifest.Difficulty)) doc.Difficulty = project.Manifest.Difficulty;
+                if (!string.IsNullOrWhiteSpace(project.Manifest.MainAudio)) doc.SongFilename = project.Manifest.MainAudio;
+                if (!string.IsNullOrWhiteSpace(project.Manifest.Cover)) doc.Background = project.Manifest.Cover;
+                text = RpeJson.Write(doc);
+            }
+            else if (extension is ".pez" or ".zip")
             {
                 var archive = File.ReadAllBytes(path);
                 assets = ChartAssetStore.FromZip(archive);
@@ -2066,7 +2082,31 @@ public sealed partial class EditorWindow : Window
     private async Task SaveChart()
     {
         var path = _currentFilePath;
-        if (string.IsNullOrEmpty(path) || Path.GetExtension(path).ToLowerInvariant() is ".pez" or ".zip")
+        var extension = Path.GetExtension(path ?? string.Empty).ToLowerInvariant();
+        if (extension == ProjectStore.Extension)
+        {
+            // .pezp 工程：把编辑后的谱面写回包内 chart.json，保留音频/封面等资源。
+            try
+            {
+                var project = ProjectStore.Open(path!);
+                project.Manifest.Name = _session.Document.SongName;
+                project.Manifest.Artist = _session.Document.SongArtist;
+                project.Manifest.Charter = _session.Document.ChartName;
+                project.Manifest.Difficulty = _session.Document.Difficulty;
+                project.Manifest.MainAudio = _session.Document.SongFilename;
+                project.Manifest.Cover = _session.Document.Background;
+                ProjectStore.Update(project, RpeJson.Write(_session.Document));
+                ProjectStore.Save(path!, project);
+                _session.Document.IsDirty = false;
+                StatusReadout.Text = $"已保存 {Path.GetFileName(path!)}";
+            }
+            catch (Exception exception)
+            {
+                StatusReadout.Text = $"保存失败：{exception.Message}";
+            }
+            return;
+        }
+        if (string.IsNullOrEmpty(path) || extension is ".pez" or ".zip")
         {
             await ExportChart();
             return;

@@ -14,7 +14,7 @@ public sealed class BpmAnalysisService
         { ".mp3", ".wav", ".ogg", ".flac", ".m4a", ".mp4", ".aac", ".wma" };
 
     /// <summary>可以从中提取音频的谱面包扩展名。</summary>
-    public static readonly string[] PackageExtensions = { ".pez", ".zip" };
+    public static readonly string[] PackageExtensions = { ".pezp", ".pez", ".zip" };
 
     /// <summary>分析一个文件：既支持直接音频，也支持内含音频的谱面包。</summary>
     public async Task<BpmAnalysisResult> AnalyzeAsync(string path, CancellationToken cancellationToken = default)
@@ -27,6 +27,20 @@ public sealed class BpmAnalysisService
     public static PcmAudioBuffer Decode(byte[] bytes, string name)
     {
         var extension = Path.GetExtension(name);
+        if (extension.Equals(ProjectStore.Extension, StringComparison.OrdinalIgnoreCase))
+        {
+            var project = ProjectStore.Open(bytes);
+            var song = string.IsNullOrWhiteSpace(project.Manifest.MainAudio)
+                ? project.Assets.FindSong(null)
+                : project.Manifest.MainAudio;
+            if (song is null)
+            {
+                throw new InvalidDataException($"项目 {name} 内没有找到主音频。");
+            }
+            var audio = project.Assets.Resolve(song)
+                ?? throw new InvalidDataException($"项目 {name} 内的主音频读取失败。");
+            return AudioDecoder.Decode(audio, song);
+        }
         if (PackageExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
         {
             var store = ChartAssetStore.FromZip(bytes);

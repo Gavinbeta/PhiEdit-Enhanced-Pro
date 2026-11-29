@@ -75,9 +75,12 @@ public sealed class ChartLibraryStoreTests
             Assert.Equal(ChartLibrarySource.Imported, item.Source);
             Assert.Single(store.Items);
 
+            // 导入的裸 JSON 已被包装成 .pezp 工程，导出的是工程文件。
+            Assert.EndsWith(PhiEdit.Core.IO.ProjectStore.Extension, item.FileName);
             store.Export(item, target);
             Assert.True(File.Exists(target));
-            Assert.Contains("导入曲", File.ReadAllText(target));
+            var project = PhiEdit.Core.IO.ProjectStore.Open(target);
+            Assert.Contains("导入曲", project.ChartJson);
         }
         finally
         {

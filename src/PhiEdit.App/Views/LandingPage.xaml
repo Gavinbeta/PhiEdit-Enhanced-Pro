@@ -43,6 +43,11 @@
                     <FontIcon Glyph="&#xE949;" />
                 </NavigationViewItem.Icon>
             </NavigationViewItem>
+            <NavigationViewItem x:Name="NavConvert" Tag="convert" Content="格式转换">
+                <NavigationViewItem.Icon>
+                    <FontIcon Glyph="&#xE8AB;" />
+                </NavigationViewItem.Icon>
+            </NavigationViewItem>
         </NavigationView.MenuItems>
 
         <NavigationView.FooterMenuItems>
@@ -307,6 +312,38 @@
                 <!-- BPM 计算器页 -->
                 <local:BpmCalculatorView x:Name="BpmPanel" Visibility="Collapsed" />
 
+                <!-- 格式转换页：.pezp 工程与 .pez 谱面互化 -->
+                <StackPanel x:Name="ConvertPanel" Visibility="Collapsed" Spacing="18">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="格式转换" FontSize="28" FontWeight="SemiBold" />
+                        <TextBlock Text=".pezp 是可编辑的项目工程；.pez 是可直接使用的谱面包。两者可相互转换。"
+                                   FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <Border Style="{StaticResource PanelCardStyle}">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="项目工程 → 谱面包 (.pezp → .pez)" Style="{StaticResource GroupTitleStyle}" />
+                            <TextBlock Text="把 .pezp 工程导出为 .pez 谱面包，元数据按 info.txt 格式写入。"
+                                       FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                            <Button x:Name="ConvertToPezButton" Content="选择 .pezp 并转换为 .pez"
+                                    HorizontalAlignment="Left" Click="OnConvertToPezClick" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource PanelCardStyle}">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="谱面包 → 项目工程 (.pez → .pezp)" Style="{StaticResource GroupTitleStyle}" />
+                            <TextBlock Text="把 .pez / .zip 谱面包转回可编辑的 .pezp 工程。"
+                                       FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                            <Button x:Name="ConvertToPezpButton" Content="选择 .pez 并转换为 .pezp"
+                                    HorizontalAlignment="Left" Click="OnConvertToPezpClick" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock x:Name="ConvertStatusText" Text="" FontSize="13"
+                               Foreground="{ThemeResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+
                 <!-- 设置页：系统设置风格 + 搜索 -->
                 <Grid x:Name="SettingsPanel" Visibility="Collapsed">
                     <Grid.RowDefinitions>
@@ -365,7 +402,7 @@
                         <Border Style="{StaticResource PanelCardStyle}" x:Name="AboutSettingsCard">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="关于" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock x:Name="SettingsVersionText" Text="v1.15.0_BETA7" FontSize="13"
+                                <TextBlock x:Name="SettingsVersionText" Text="v1.16.0_BETA1" FontSize="13"
                                            Foreground="{ThemeResource TextSecondaryBrush}" />
                             </StackPanel>
                         </Border>
@@ -382,7 +419,7 @@
                     <Border Style="{StaticResource PanelCardStyle}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="版本信息" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock x:Name="AboutVersion" Text="v1.15.0_BETA7" FontSize="14"
+                            <TextBlock x:Name="AboutVersion" Text="v1.16.0_BETA1" FontSize="14"
                                        Foreground="{ThemeResource TextPrimaryBrush}" />
                             <TextBlock Text="基于 Re:PhiEdit Next 逻辑重制的原生 WinUI 3 制谱器。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />

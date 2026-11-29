@@ -95,7 +95,7 @@ public sealed class ChartLibraryStore
                 continue;
             }
 
-            var storedName = CopyIntoLibrary(path);
+            var storedName = StoreAsProject(path);
             var item = new ChartLibraryItem
             {
                 FileName = storedName,
@@ -120,7 +120,10 @@ public sealed class ChartLibraryStore
         return added;
     }
 
-    /// <summary>从任意路径导入谱面到库（复制文件副本），返回新条目。</summary>
+    /// <summary>
+    /// 从任意路径导入谱面到库：.pez/.zip/.json 一律转化为 .pezp 工程存库，
+    /// 程序后续所有操作都针对 .pezp。返回新条目。
+    /// </summary>
     public ChartLibraryItem Import(string path)
     {
         if (!File.Exists(path))
@@ -128,7 +131,8 @@ public sealed class ChartLibraryStore
             throw new FileNotFoundException("谱面文件不存在", path);
         }
 
-        var storedName = CopyIntoLibrary(path);
+        var storedName = StoreAsProject(path);
+
         var item = new ChartLibraryItem
         {
             FileName = storedName,
@@ -136,7 +140,7 @@ public sealed class ChartLibraryStore
             Source = ChartLibrarySource.Imported,
             AddedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
         };
-        ReadMeta(path, item);
+        ReadMeta(Path.Combine(_chartsDirectory, storedName), item);
         if (string.IsNullOrWhiteSpace(item.Name) || item.Name == "未命名")
         {
             item.Name = Path.GetFileNameWithoutExtension(path);
@@ -147,12 +151,16 @@ public sealed class ChartLibraryStore
         return item;
     }
 
-    /// <summary>新建谱面存入库：把当前会话的 JSON 写到库目录并登记。</summary>
+    /// <summary>新建谱面存入库：包装成 .pezp 工程并登记。</summary>
     public ChartLibraryItem Create(string chartJson, string? name = null)
     {
-        var storedName = $"created-{Guid.NewGuid():N}.json";
+        var storedName = $"created-{Guid.NewGuid():N}{ProjectStore.Extension}";
         var path = Path.Combine(_chartsDirectory, storedName);
-        File.WriteAllText(path, chartJson);
+        var project = ProjectStore.CreateFromChart(chartJson, new ProjectStore.Manifest
+        {
+            Name = string.IsNullOrWhiteSpace(name) ? "未命名谱面" : name,
+        });
+        ProjectStore.Save(path, project);
 
         var item = new ChartLibraryItem
         {
@@ -166,10 +174,48 @@ public sealed class ChartLibraryStore
         return item;
     }
 
-    /// <summary>更新已创建谱面的内容（保存时调用）。</summary>
+    /// <summary>把完整项目（含音频/封面等资源）存入库并登记。</summary>
+    public ChartLibraryItem CreateProject(ProjectStore.Project project, string? name = null)
+    {
+        var storedName = $"created-{Guid.NewGuid():N}{ProjectStore.Extension}";
+        var path = Path.Combine(_chartsDirectory, storedName);
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            name = project.Manifest.Name;
+        }
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            project.Manifest.Name = name;
+        }
+        ProjectStore.Save(path, project);
+
+        var item = new ChartLibraryItem
+        {
+            FileName = storedName,
+            Source = ChartLibrarySource.Created,
+            AddedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
+            Name = string.IsNullOrWhiteSpace(name) ? "未命名谱面" : name,
+        };
+        ReadMeta(path, item);
+        _items.Add(item);
+        Save();
+        return item;
+    }
+
+    /// <summary>更新谱面工程内容（保存时调用）：替换包内 chart.json，保留资源。</summary>
     public void UpdateContent(ChartLibraryItem item, string chartJson)
     {
-        File.WriteAllText(GetPath(item), chartJson);
+        var path = GetPath(item);
+        if (Path.GetExtension(path).Equals(ProjectStore.Extension, StringComparison.OrdinalIgnoreCase))
+        {
+            var project = ProjectStore.Open(path);
+            ProjectStore.Update(project, chartJson);
+            ProjectStore.Save(path, project);
+        }
+        else
+        {
+            File.WriteAllText(path, chartJson);
+        }
         Save();
     }
 
@@ -220,11 +266,25 @@ public sealed class ChartLibraryStore
         File.Copy(GetPath(item), targetPath, overwrite: true);
     }
 
-    private string CopyIntoLibrary(string sourcePath)
+    /// <summary>把任意谱面文件转为 .pezp 工程存入库目录，返回库内文件名。</summary>
+    private string StoreAsProject(string sourcePath)
     {
-        var extension = Path.GetExtension(sourcePath);
-        var storedName = $"{Guid.NewGuid():N}{extension}";
-        File.Copy(sourcePath, Path.Combine(_chartsDirectory, storedName), overwrite: true);
+        var storedName = $"{Guid.NewGuid():N}{ProjectStore.Extension}";
+        var target = Path.Combine(_chartsDirectory, storedName);
+        var extension = Path.GetExtension(sourcePath).ToLowerInvariant();
+        if (extension == ProjectStore.Extension)
+        {
+            File.Copy(sourcePath, target, overwrite: true);
+        }
+        else if (extension is ".pez" or ".zip")
+        {
+            ProjectStore.FromPez(sourcePath, target);
+        }
+        else
+        {
+            var project = ProjectStore.CreateFromChart(File.ReadAllText(sourcePath));
+            ProjectStore.Save(target, project);
+        }
         return storedName;
     }
 
@@ -235,7 +295,30 @@ public sealed class ChartLibraryStore
             ChartAssetStore assets;
             string text;
             var extension = Path.GetExtension(path).ToLowerInvariant();
-            if (extension is ".pez" or ".zip")
+            if (extension == ProjectStore.Extension)
+            {
+                var project = ProjectStore.Open(path);
+                text = project.ChartJson;
+                assets = project.Assets;
+                // 清单元数据优先。
+                if (!string.IsNullOrWhiteSpace(project.Manifest.Name))
+                {
+                    item.Name = project.Manifest.Name;
+                }
+                if (!string.IsNullOrWhiteSpace(project.Manifest.Artist))
+                {
+                    item.Artist = project.Manifest.Artist;
+                }
+                if (!string.IsNullOrWhiteSpace(project.Manifest.Charter))
+                {
+                    item.Charter = project.Manifest.Charter;
+                }
+                if (!string.IsNullOrWhiteSpace(project.Manifest.Difficulty))
+                {
+                    item.Difficulty = project.Manifest.Difficulty;
+                }
+            }
+            else if (extension is ".pez" or ".zip")
             {
                 assets = ChartAssetStore.FromZip(File.ReadAllBytes(path));
                 var chartName = assets.FindChart();
@@ -253,10 +336,23 @@ public sealed class ChartLibraryStore
             }
 
             var chart = RpeJson.ReadWithWarnings(text).Chart;
-            item.Name = string.IsNullOrWhiteSpace(chart.SongName) ? chart.ChartName : chart.SongName;
-            item.Artist = chart.SongArtist;
-            item.Charter = chart.ChartName;
-            item.Difficulty = chart.Difficulty;
+            // 清单元数据已填充时不再覆盖（.pezp 的 project.json 是权威来源）。
+            if (string.IsNullOrWhiteSpace(item.Name))
+            {
+                item.Name = string.IsNullOrWhiteSpace(chart.SongName) ? chart.ChartName : chart.SongName;
+            }
+            if (string.IsNullOrWhiteSpace(item.Artist))
+            {
+                item.Artist = chart.SongArtist;
+            }
+            if (string.IsNullOrWhiteSpace(item.Charter))
+            {
+                item.Charter = chart.ChartName;
+            }
+            if (string.IsNullOrWhiteSpace(item.Difficulty))
+            {
+                item.Difficulty = chart.Difficulty;
+            }
             item.DurationSeconds = chart.SongDuration;
 
             // 提取谱面背景图作为卡片背景，随条目一起持久化。

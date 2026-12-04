@@ -204,11 +204,10 @@ public sealed partial class LandingPage : UserControl
         RebuildCards(LibraryCardSizeSlider.Value);
     }
 
-    /// <summary>设置关于页与设置页显示的版本文本。</summary>
+    /// <summary>设置关于页显示的版本文本。</summary>
     public void SetVersion(string version)
     {
         AboutVersion.Text = version;
-        SettingsVersionText.Text = version;
     }
 
     public string SettingsStatus
@@ -290,7 +289,7 @@ public sealed partial class LandingPage : UserControl
     private static readonly Dictionary<string, (string Title, string Description)> SubPageInfo = new()
     {
         [NavTags.SettingsAppearance] = ("外观与个性化", "调整界面主题、颜色与显示偏好。相关选项将在后续版本完善。"),
-        [NavTags.SettingsResources] = ("资源首选项", "管理材质包、封面与音频等工程资源。相关选项将在后续版本完善。"),
+        [NavTags.SettingsResources] = ("存储", "管理工程资源与文件存储。相关选项将在后续版本完善。"),
         [NavTags.SettingsLibrary] = ("谱面库首选项", "管理谱面库的导入、排序与显示方式。相关选项将在后续版本完善。"),
         [NavTags.SettingsEditor] = ("编辑器首选项", "调整编辑器网格、吸附与默认工具。相关选项将在后续版本完善。"),
         [NavTags.SettingsRender] = ("渲染首选项", "调整实时预览的分辨率与画面效果。相关选项将在后续版本完善。"),
@@ -298,10 +297,10 @@ public sealed partial class LandingPage : UserControl
         [NavTags.SettingsStability] = ("纠错与稳定性", "查看工程校验结果与兼容性提示。相关选项将在后续版本完善。"),
         [NavTags.SettingsNotify] = ("消息与提醒", "管理提示与通知的显示方式。相关选项将在后续版本完善。"),
         [NavTags.SettingsUpdate] = ("检查更新", "查看当前版本与最新版本信息。相关功能将在后续版本完善。"),
-        [NavTags.HelpLibrary] = ("帮助 · 谱面库", "谱面库支持导入 .pez/.zip 谱面并自动转换为 .pezp 工程，双击条目即可打开编辑。"),
-        [NavTags.HelpEditor] = ("帮助 · 编辑器", "编辑器中可编辑音符、判定线事件与噪域，修改会随保存写入工程。"),
-        [NavTags.HelpRender] = ("帮助 · 渲染", "渲染页可导出谱面画面；实时预览会同步显示音符与噪域效果。"),
-        [NavTags.HelpAudio] = ("帮助 · 音频", "导入音频后会自动分析波形、时长与 BPM，可在新建页设置主音频与其他音频。"),
+        [NavTags.HelpLibrary] = ("谱面库", "谱面库支持导入 .pez/.zip 谱面并自动转换为 .pezp 工程，双击条目即可打开编辑。"),
+        [NavTags.HelpEditor] = ("编辑器", "编辑器中可编辑音符、判定线事件与噪域，修改会随保存写入工程。"),
+        [NavTags.HelpRender] = ("渲染", "渲染页可导出谱面画面；实时预览会同步显示音符与噪域效果。"),
+        [NavTags.HelpAudio] = ("音频", "导入音频后会自动分析波形、时长与 BPM，可在新建页设置主音频与其他音频。"),
     };
 
     /// <summary>直接显示指定页面；未知标签回退到开始首页。</summary>
@@ -322,6 +321,16 @@ public sealed partial class LandingPage : UserControl
         }
         _currentTag = tag;
         selected.Panel.Visibility = Visibility.Visible;
+
+        // 主页标题也遵循【父名（灰）· 子项名（白）】规则。
+        if (tag == NavTags.HelpHome)
+        {
+            SetTitledText(HelpHomeTitle, tag, "帮助主页");
+        }
+        else if (tag == NavTags.SettingsHome)
+        {
+            SetTitledText(SettingsHomeTitle, tag, "设置主页");
+        }
         // 页面切换淡入动画（动画失败不影响页面显示）。
         try
         {
@@ -338,9 +347,12 @@ public sealed partial class LandingPage : UserControl
 
         if (SubPageInfo.TryGetValue(tag, out var info))
         {
-            SubPageTitle.Text = info.Title;
-            SubPageDescription.Text = info.Description;
+            SetSubPageTitle(tag, info.Title);
         }
+
+        // 子页专属内容卡片显隐。
+        AppearanceSkinCard.Visibility = tag == NavTags.SettingsAppearance ? Visibility.Visible : Visibility.Collapsed;
+        LibraryPrefsCard.Visibility = tag == NavTags.SettingsLibrary ? Visibility.Visible : Visibility.Collapsed;
 
         // 自定义侧栏无原生展开逻辑，直接同步展开状态与选中高亮。
         ApplyExpansion(tag);
@@ -355,6 +367,33 @@ public sealed partial class LandingPage : UserControl
         {
             ExitMultiSelect();
         }
+    }
+
+    /// <summary>
+    /// 设置子页标题格式：【父名 · 子项名】，父名灰色、子项名白色。
+    /// 该规则适用于所有可展开列表的子页。
+    /// </summary>
+    private void SetSubPageTitle(string tag, string childTitle) =>
+        SetTitledText(SubPageTitle, tag, childTitle);
+
+    private void SetTitledText(Microsoft.UI.Xaml.Controls.TextBlock target, string tag, string childTitle)
+    {
+        var parent = tag.StartsWith("settings-", StringComparison.Ordinal) ? "设置"
+            : tag.StartsWith("help-", StringComparison.Ordinal) ? "帮助" : string.Empty;
+        target.Inlines.Clear();
+        if (!string.IsNullOrEmpty(parent))
+        {
+            target.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run
+            {
+                Text = parent + " · ",
+                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextSecondaryBrush"],
+            });
+        }
+        target.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run
+        {
+            Text = childTitle,
+            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextPrimaryBrush"],
+        });
     }
 
     /// <summary>同步菜单项选中高亮（只高亮当前页面对应的项）。</summary>
@@ -526,23 +565,6 @@ public sealed partial class LandingPage : UserControl
             SettingsRequested?.Invoke(this, EventArgs.Empty);
         }
         Select(tag);
-    }
-
-    private void OnSettingsSearchChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
-    {
-        var query = sender.Text?.Trim() ?? string.Empty;
-        bool Matches(string text) => string.IsNullOrEmpty(query) ||
-            text.Contains(query, StringComparison.CurrentCultureIgnoreCase);
-
-        var skin = Matches("音符资源包 皮肤 skin 导入 删除");
-        var library = Matches("谱面库 卡片 大小 尺寸 library card");
-        var preview = Matches("实时预览 渲染 preview");
-        var about = Matches("关于 版本 about");
-        SkinSettingsCard.Visibility = skin ? Visibility.Visible : Visibility.Collapsed;
-        LibrarySettingsCard.Visibility = library ? Visibility.Visible : Visibility.Collapsed;
-        PreviewSettingsCard.Visibility = preview ? Visibility.Visible : Visibility.Collapsed;
-        AboutSettingsCard.Visibility = about ? Visibility.Visible : Visibility.Collapsed;
-        SettingsNoResult.Visibility = skin || library || preview || about ? Visibility.Collapsed : Visibility.Visible;
     }
 
     // ---------------------------------------------------------------- 谱面库多选

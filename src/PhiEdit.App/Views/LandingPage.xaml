@@ -72,10 +72,10 @@
                         <StackPanel>
                     <local:SidebarItemView x:Name="NavSettingsHome" ItemTag="settings-home" Glyph="&#xE713;" Label="设置主页" Depth="1" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavSettingsAppearance" ItemTag="settings-appearance" Glyph="&#xE771;" Label="外观与个性化" Depth="1" ItemClicked="OnSidebarItemClicked" />
-                    <local:SidebarItemView x:Name="NavSettingsResources" ItemTag="settings-resources" Glyph="&#xE838;" Label="资源首选项" Depth="1" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavSettingsLibrary" ItemTag="settings-library" Glyph="&#xE8B7;" Label="谱面库首选项" Depth="1" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavSettingsEditor" ItemTag="settings-editor" Glyph="&#xE70D;" Label="编辑器首选项" Depth="1" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavSettingsRender" ItemTag="settings-render" Glyph="&#xE7B3;" Label="渲染首选项" Depth="1" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavSettingsResources" ItemTag="settings-resources" Glyph="&#xE838;" Label="存储" Depth="1" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavSettingsAudio" ItemTag="settings-audio" Glyph="&#xE767;" Label="音频" Depth="1" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavSettingsStability" ItemTag="settings-stability" Glyph="&#xE946;" Label="纠错与稳定性" Depth="1" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavSettingsNotify" ItemTag="settings-notify" Glyph="&#xE7E8;" Label="消息与提醒" Depth="1" ItemClicked="OnSidebarItemClicked" />
@@ -405,62 +405,15 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <TextBlock Text="设置" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock x:Name="SettingsHomeTitle" Style="{StaticResource PageTitleStyle}" />
 
                     <AutoSuggestBox x:Name="SettingsSearch" Grid.Row="1" PlaceholderText="查找设置"
-                                    QueryIcon="Find" TextChanged="OnSettingsSearchChanged"
+                                    QueryIcon="Find" IsEnabled="False"
                                     Margin="0,4,0,20" HorizontalAlignment="Left" Width="420" />
 
                     <StackPanel Grid.Row="2" Spacing="10">
-                        <!-- 资源包设置卡片 -->
-                        <Border Style="{StaticResource PanelCardStyle}" x:Name="SkinSettingsCard">
-                            <StackPanel Spacing="10">
-                                <TextBlock Text="音符资源包" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock Text="导入、应用或删除音符皮肤资源包，编辑区与实时预览同步生效。"
-                                           FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button Content="导入资源包" Click="OnImportSkinClick" Style="{StaticResource AccentButtonStyle}" />
-                                    <Button Content="应用此皮肤" Click="OnApplySkinClick" />
-                                    <Button Content="删除" Click="OnDeleteSkinClick" />
-                                </StackPanel>
-                                <ListView x:Name="SkinList" SelectionMode="Single" SelectionChanged="OnLandingSkinSelectionChanged"
-                                          MaxHeight="180" />
-                                <TextBlock x:Name="SkinPreviewInfo" Style="{StaticResource StatusTextStyle}" TextWrapping="Wrap" />
-                                <TextBlock x:Name="SkinDescription" Style="{StaticResource StatusTextStyle}" TextWrapping="Wrap" />
-                                <TextBlock x:Name="LandingSettingsStatus" Style="{StaticResource StatusTextStyle}" Text="准备就绪。" />
-                            </StackPanel>
-                        </Border>
-                        <!-- 谱面库卡片尺寸（可被搜索过滤） -->
-                        <Border Style="{StaticResource PanelCardStyle}" x:Name="LibrarySettingsCard">
-                            <StackPanel Spacing="8">
-                                <TextBlock Text="谱面库卡片大小" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock Text="调节谱面库宫格中每张卡片的尺寸（高度按比例自动计算）。"
-                                           FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
-                                <StackPanel Orientation="Horizontal" Spacing="12">
-                                    <Slider x:Name="LibraryCardSizeSlider" Width="320"
-                                            ValueChanged="OnLibraryCardSizeChanged" />
-                                    <TextBlock x:Name="LibraryCardSizeValue" Text="210 × 150" FontSize="12"
-                                               Foreground="{ThemeResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                        <!-- 更多设置占位卡片（可被搜索过滤） -->
-                        <Border Style="{StaticResource PanelCardStyle}" x:Name="PreviewSettingsCard">
-                            <StackPanel Spacing="8">
-                                <TextBlock Text="实时预览" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock Text="编辑区下方铺满实时预览，半透明网格叠加；可从工具栏打开独立预览窗口。"
-                                           FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource PanelCardStyle}" x:Name="AboutSettingsCard">
-                            <StackPanel Spacing="8">
-                                <TextBlock Text="关于" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock x:Name="SettingsVersionText" Text="v1.17.1_BETA20" FontSize="13"
-                                           Foreground="{ThemeResource TextSecondaryBrush}" />
-                            </StackPanel>
-                        </Border>
-                        <TextBlock x:Name="SettingsNoResult" Text="没有找到匹配的设置。" Visibility="Collapsed"
-                                   Style="{StaticResource StatusTextStyle}" />
+                        <TextBlock Text="从左侧选择设置项。" FontSize="13"
+                                   Foreground="{ThemeResource TextSecondaryBrush}" />
                     </StackPanel>
                 </Grid>
 
@@ -472,7 +425,7 @@
                     <Border Style="{StaticResource PanelCardStyle}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="版本信息" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock x:Name="AboutVersion" Text="v1.17.1_BETA20" FontSize="14"
+                            <TextBlock x:Name="AboutVersion" Text="v1.17.1_BETA21" FontSize="14"
                                        Foreground="{ThemeResource TextPrimaryBrush}" />
                             <TextBlock Text="基于 Re:PhiEdit Next 逻辑重制的原生 WinUI 3 制谱器。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
@@ -484,37 +437,42 @@
 
                 <!-- 帮助页 -->
                 <StackPanel x:Name="HelpPanel" Visibility="Collapsed" Spacing="18">
-                    <TextBlock Text="帮助" Style="{StaticResource PageTitleStyle}" />
-                    <Border Style="{StaticResource PanelCardStyle}">
-                        <StackPanel Spacing="10">
-                            <TextBlock Text="项目格式" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock Text=".pezp 是本程序的项目工程格式，保存可编辑的谱面、主音频、其他音频、封面与资源包。导入 .pez/.zip 谱面时会自动转换为 .pezp。"
-                                       FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource PanelCardStyle}">
-                        <StackPanel Spacing="10">
-                            <TextBlock Text="格式转换" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock Text="旧格式转新格式不会丢失数据；新格式转旧格式可能丢失项目特有的信息。"
-                                       FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource PanelCardStyle}">
-                        <StackPanel Spacing="10">
-                            <TextBlock Text="创建谱面" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock Text="在「新建」页填写封面、谱面信息与音乐，点击确认创建即可生成项目；音频导入后会自动分析波形与时长，BPM 需点击自动填入计算。"
-                                       FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
-                        </StackPanel>
-                    </Border>
+                    <TextBlock x:Name="HelpHomeTitle" Style="{StaticResource PageTitleStyle}" />
                 </StackPanel>
 
                 <!-- 设置/帮助子页通用容器 -->
                 <StackPanel x:Name="SubPagePanel" Visibility="Collapsed" Spacing="18">
                     <TextBlock x:Name="SubPageTitle" Text="" Style="{StaticResource PageTitleStyle}" />
-                    <Border Style="{StaticResource PanelCardStyle}">
+
+                    <!-- 外观与个性化：音符资源包 -->
+                    <Border x:Name="AppearanceSkinCard" Style="{StaticResource PanelCardStyle}" Visibility="Collapsed">
                         <StackPanel Spacing="10">
-                            <TextBlock x:Name="SubPageDescription" Text="" FontSize="13" TextWrapping="Wrap"
-                                       Foreground="{ThemeResource TextSecondaryBrush}" />
+                            <TextBlock Text="音符资源包" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock Text="导入、应用或删除音符皮肤资源包，编辑区与实时预览同步生效。"
+                                       FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Content="导入资源包" Click="OnImportSkinClick" Style="{StaticResource AccentButtonStyle}" />
+                                <Button Content="应用此皮肤" Click="OnApplySkinClick" />
+                                <Button Content="删除" Click="OnDeleteSkinClick" />
+                            </StackPanel>
+                            <ListView x:Name="SkinList" SelectionMode="Single" SelectionChanged="OnLandingSkinSelectionChanged" MaxHeight="180" />
+                            <TextBlock x:Name="SkinPreviewInfo" Style="{StaticResource StatusTextStyle}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="SkinDescription" Style="{StaticResource StatusTextStyle}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="LandingSettingsStatus" Style="{StaticResource StatusTextStyle}" Text="准备就绪。" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 谱面库首选项：卡片尺寸 -->
+                    <Border x:Name="LibraryPrefsCard" Style="{StaticResource PanelCardStyle}" Visibility="Collapsed">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="谱面库卡片大小" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock Text="调节谱面库宫格中每张卡片的尺寸（高度按比例自动计算）。"
+                                       FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Slider x:Name="LibraryCardSizeSlider" Width="320" ValueChanged="OnLibraryCardSizeChanged" />
+                                <TextBlock x:Name="LibraryCardSizeValue" Text="210 × 150" FontSize="12"
+                                           Foreground="{ThemeResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                 </StackPanel>

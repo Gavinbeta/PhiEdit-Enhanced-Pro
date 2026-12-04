@@ -137,7 +137,30 @@ public sealed partial class LandingPage : UserControl
             ApplyCardSize(DefaultCardWidth);
         };
 
+        Sidebar.SizeChanged += (_, _) => ConstrainLowerMenu();
         Select(NavTags.Home);
+    }
+
+    /// <summary>
+    /// 空间不足时压缩"展开的子列表"高度（下区整体不滚动），保证上区与下区基础项完整显示。
+    /// 子列表压到极限仍不足时，由窗口最小尺寸兜底（MinimumWidth/MinimumHeight 等比设置）。
+    /// </summary>
+    private void ConstrainLowerMenu()
+    {
+        // 侧栏总高 - 标题48 - 上区6项 - 固定间隔13 - 下区5个一级项 - 底部内边距8
+        const double fixedHeight = 48 + 6 * 40 + 13 + 5 * 40 + 8;
+        var slack = Sidebar.ActualHeight - fixedHeight;
+        if (slack <= 0)
+        {
+            // 空间连基础项都放不下：子列表压到最小由窗口最小尺寸兜底。
+            SettingsChildrenScroll.MaxHeight = 80;
+            HelpChildrenScroll.MaxHeight = 80;
+            return;
+        }
+        // 同时只会展开一个列表，单个可用全部富余空间（上限保持原生观感）。
+        var allowed = Math.Max(80, slack);
+        SettingsChildrenScroll.MaxHeight = Math.Min(320, allowed);
+        HelpChildrenScroll.MaxHeight = Math.Min(240, allowed);
     }
 
     private IReadOnlyList<ChartLibraryItem> _libraryItems = Array.Empty<ChartLibraryItem>();
@@ -235,7 +258,7 @@ public sealed partial class LandingPage : UserControl
     /// 导航页映射：标签 →（面板、导航项、是否全宽）。
     /// 面板显隐、页面宽度、导航项选中都由这一份表驱动，避免多处判断是否一致。
     /// </summary>
-    private sealed record PageEntry(UIElement Panel, NavigationViewItem NavItem, bool Stretch);
+    private sealed record PageEntry(UIElement Panel, SidebarItemView NavItem, bool Stretch);
 
     private IReadOnlyDictionary<string, PageEntry> BuildPages() => new Dictionary<string, PageEntry>
     {
@@ -281,6 +304,8 @@ public sealed partial class LandingPage : UserControl
     };
 
     /// <summary>直接显示指定页面；未知标签回退到开始首页。</summary>
+    private string _currentTag = NavTags.Home;
+
     public void Select(string tag)
     {
         var pages = BuildPages();
@@ -294,7 +319,21 @@ public sealed partial class LandingPage : UserControl
             tag = NavTags.Home;
             selected = pages[tag];
         }
+        _currentTag = tag;
         selected.Panel.Visibility = Visibility.Visible;
+        // 页面切换淡入动画（动画失败不影响页面显示）。
+        try
+        {
+            var fade = new Microsoft.UI.Xaml.Media.Animation.FadeInThemeAnimation();
+            Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTarget(fade, selected.Panel);
+            var storyboard = new Microsoft.UI.Xaml.Media.Animation.Storyboard();
+            storyboard.Children.Add(fade);
+            storyboard.Begin();
+        }
+        catch
+        {
+            // 忽略动画异常。
+        }
 
         if (SubPageInfo.TryGetValue(tag, out var info))
         {
@@ -302,11 +341,10 @@ public sealed partial class LandingPage : UserControl
             SubPageDescription.Text = info.Description;
         }
 
-        // 展开状态延迟到下一帧统一设置：SelectedItem 赋值会让 WinUI 原生展开父项，
-        // 立即设置会被引擎覆盖，导致两个分组同时展开。
+        // 自定义侧栏无原生展开逻辑，直接同步展开状态与选中高亮。
         ApplyExpansion(tag);
+        UpdateSelectionVisual(tag);
 
-        // 谱面库与新建页需要全宽，其余页面保持窄列居中。
         ContentRoot.MaxWidth = selected.Stretch ? double.PositiveInfinity : 1000;
         ContentRoot.HorizontalAlignment = selected.Stretch
             ? HorizontalAlignment.Stretch
@@ -316,94 +354,169 @@ public sealed partial class LandingPage : UserControl
         {
             ExitMultiSelect();
         }
+    }
 
-        // 用 IsSelected 而非 NavigationView.SelectedItem 设置子项选中：
-        // 后者在展开动画期间对菜单向量取下标会抛 "invalid vector subscript" 导致崩溃。
-        try
+    /// <summary>同步菜单项选中高亮（只高亮当前页面对应的项）。</summary>
+    private void UpdateSelectionVisual(string tag)
+    {
+        foreach (var item in AllSidebarItems())
         {
-            if (!selected.NavItem.IsSelected)
-            {
-                selected.NavItem.IsSelected = true;
-            }
-        }
-        catch
-        {
-            // 选中态设置失败不影响页面内容显示。
+            item.IsSelectedVisual = item.ItemTag == tag;
         }
     }
 
-    /// <summary>
-    /// 只折叠"另一个"分组；当前分组由 WinUI 原生点击行为展开，
-    /// 不在这里重复设置它的 IsExpanded（重复设置会触发 WinUI XAML 内部异常）。
-    /// </summary>
+    private IEnumerable<SidebarItemView> AllSidebarItems()
+    {
+        return new[]
+        {
+            NavHome, NavLibrary, NavStart, NavRender, NavBpm, NavConvert,
+            NavExit, NavAbout, NavHelp, NavHelpHome, NavHelpLibrary, NavHelpEditor,
+            NavHelpRender, NavHelpAudio, NavSettings, NavSettingsHome, NavSettingsAppearance,
+            NavSettingsLibrary, NavSettingsEditor, NavSettingsRender, NavSettingsAudio,
+            NavSettingsStability, NavSettingsNotify, NavSettingsUpdate, NavDebug,
+        };
+    }
+
+    /// <summary>展开状态：只有当前子页所属分组展开，其余折叠；非子页全部折叠。</summary>
     private void ApplyExpansion(string tag)
     {
         var isSettings = tag.StartsWith("settings-", StringComparison.Ordinal);
         var isHelp = tag.StartsWith("help-", StringComparison.Ordinal);
-        if (!isSettings && !isHelp)
+        NavSettings.IsExpanded = isSettings;
+        NavHelp.IsExpanded = isHelp;
+        SettingsChildrenScroll.Visibility = isSettings ? Visibility.Visible : Visibility.Collapsed;
+        HelpChildrenScroll.Visibility = isHelp ? Visibility.Visible : Visibility.Collapsed;
+        // 展开后滚动到列表顶部（默认会落在底部）。
+        if (isSettings)
         {
-            if (NavSettings.IsExpanded)
-            {
-                NavSettings.IsExpanded = false;
-            }
-            if (NavHelp.IsExpanded)
-            {
-                NavHelp.IsExpanded = false;
-            }
-            return;
+            SettingsChildrenScroll.ChangeView(null, 0, null, true);
         }
-
-        Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(() =>
+        if (isHelp)
         {
-            if (isSettings && NavHelp.IsExpanded)
-            {
-                NavHelp.IsExpanded = false;
-            }
-            else if (isHelp && NavSettings.IsExpanded)
-            {
-                NavSettings.IsExpanded = false;
-            }
-        });
+            HelpChildrenScroll.ChangeView(null, 0, null, true);
+        }
     }
 
-    private void OnNavigationSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    private bool _paneCompact;
+
+    /// <summary>顶部按钮切换侧栏横向折叠（图标模式）。折叠时子列表视觉收起但页面不变。</summary>
+    private void OnTogglePane(object sender, RoutedEventArgs e)
     {
-        if (args.SelectedItem is not NavigationViewItem item)
+        _paneCompact = !_paneCompact;
+        ApplyCompactMode();
+    }
+
+    /// <summary>侧栏横向展开（供点击可展开父项时调用）。</summary>
+    private void EnsurePaneExpanded()
+    {
+        if (!_paneCompact)
         {
             return;
         }
+        _paneCompact = false;
+        ApplyCompactMode();
+    }
 
-        var tag = item.Tag as string ?? string.Empty;
-        // 点击可展开父项（无 Tag）时切到第一子项；用延迟避免与 WinUI 原生展开冲突。
-        if (string.IsNullOrEmpty(tag))
+    private void ApplyCompactMode()
+    {
+        SidebarColumn.Width = new GridLength(_paneCompact ? 48 : 248);
+        // 折叠/展开图标保持不变，避免横向位移错觉。
+        foreach (var item in AllSidebarItems())
         {
-            // 双重延迟：等待 WinUI 原生展开动画完成后再改选中项，
-            // 否则在动画中修改 SelectedItem 会触发 XAML 内部异常导致崩溃。
-            var firstTag = ReferenceEquals(item, NavSettings) ? NavTags.SettingsHome
-                : ReferenceEquals(item, NavHelp) ? NavTags.HelpHome : null;
-            if (firstTag is not null)
+            item.IsCompact = _paneCompact;
+            item.IsSelectedVisual = false;
+        }
+        // 折叠时若当前页面属于某个分组，在该父项旁显示选中竖线。
+        if (_paneCompact)
+        {
+            if (_currentTag.StartsWith("settings-", StringComparison.Ordinal))
             {
-                Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(() =>
-                {
-                    Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()
-                        ?.TryEnqueue(() => Select(firstTag));
-                });
+                NavSettings.IsSelectedVisual = true;
+            }
+            else if (_currentTag.StartsWith("help-", StringComparison.Ordinal))
+            {
+                NavHelp.IsSelectedVisual = true;
+            }
+            else
+            {
+                UpdateSelectionVisual(_currentTag);
+            }
+        }
+        else
+        {
+            UpdateSelectionVisual(_currentTag);
+        }
+        // 折叠时子列表视觉收起，但 IsExpanded 与当前页面保持不变。
+        SettingsChildrenScroll.Visibility = !_paneCompact && NavSettings.IsExpanded ? Visibility.Visible : Visibility.Collapsed;
+        HelpChildrenScroll.Visibility = !_paneCompact && NavHelp.IsExpanded ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>菜单项点击：父项展开并切首子页，普通项直接切换页面。</summary>
+    private void OnSidebarItemClicked(object sender, EventArgs e)
+    {
+        if (sender is not SidebarItemView item)
+        {
+            return;
+        }
+        if (ReferenceEquals(item, NavSettings))
+        {
+            if (_paneCompact)
+            {
+                // 折叠状态下点击父项：横向展开并恢复该组子列表，不切换页面。
+                EnsurePaneExpanded();
+                SettingsChildrenScroll.Visibility = Visibility.Visible;
+                NavSettings.IsExpanded = true;
+                NavHelp.IsExpanded = false;
+                HelpChildrenScroll.Visibility = Visibility.Collapsed;
+                return;
+            }
+            NavSettings.IsExpanded = !NavSettings.IsExpanded;
+            if (NavSettings.IsExpanded)
+            {
+                NavHelp.IsExpanded = false;
+                HelpChildrenScroll.Visibility = Visibility.Collapsed;
+                SettingsChildrenScroll.Visibility = Visibility.Visible;
+                Select(NavTags.SettingsHome);
             }
             return;
         }
-        switch (tag)
+        if (ReferenceEquals(item, NavHelp))
         {
-            case NavTags.Exit:
-                ExitRequested?.Invoke(this, EventArgs.Empty);
-                break;
-            default:
-                if (tag.StartsWith("settings-", StringComparison.Ordinal))
-                {
-                    SettingsRequested?.Invoke(this, EventArgs.Empty);
-                }
-                Select(tag);
-                break;
+            if (_paneCompact)
+            {
+                EnsurePaneExpanded();
+                HelpChildrenScroll.Visibility = Visibility.Visible;
+                NavHelp.IsExpanded = true;
+                NavSettings.IsExpanded = false;
+                SettingsChildrenScroll.Visibility = Visibility.Collapsed;
+                return;
+            }
+            NavHelp.IsExpanded = !NavHelp.IsExpanded;
+            if (NavHelp.IsExpanded)
+            {
+                NavSettings.IsExpanded = false;
+                SettingsChildrenScroll.Visibility = Visibility.Collapsed;
+                HelpChildrenScroll.Visibility = Visibility.Visible;
+                Select(NavTags.HelpHome);
+            }
+            return;
         }
+
+        var tag = item.ItemTag;
+        if (string.IsNullOrEmpty(tag))
+        {
+            return;
+        }
+        if (tag == NavTags.Exit)
+        {
+            ExitRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+        if (tag.StartsWith("settings-", StringComparison.Ordinal))
+        {
+            SettingsRequested?.Invoke(this, EventArgs.Empty);
+        }
+        Select(tag);
     }
 
     private void OnSettingsSearchChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)

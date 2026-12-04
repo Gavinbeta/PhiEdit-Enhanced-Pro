@@ -109,6 +109,18 @@
         <Setter Property="Margin" Value="0,0,4,0" />
     </Style>
 
+    <!-- 自定义侧栏菜单项：复刻 WinUI NavigationViewItem 外观 -->
+    <Style x:Key="SidebarItemStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="CornerRadius" Value="4" />
+    </Style>
+
     <Style x:Key="StatusTextStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />

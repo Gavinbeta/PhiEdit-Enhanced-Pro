@@ -137,77 +137,7 @@ public sealed partial class LandingPage : UserControl
             ApplyCardSize(DefaultCardWidth);
         };
 
-        RootNavigation.SizeChanged += (_, _) => UpdateMenuLayout();
         Select(NavTags.Home);
-    }
-
-    /// <summary>
-    /// 侧栏布局：空间充足时下区固定在 FooterMenuItems；空间不足时退化为
-    /// MenuItems 内的灰线分隔，让下区项与上区一起滚动，避免被挤出视野。
-    /// </summary>
-    private bool _compactMenu;
-    private string? _selectedTagBeforeLayoutChange;
-
-    private void UpdateMenuLayout()
-    {
-        var height = RootNavigation.ActualHeight;
-        if (height <= 0)
-        {
-            return;
-        }
-        // 11 个一级项 + 展开子项，低于此高度时无法同时容纳上下区。
-        var compact = height < 720;
-        if (compact == _compactMenu)
-        {
-            return;
-        }
-
-        _selectedTagBeforeLayoutChange = RootNavigation.SelectedItem is NavigationViewItem selected
-            ? selected.Tag as string
-            : null;
-        var footer = RootNavigation.FooterMenuItems;
-        var menu = RootNavigation.MenuItems;
-        var lowerItems = new[] { NavExit, NavAbout, NavHelp, NavSettings, NavDebug };
-
-        if (compact)
-        {
-            // 灰线插入到上区末尾，下区项随后追加。
-            var dividerIndex = menu.IndexOf(MenuDivider);
-            foreach (var item in lowerItems)
-            {
-                footer.Remove(item);
-            }
-            if (dividerIndex < 0)
-            {
-                menu.Add(MenuDivider);
-                dividerIndex = menu.Count - 1;
-            }
-            MenuDivider.Visibility = Visibility.Visible;
-            var insertAt = dividerIndex + 1;
-            foreach (var item in lowerItems)
-            {
-                menu.Insert(insertAt++, item);
-            }
-        }
-        else
-        {
-            foreach (var item in lowerItems)
-            {
-                menu.Remove(item);
-            }
-            menu.Remove(MenuDivider);
-            MenuDivider.Visibility = Visibility.Collapsed;
-            foreach (var item in lowerItems)
-            {
-                footer.Add(item);
-            }
-        }
-
-        _compactMenu = compact;
-        if (_selectedTagBeforeLayoutChange is not null)
-        {
-            Select(_selectedTagBeforeLayoutChange);
-        }
     }
 
     private IReadOnlyList<ChartLibraryItem> _libraryItems = Array.Empty<ChartLibraryItem>();

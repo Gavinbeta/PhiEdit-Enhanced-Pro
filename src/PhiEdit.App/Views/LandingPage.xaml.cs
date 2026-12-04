@@ -137,7 +137,77 @@ public sealed partial class LandingPage : UserControl
             ApplyCardSize(DefaultCardWidth);
         };
 
+        RootNavigation.SizeChanged += (_, _) => UpdateMenuLayout();
         Select(NavTags.Home);
+    }
+
+    /// <summary>
+    /// 侧栏布局：空间充足时下区固定在 FooterMenuItems；空间不足时退化为
+    /// MenuItems 内的灰线分隔，让下区项与上区一起滚动，避免被挤出视野。
+    /// </summary>
+    private bool _compactMenu;
+    private string? _selectedTagBeforeLayoutChange;
+
+    private void UpdateMenuLayout()
+    {
+        var height = RootNavigation.ActualHeight;
+        if (height <= 0)
+        {
+            return;
+        }
+        // 11 个一级项 + 展开子项，低于此高度时无法同时容纳上下区。
+        var compact = height < 720;
+        if (compact == _compactMenu)
+        {
+            return;
+        }
+
+        _selectedTagBeforeLayoutChange = RootNavigation.SelectedItem is NavigationViewItem selected
+            ? selected.Tag as string
+            : null;
+        var footer = RootNavigation.FooterMenuItems;
+        var menu = RootNavigation.MenuItems;
+        var lowerItems = new[] { NavExit, NavAbout, NavHelp, NavSettings, NavDebug };
+
+        if (compact)
+        {
+            // 灰线插入到上区末尾，下区项随后追加。
+            var dividerIndex = menu.IndexOf(MenuDivider);
+            foreach (var item in lowerItems)
+            {
+                footer.Remove(item);
+            }
+            if (dividerIndex < 0)
+            {
+                menu.Add(MenuDivider);
+                dividerIndex = menu.Count - 1;
+            }
+            MenuDivider.Visibility = Visibility.Visible;
+            var insertAt = dividerIndex + 1;
+            foreach (var item in lowerItems)
+            {
+                menu.Insert(insertAt++, item);
+            }
+        }
+        else
+        {
+            foreach (var item in lowerItems)
+            {
+                menu.Remove(item);
+            }
+            menu.Remove(MenuDivider);
+            MenuDivider.Visibility = Visibility.Collapsed;
+            foreach (var item in lowerItems)
+            {
+                footer.Add(item);
+            }
+        }
+
+        _compactMenu = compact;
+        if (_selectedTagBeforeLayoutChange is not null)
+        {
+            Select(_selectedTagBeforeLayoutChange);
+        }
     }
 
     private IReadOnlyList<ChartLibraryItem> _libraryItems = Array.Empty<ChartLibraryItem>();
@@ -302,22 +372,9 @@ public sealed partial class LandingPage : UserControl
             SubPageDescription.Text = info.Description;
         }
 
-        // 展开状态：只有当前查看的子页所属分组保持展开，其他分组折叠。
-        if (tag.StartsWith("settings-", StringComparison.Ordinal))
-        {
-            SetExpanded(NavHelp, false);
-            SetExpanded(NavSettings, true);
-        }
-        else if (tag.StartsWith("help-", StringComparison.Ordinal))
-        {
-            SetExpanded(NavSettings, false);
-            SetExpanded(NavHelp, true);
-        }
-        else
-        {
-            SetExpanded(NavSettings, false);
-            SetExpanded(NavHelp, false);
-        }
+        // 展开状态延迟到下一帧统一设置：SelectedItem 赋值会让 WinUI 原生展开父项，
+        // 立即设置会被引擎覆盖，导致两个分组同时展开。
+        ApplyExpansion(tag);
 
         // 谱面库与新建页需要全宽，其余页面保持窄列居中。
         ContentRoot.MaxWidth = selected.Stretch ? double.PositiveInfinity : 1000;
@@ -336,8 +393,15 @@ public sealed partial class LandingPage : UserControl
         }
     }
 
-    /// <summary>设置分组展开状态。</summary>
-    private static void SetExpanded(NavigationViewItem item, bool expanded) => item.IsExpanded = expanded;
+    /// <summary>下一帧统一设置展开状态：只有当前子页所属分组展开，其余折叠。</summary>
+    private void ApplyExpansion(string tag)
+    {
+        Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(() =>
+        {
+            NavSettings.IsExpanded = tag.StartsWith("settings-", StringComparison.Ordinal);
+            NavHelp.IsExpanded = tag.StartsWith("help-", StringComparison.Ordinal);
+        });
+    }
 
     /// <summary>点击可展开父项时展开列表并自动切换到第一子项。</summary>
     private void OnItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
@@ -348,12 +412,10 @@ public sealed partial class LandingPage : UserControl
         }
         if (ReferenceEquals(item, NavSettings))
         {
-            SetExpanded(NavHelp, false);
             Select(NavTags.SettingsHome);
         }
         else if (ReferenceEquals(item, NavHelp))
         {
-            SetExpanded(NavSettings, false);
             Select(NavTags.HelpHome);
         }
     }

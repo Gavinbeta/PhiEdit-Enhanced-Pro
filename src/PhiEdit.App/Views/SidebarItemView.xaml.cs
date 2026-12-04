@@ -83,7 +83,8 @@ public sealed partial class SidebarItemView : UserControl
         ItemLabel.FontWeight = selected ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
         if (RootButton.Content is FrameworkElement content)
         {
-            content.Margin = IsCompact ? new Thickness(12, 0, 4, 0) : ItemPadding;
+            // 折叠前后图标横坐标保持一致（一级项左内边距均为 8）。
+            content.Margin = IsCompact ? new Thickness(8, 0, 4, 0) : ItemPadding;
         }
     }
 

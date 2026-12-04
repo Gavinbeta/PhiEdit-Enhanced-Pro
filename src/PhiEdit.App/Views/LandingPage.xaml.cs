@@ -302,8 +302,11 @@ public sealed partial class LandingPage : UserControl
     };
 
     /// <summary>直接显示指定页面；未知标签回退到开始首页。</summary>
+    private string _currentTag = NavTags.Home;
+
     public void Select(string tag)
     {
+        _currentTag = tag;
         var pages = BuildPages();
         foreach (var entry in pages.Values)
         {
@@ -408,12 +411,33 @@ public sealed partial class LandingPage : UserControl
     private void ApplyCompactMode()
     {
         SidebarColumn.Width = new GridLength(_paneCompact ? 48 : 248);
-        PaneToggleIcon.Glyph = _paneCompact ? "\xE700" : "\uE712";
+        // 折叠/展开图标保持不变，避免横向位移错觉。
         foreach (var item in AllSidebarItems())
         {
             item.IsCompact = _paneCompact;
+            item.IsSelectedVisual = false;
         }
-        // 折叠时子列表视觉收起，但 NavHelp/NavSettings 的 IsExpanded 与当前页面保持不变。
+        // 折叠时若当前页面属于某个分组，在该父项旁显示选中竖线。
+        if (_paneCompact)
+        {
+            if (_currentTag.StartsWith("settings-", StringComparison.Ordinal))
+            {
+                NavSettings.IsSelectedVisual = true;
+            }
+            else if (_currentTag.StartsWith("help-", StringComparison.Ordinal))
+            {
+                NavHelp.IsSelectedVisual = true;
+            }
+            else
+            {
+                UpdateSelectionVisual(_currentTag);
+            }
+        }
+        else
+        {
+            UpdateSelectionVisual(_currentTag);
+        }
+        // 折叠时子列表视觉收起，但 IsExpanded 与当前页面保持不变。
         SettingsChildrenScroll.Visibility = !_paneCompact && NavSettings.IsExpanded ? Visibility.Visible : Visibility.Collapsed;
         HelpChildrenScroll.Visibility = !_paneCompact && NavHelp.IsExpanded ? Visibility.Visible : Visibility.Collapsed;
     }

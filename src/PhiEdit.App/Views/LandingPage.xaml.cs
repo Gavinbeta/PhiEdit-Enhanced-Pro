@@ -317,37 +317,53 @@ public sealed partial class LandingPage : UserControl
             ExitMultiSelect();
         }
 
-        if (!ReferenceEquals(RootNavigation.SelectedItem, selected.NavItem))
+        // 用 IsSelected 而非 NavigationView.SelectedItem 设置子项选中：
+        // 后者在展开动画期间对菜单向量取下标会抛 "invalid vector subscript" 导致崩溃。
+        try
         {
-            RootNavigation.SelectedItem = selected.NavItem;
+            if (!selected.NavItem.IsSelected)
+            {
+                selected.NavItem.IsSelected = true;
+            }
+        }
+        catch
+        {
+            // 选中态设置失败不影响页面内容显示。
         }
     }
 
-    /// <summary>下一帧统一设置展开状态：只有当前子页所属分组展开，其余折叠。</summary>
+    /// <summary>
+    /// 只折叠"另一个"分组；当前分组由 WinUI 原生点击行为展开，
+    /// 不在这里重复设置它的 IsExpanded（重复设置会触发 WinUI XAML 内部异常）。
+    /// </summary>
     private void ApplyExpansion(string tag)
     {
-        Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(() =>
+        var isSettings = tag.StartsWith("settings-", StringComparison.Ordinal);
+        var isHelp = tag.StartsWith("help-", StringComparison.Ordinal);
+        if (!isSettings && !isHelp)
         {
-            NavSettings.IsExpanded = tag.StartsWith("settings-", StringComparison.Ordinal);
-            NavHelp.IsExpanded = tag.StartsWith("help-", StringComparison.Ordinal);
-        });
-    }
-
-    /// <summary>点击可展开父项时展开列表并自动切换到第一子项。</summary>
-    private void OnItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
-    {
-        if (args.InvokedItemContainer is not NavigationViewItem item)
-        {
+            if (NavSettings.IsExpanded)
+            {
+                NavSettings.IsExpanded = false;
+            }
+            if (NavHelp.IsExpanded)
+            {
+                NavHelp.IsExpanded = false;
+            }
             return;
         }
-        if (ReferenceEquals(item, NavSettings))
+
+        Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(() =>
         {
-            Select(NavTags.SettingsHome);
-        }
-        else if (ReferenceEquals(item, NavHelp))
-        {
-            Select(NavTags.HelpHome);
-        }
+            if (isSettings && NavHelp.IsExpanded)
+            {
+                NavHelp.IsExpanded = false;
+            }
+            else if (isHelp && NavSettings.IsExpanded)
+            {
+                NavSettings.IsExpanded = false;
+            }
+        });
     }
 
     private void OnNavigationSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
@@ -358,6 +374,23 @@ public sealed partial class LandingPage : UserControl
         }
 
         var tag = item.Tag as string ?? string.Empty;
+        // 点击可展开父项（无 Tag）时切到第一子项；用延迟避免与 WinUI 原生展开冲突。
+        if (string.IsNullOrEmpty(tag))
+        {
+            // 双重延迟：等待 WinUI 原生展开动画完成后再改选中项，
+            // 否则在动画中修改 SelectedItem 会触发 XAML 内部异常导致崩溃。
+            var firstTag = ReferenceEquals(item, NavSettings) ? NavTags.SettingsHome
+                : ReferenceEquals(item, NavHelp) ? NavTags.HelpHome : null;
+            if (firstTag is not null)
+            {
+                Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(() =>
+                {
+                    Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()
+                        ?.TryEnqueue(() => Select(firstTag));
+                });
+            }
+            return;
+        }
         switch (tag)
         {
             case NavTags.Exit:

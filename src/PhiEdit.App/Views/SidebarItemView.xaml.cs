@@ -30,6 +30,9 @@ public sealed partial class SidebarItemView : UserControl
     public static readonly DependencyProperty IsSelectedVisualProperty =
         DependencyProperty.Register(nameof(IsSelectedVisual), typeof(bool), typeof(SidebarItemView),
             new PropertyMetadata(false, OnVisualChanged));
+    public static readonly DependencyProperty IsCompactProperty =
+        DependencyProperty.Register(nameof(IsCompact), typeof(bool), typeof(SidebarItemView),
+            new PropertyMetadata(false, OnVisualChanged));
 
     public string Glyph { get => (string)GetValue(GlyphProperty); set => SetValue(GlyphProperty, value); }
     public string Label { get => (string)GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
@@ -38,6 +41,7 @@ public sealed partial class SidebarItemView : UserControl
     public bool IsGroup { get => (bool)GetValue(IsGroupProperty); set => SetValue(IsGroupProperty, value); }
     public bool IsExpanded { get => (bool)GetValue(IsExpandedProperty); set => SetValue(IsExpandedProperty, value); }
     public bool IsSelectedVisual { get => (bool)GetValue(IsSelectedVisualProperty); set => SetValue(IsSelectedVisualProperty, value); }
+    public bool IsCompact { get => (bool)GetValue(IsCompactProperty); set => SetValue(IsCompactProperty, value); }
 
     public Thickness ItemPadding => new(8 + Depth * 20, 0, 4, 0);
 
@@ -61,8 +65,9 @@ public sealed partial class SidebarItemView : UserControl
     private void ApplyVisual()
     {
         SelectionBar.Visibility = IsSelectedVisual ? Visibility.Visible : Visibility.Collapsed;
-        ChevronIcon.Visibility = IsGroup ? Visibility.Visible : Visibility.Collapsed;
+        ChevronIcon.Visibility = IsGroup && !IsCompact ? Visibility.Visible : Visibility.Collapsed;
         ChevronIcon.Glyph = IsExpanded ? "\uE70E" : "\uE70D";
+        ItemLabel.Visibility = IsCompact ? Visibility.Collapsed : Visibility.Visible;
         var selected = IsSelectedVisual;
         // 跟随系统主题色（WinUI 3 提供 SystemAccentColor 颜色资源）。
         if (Application.Current.Resources.TryGetValue("SystemAccentColor", out var accentColor) &&
@@ -73,13 +78,12 @@ public sealed partial class SidebarItemView : UserControl
         var white = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White);
         ItemLabel.Foreground = white;
         ItemIcon.Foreground = white;
-        RootButton.Background = selected
-            ? (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["AccentSoftBrush"]
-            : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        // 选中项不加背景色，仅用左侧强调竖线与加粗文字标识。
+        RootButton.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
         ItemLabel.FontWeight = selected ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
         if (RootButton.Content is FrameworkElement content)
         {
-            content.Margin = ItemPadding;
+            content.Margin = IsCompact ? new Thickness(12, 0, 4, 0) : ItemPadding;
         }
     }
 

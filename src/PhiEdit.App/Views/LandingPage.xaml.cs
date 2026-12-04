@@ -142,18 +142,23 @@ public sealed partial class LandingPage : UserControl
     }
 
     /// <summary>
-    /// 下区高度受限：始终为上区留出完整显示所需高度（6 项 × 40 + 内边距），
-    /// 空间不足时下区在自身 ScrollViewer 内滚动，不遮挡上区。
+    /// 空间不足时压缩"展开的子列表"高度（下区整体不滚动），保证上区与下区基础项完整显示。
+    /// 子列表压到极限仍不足时，由窗口最小尺寸兜底（MinimumWidth/MinimumHeight 等比设置）。
     /// </summary>
     private void ConstrainLowerMenu()
     {
-        var available = Sidebar.ActualHeight - 48; // 减去标题占位
+        var available = Sidebar.ActualHeight - 48;
         if (available <= 0)
         {
             return;
         }
-        const double upperMinimum = 6 * 40 + 12;
-        LowerMenuScroll.MaxHeight = Math.Max(120, available - upperMinimum);
+        // 上区 6 项 + 下区 4 个基础项（退出/关于/帮助/设置/调试中的5项，减去两个父项本身算入基础）
+        const double fixedRows = 6 * 40 + 5 * 40 + 12; // 上区6 + 下区5 个一级项
+        var slack = Math.Max(0, available - fixedRows);
+        // 两个子列表总额外高度不超过剩余空间；单个至少保留 80px 否则交由窗口最小尺寸兜底。
+        var perList = Math.Max(80, slack / 2);
+        SettingsChildrenScroll.MaxHeight = Math.Min(320, perList);
+        HelpChildrenScroll.MaxHeight = Math.Min(240, perList);
     }
 
     private IReadOnlyList<ChartLibraryItem> _libraryItems = Array.Empty<ChartLibraryItem>();
@@ -380,6 +385,39 @@ public sealed partial class LandingPage : UserControl
         }
     }
 
+    private bool _paneCompact;
+
+    /// <summary>顶部按钮切换侧栏横向折叠（图标模式）。折叠时子列表视觉收起但页面不变。</summary>
+    private void OnTogglePane(object sender, RoutedEventArgs e)
+    {
+        _paneCompact = !_paneCompact;
+        ApplyCompactMode();
+    }
+
+    /// <summary>侧栏横向展开（供点击可展开父项时调用）。</summary>
+    private void EnsurePaneExpanded()
+    {
+        if (!_paneCompact)
+        {
+            return;
+        }
+        _paneCompact = false;
+        ApplyCompactMode();
+    }
+
+    private void ApplyCompactMode()
+    {
+        SidebarColumn.Width = new GridLength(_paneCompact ? 48 : 248);
+        PaneToggleIcon.Glyph = _paneCompact ? "\xE700" : "\uE712";
+        foreach (var item in AllSidebarItems())
+        {
+            item.IsCompact = _paneCompact;
+        }
+        // 折叠时子列表视觉收起，但 NavHelp/NavSettings 的 IsExpanded 与当前页面保持不变。
+        SettingsChildrenScroll.Visibility = !_paneCompact && NavSettings.IsExpanded ? Visibility.Visible : Visibility.Collapsed;
+        HelpChildrenScroll.Visibility = !_paneCompact && NavHelp.IsExpanded ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     /// <summary>菜单项点击：父项展开并切首子页，普通项直接切换页面。</summary>
     private void OnSidebarItemClicked(object sender, EventArgs e)
     {
@@ -389,6 +427,16 @@ public sealed partial class LandingPage : UserControl
         }
         if (ReferenceEquals(item, NavSettings))
         {
+            if (_paneCompact)
+            {
+                // 折叠状态下点击父项：横向展开并恢复该组子列表，不切换页面。
+                EnsurePaneExpanded();
+                SettingsChildrenScroll.Visibility = Visibility.Visible;
+                NavSettings.IsExpanded = true;
+                NavHelp.IsExpanded = false;
+                HelpChildrenScroll.Visibility = Visibility.Collapsed;
+                return;
+            }
             NavSettings.IsExpanded = !NavSettings.IsExpanded;
             if (NavSettings.IsExpanded)
             {
@@ -401,6 +449,15 @@ public sealed partial class LandingPage : UserControl
         }
         if (ReferenceEquals(item, NavHelp))
         {
+            if (_paneCompact)
+            {
+                EnsurePaneExpanded();
+                HelpChildrenScroll.Visibility = Visibility.Visible;
+                NavHelp.IsExpanded = true;
+                NavSettings.IsExpanded = false;
+                SettingsChildrenScroll.Visibility = Visibility.Collapsed;
+                return;
+            }
             NavHelp.IsExpanded = !NavHelp.IsExpanded;
             if (NavHelp.IsExpanded)
             {

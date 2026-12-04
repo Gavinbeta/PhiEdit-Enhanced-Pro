@@ -463,7 +463,7 @@ public sealed partial class MainWindow : Window
     /// <summary>主界面设置页显示设置（编辑器窗口的设置按钮会转到这里）。</summary>
     public void ShowLandingSettings()
     {
-        Landing.Select("settings");
+        Landing.Select("settings-home");
         RefreshSkinList();
         Activate();
     }

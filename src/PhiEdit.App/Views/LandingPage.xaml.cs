@@ -22,6 +22,24 @@ internal static class NavTags
     public const string Help = "help";
     public const string Debug = "debug";
     public const string Exit = "exit";
+
+    // 帮助子页
+    public const string HelpHome = "help-home";
+    public const string HelpLibrary = "help-library";
+    public const string HelpEditor = "help-editor";
+    public const string HelpRender = "help-render";
+    public const string HelpAudio = "help-audio";
+
+    // 设置子页
+    public const string SettingsHome = "settings-home";
+    public const string SettingsAppearance = "settings-appearance";
+    public const string SettingsLibrary = "settings-library";
+    public const string SettingsEditor = "settings-editor";
+    public const string SettingsRender = "settings-render";
+    public const string SettingsAudio = "settings-audio";
+    public const string SettingsStability = "settings-stability";
+    public const string SettingsNotify = "settings-notify";
+    public const string SettingsUpdate = "settings-update";
 }
 
 /// <summary>谱面库卡片的展示模型，携带背景图与原始条目。</summary>
@@ -227,10 +245,39 @@ public sealed partial class LandingPage : UserControl
         [NavTags.Render] = new(RenderPanel, NavRender, false),
         [NavTags.Bpm] = new(BpmPanel, NavBpm, false),
         [NavTags.Convert] = new(ConvertPanel, NavConvert, false),
-        [NavTags.Settings] = new(SettingsPanel, NavSettings, false),
+        [NavTags.SettingsHome] = new(SettingsPanel, NavSettingsHome, false),
+        [NavTags.SettingsAppearance] = new(SubPagePanel, NavSettingsAppearance, false),
+        [NavTags.SettingsLibrary] = new(SubPagePanel, NavSettingsLibrary, false),
+        [NavTags.SettingsEditor] = new(SubPagePanel, NavSettingsEditor, false),
+        [NavTags.SettingsRender] = new(SubPagePanel, NavSettingsRender, false),
+        [NavTags.SettingsAudio] = new(SubPagePanel, NavSettingsAudio, false),
+        [NavTags.SettingsStability] = new(SubPagePanel, NavSettingsStability, false),
+        [NavTags.SettingsNotify] = new(SubPagePanel, NavSettingsNotify, false),
+        [NavTags.SettingsUpdate] = new(SubPagePanel, NavSettingsUpdate, false),
         [NavTags.About] = new(AboutPanel, NavAbout, false),
-        [NavTags.Help] = new(HelpPanel, NavHelp, false),
+        [NavTags.HelpHome] = new(HelpPanel, NavHelpHome, false),
+        [NavTags.HelpLibrary] = new(SubPagePanel, NavHelpLibrary, false),
+        [NavTags.HelpEditor] = new(SubPagePanel, NavHelpEditor, false),
+        [NavTags.HelpRender] = new(SubPagePanel, NavHelpRender, false),
+        [NavTags.HelpAudio] = new(SubPagePanel, NavHelpAudio, false),
         [NavTags.Debug] = new(DebugPanel, NavDebug, false),
+    };
+
+    /// <summary>子页面标题与说明。</summary>
+    private static readonly Dictionary<string, (string Title, string Description)> SubPageInfo = new()
+    {
+        [NavTags.SettingsAppearance] = ("外观与个性化", "调整界面主题、颜色与显示偏好。相关选项将在后续版本完善。"),
+        [NavTags.SettingsLibrary] = ("谱面库首选项", "管理谱面库的导入、排序与显示方式。相关选项将在后续版本完善。"),
+        [NavTags.SettingsEditor] = ("编辑器首选项", "调整编辑器网格、吸附与默认工具。相关选项将在后续版本完善。"),
+        [NavTags.SettingsRender] = ("渲染首选项", "调整实时预览的分辨率与画面效果。相关选项将在后续版本完善。"),
+        [NavTags.SettingsAudio] = ("音频", "管理音频设备与输出设置。相关选项将在后续版本完善。"),
+        [NavTags.SettingsStability] = ("纠错与稳定性", "查看工程校验结果与兼容性提示。相关选项将在后续版本完善。"),
+        [NavTags.SettingsNotify] = ("消息与提醒", "管理提示与通知的显示方式。相关选项将在后续版本完善。"),
+        [NavTags.SettingsUpdate] = ("检查更新", "查看当前版本与最新版本信息。相关功能将在后续版本完善。"),
+        [NavTags.HelpLibrary] = ("帮助 · 谱面库", "谱面库支持导入 .pez/.zip 谱面并自动转换为 .pezp 工程，双击条目即可打开编辑。"),
+        [NavTags.HelpEditor] = ("帮助 · 编辑器", "编辑器中可编辑音符、判定线事件与噪域，修改会随保存写入工程。"),
+        [NavTags.HelpRender] = ("帮助 · 渲染", "渲染页可导出谱面画面；实时预览会同步显示音符与噪域效果。"),
+        [NavTags.HelpAudio] = ("帮助 · 音频", "导入音频后会自动分析波形、时长与 BPM，可在新建页设置主音频与其他音频。"),
     };
 
     /// <summary>直接显示指定页面；未知标签回退到开始首页。</summary>
@@ -249,6 +296,29 @@ public sealed partial class LandingPage : UserControl
         }
         selected.Panel.Visibility = Visibility.Visible;
 
+        if (SubPageInfo.TryGetValue(tag, out var info))
+        {
+            SubPageTitle.Text = info.Title;
+            SubPageDescription.Text = info.Description;
+        }
+
+        // 展开状态：只有当前查看的子页所属分组保持展开，其他分组折叠。
+        if (tag.StartsWith("settings-", StringComparison.Ordinal))
+        {
+            SetExpanded(NavHelp, false);
+            SetExpanded(NavSettings, true);
+        }
+        else if (tag.StartsWith("help-", StringComparison.Ordinal))
+        {
+            SetExpanded(NavSettings, false);
+            SetExpanded(NavHelp, true);
+        }
+        else
+        {
+            SetExpanded(NavSettings, false);
+            SetExpanded(NavHelp, false);
+        }
+
         // 谱面库与新建页需要全宽，其余页面保持窄列居中。
         ContentRoot.MaxWidth = selected.Stretch ? double.PositiveInfinity : 1000;
         ContentRoot.HorizontalAlignment = selected.Stretch
@@ -266,6 +336,28 @@ public sealed partial class LandingPage : UserControl
         }
     }
 
+    /// <summary>设置分组展开状态。</summary>
+    private static void SetExpanded(NavigationViewItem item, bool expanded) => item.IsExpanded = expanded;
+
+    /// <summary>点击可展开父项时展开列表并自动切换到第一子项。</summary>
+    private void OnItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+    {
+        if (args.InvokedItemContainer is not NavigationViewItem item)
+        {
+            return;
+        }
+        if (ReferenceEquals(item, NavSettings))
+        {
+            SetExpanded(NavHelp, false);
+            Select(NavTags.SettingsHome);
+        }
+        else if (ReferenceEquals(item, NavHelp))
+        {
+            SetExpanded(NavSettings, false);
+            Select(NavTags.HelpHome);
+        }
+    }
+
     private void OnNavigationSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         if (args.SelectedItem is not NavigationViewItem item)
@@ -279,11 +371,11 @@ public sealed partial class LandingPage : UserControl
             case NavTags.Exit:
                 ExitRequested?.Invoke(this, EventArgs.Empty);
                 break;
-            case NavTags.Settings:
-                SettingsRequested?.Invoke(this, EventArgs.Empty);
-                Select(NavTags.Settings);
-                break;
             default:
+                if (tag.StartsWith("settings-", StringComparison.Ordinal))
+                {
+                    SettingsRequested?.Invoke(this, EventArgs.Empty);
+                }
                 Select(tag);
                 break;
         }
@@ -432,7 +524,7 @@ public sealed partial class LandingPage : UserControl
 
     private void OnHomeConvertClick(object sender, RoutedEventArgs e) => Select(NavTags.Convert);
 
-    private void OnHomeHelpClick(object sender, RoutedEventArgs e) => Select(NavTags.Help);
+    private void OnHomeHelpClick(object sender, RoutedEventArgs e) => Select(NavTags.HelpHome);
 
     private void OnStartResourceClick(object sender, RoutedEventArgs e) => ResourcePackRequested?.Invoke(this, EventArgs.Empty);
 

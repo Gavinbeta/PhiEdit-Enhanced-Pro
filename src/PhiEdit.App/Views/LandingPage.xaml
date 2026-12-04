@@ -26,7 +26,7 @@
                 <RowDefinition Height="48" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="13" />
-                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <!-- 顶部：横向折叠按钮（与主窗口标题栏对齐） -->
@@ -49,7 +49,7 @@
             </ScrollViewer>
 
             <!-- 下区菜单：贴底，展开时向上拓展；空间不足只压缩展开的子列表 -->
-            <StackPanel x:Name="LowerMenu" Grid.Row="3" VerticalAlignment="Bottom" Padding="0,0,0,8">
+            <StackPanel x:Name="LowerMenu" Grid.Row="3" VerticalAlignment="Top" Padding="0,0,0,8">
                     <local:SidebarItemView x:Name="NavExit" ItemTag="exit" Glyph="&#xE711;" Label="退出" Depth="0" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavAbout" ItemTag="about" Glyph="&#xE946;" Label="关于" Depth="0" ItemClicked="OnSidebarItemClicked" />
 
@@ -454,7 +454,7 @@
                         <Border Style="{StaticResource PanelCardStyle}" x:Name="AboutSettingsCard">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="关于" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock x:Name="SettingsVersionText" Text="v1.17.1_BETA16" FontSize="13"
+                                <TextBlock x:Name="SettingsVersionText" Text="v1.17.1_BETA17" FontSize="13"
                                            Foreground="{ThemeResource TextSecondaryBrush}" />
                             </StackPanel>
                         </Border>
@@ -471,7 +471,7 @@
                     <Border Style="{StaticResource PanelCardStyle}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="版本信息" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock x:Name="AboutVersion" Text="v1.17.1_BETA16" FontSize="14"
+                            <TextBlock x:Name="AboutVersion" Text="v1.17.1_BETA17" FontSize="14"
                                        Foreground="{ThemeResource TextPrimaryBrush}" />
                             <TextBlock Text="基于 Re:PhiEdit Next 逻辑重制的原生 WinUI 3 制谱器。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />

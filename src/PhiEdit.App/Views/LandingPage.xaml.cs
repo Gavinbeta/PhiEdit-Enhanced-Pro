@@ -147,17 +147,20 @@ public sealed partial class LandingPage : UserControl
     /// </summary>
     private void ConstrainLowerMenu()
     {
-        var available = Sidebar.ActualHeight - 48 - 13; // 减去标题占位与上下区固定间距
-        if (available <= 0)
+        // 侧栏总高 - 标题48 - 上区6项 - 固定间隔13 - 下区5个一级项 - 底部内边距8
+        const double fixedHeight = 48 + 6 * 40 + 13 + 5 * 40 + 8;
+        var slack = Sidebar.ActualHeight - fixedHeight;
+        if (slack <= 0)
         {
+            // 空间连基础项都放不下：子列表压到最小由窗口最小尺寸兜底。
+            SettingsChildrenScroll.MaxHeight = 80;
+            HelpChildrenScroll.MaxHeight = 80;
             return;
         }
-        const double fixedRows = 6 * 40 + 5 * 40; // 上区6 + 下区5 个一级项
-        var slack = Math.Max(0, available - fixedRows);
-        // 两个子列表总额外高度不超过剩余空间；单个至少保留 80px 否则交由窗口最小尺寸兜底。
-        var perList = Math.Max(80, slack / 2);
-        SettingsChildrenScroll.MaxHeight = Math.Min(320, perList);
-        HelpChildrenScroll.MaxHeight = Math.Min(240, perList);
+        // 同时只会展开一个列表，单个可用全部富余空间（上限保持原生观感）。
+        var allowed = Math.Max(80, slack);
+        SettingsChildrenScroll.MaxHeight = Math.Min(320, allowed);
+        HelpChildrenScroll.MaxHeight = Math.Min(240, allowed);
     }
 
     private IReadOnlyList<ChartLibraryItem> _libraryItems = Array.Empty<ChartLibraryItem>();

@@ -215,6 +215,8 @@ public sealed class PreviewCanvas : UserControl
         _backgroundLoading = false;
         _assetGeneration++;
         _loadingTextures.Clear();
+        // 噪域数据可能已变化，强制下一帧重建运行时（噪域为必须支持的内容）。
+        _noiseDocument = null;
         Invalidate();
     }
 

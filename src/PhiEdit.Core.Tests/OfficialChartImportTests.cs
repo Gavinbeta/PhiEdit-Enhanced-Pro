@@ -155,4 +155,42 @@ public class OfficialChartImportTests
         Assert.True(chart.RpeVersion >= 220);
         Assert.Contains(result.Warnings, warning => warning.Contains("噪域"));
     }
+
+    [Fact]
+    public void OfficialNoise_SurvivesWriteAndReload()
+    {
+        const string json = """
+        {
+          "formatVersion": 3,
+          "offset": 0,
+          "judgeLineList": [{
+            "bpm": 120,
+            "notesAbove": [{ "type": 1, "time": 0, "positionX": 0.5, "holdTime": 0, "speed": 1, "floorPosition": 0 }],
+            "notesBelow": [], "speedEvents": [], "judgeLineMoveEvents": [],
+            "judgeLineRotateEvents": [], "judgeLineDisappearEvents": []
+          }],
+          "blockAreaList": [{
+            "bottomLeftPercentage": { "x": 0.4, "y": 0.3 },
+            "topRightPercentage": { "x": 0.6, "y": 0.7 },
+            "appearTime": 0, "disappearTime": 2,
+            "enableTime": 0.5, "disableTime": 1.5,
+            "isSubtract": true, "Name": "测试噪域",
+            "moveEvents": [], "scaleEvents": [], "rotateEvents": []
+          }]
+        }
+        """;
+
+        var imported = RpeJson.ReadWithWarnings(json).Chart;
+        Assert.Single(imported.BlockAreas);
+
+        var written = RpeJson.Write(imported);
+        Assert.Contains("blockAreaList", written);
+
+        var reloaded = RpeJson.Read(written);
+        var area = Assert.Single(reloaded.BlockAreas);
+        Assert.Equal("测试噪域", area.Name);
+        Assert.Equal(-135, area.BottomLeft.X, 6);
+        Assert.True(area.IsInvert);
+        Assert.Single(area.ActiveIntervals);
+    }
 }

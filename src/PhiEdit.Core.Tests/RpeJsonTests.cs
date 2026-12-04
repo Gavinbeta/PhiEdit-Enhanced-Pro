@@ -174,4 +174,64 @@ public class RpeJsonTests
         Assert.Single(chart.Lines[0].Notes);
         Assert.Equal(NoteType.Tap, chart.Lines[0].Notes[0].Type);
     }
+
+    [Fact]
+    public void WriteThenRead_PreservesNoiseAreas()
+    {
+        var chart = new ChartDocument();
+        chart.AddLine();
+        var area = new NoiseArea
+        {
+            Name = "噪域1",
+            BottomLeft = new NoisePoint(-300, -200),
+            TopRight = new NoisePoint(320, 210),
+            AppearTime = Beat.FromValue(2),
+            DisappearTime = Beat.FromValue(16),
+            IsInvert = true,
+        };
+        area.ActiveIntervals.Add(new NoiseInterval
+        {
+            StartTime = Beat.FromValue(4),
+            EndTime = Beat.FromValue(12),
+            ReadyFlash = 0.25,
+        });
+        area.MoveXEvents.Add(new NoiseEvent
+        {
+            StartTime = Beat.FromValue(4), EndTime = Beat.FromValue(8),
+            Start = -100, End = 120, EasingType = 7,
+        });
+        area.ScaleXEvents.Add(new NoiseEvent
+        {
+            StartTime = Beat.FromValue(4), EndTime = Beat.FromValue(8),
+            Start = 1, End = 1.5, EasingType = 5,
+            Anchor = new NoisePoint(10, 20), TransformStart = 1, TransformEnd = 1.5,
+        });
+        chart.BlockAreas.Add(area);
+        chart.IgnoreTripleInversion = true;
+
+        var json = RpeJson.Write(chart);
+        var loaded = RpeJson.Read(json);
+
+        var loadedArea = Assert.Single(loaded.BlockAreas);
+        Assert.Equal("噪域1", loadedArea.Name);
+        Assert.Equal(-300, loadedArea.BottomLeft.X);
+        Assert.Equal(320, loadedArea.TopRight.X);
+        Assert.Equal(2, loadedArea.AppearTime.Value);
+        Assert.Equal(16, loadedArea.DisappearTime.Value);
+        Assert.True(loadedArea.IsInvert);
+        var interval = Assert.Single(loadedArea.ActiveIntervals);
+        Assert.Equal(4, interval.StartTime.Value);
+        Assert.Equal(12, interval.EndTime.Value);
+        Assert.Equal(0.25, interval.ReadyFlash);
+        var move = Assert.Single(loadedArea.MoveXEvents);
+        Assert.Equal(-100, move.Start);
+        Assert.Equal(120, move.End);
+        Assert.Equal(7, move.EasingType);
+        var scale = Assert.Single(loadedArea.ScaleXEvents);
+        Assert.Equal(1.5, scale.End);
+        Assert.Equal(10, scale.Anchor!.Value.X);
+        Assert.Equal(1, scale.TransformStart);
+        Assert.True(loaded.IgnoreTripleInversion);
+        Assert.True(loaded.RpeVersion >= 220);
+    }
 }

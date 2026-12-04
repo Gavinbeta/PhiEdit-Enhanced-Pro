@@ -21,6 +21,9 @@ public sealed class NoiseOverlayRenderer : IDisposable
     private int _height;
     private float _dpi;
 
+    /// <summary>材质缓存键：噪点图案由固定种子生成，颜色/透明度和尺寸不变时内容完全相同，无需每帧重绘数千个矩形。</summary>
+    private long _materialKey = -1;
+
     private static readonly byte[] Appearance = { 127, 35, 35 };
     private static readonly byte[] Active = { 182, 60, 60 };
 
@@ -106,8 +109,11 @@ public sealed class NoiseOverlayRenderer : IDisposable
         // 参考 NOISE_AREA_COLORS：appearance alpha 0.4、active alpha 0.667，
         // 默认静止状态约 50% 透明，让背景与音符可透出。
         var alpha = (byte)Math.Round(128 + (170 - 128) * mix);
-        using (var materialSession = _material!.CreateDrawingSession())
+        var materialKey = ((long)alpha << 24) | ((long)color[0] << 16) | ((long)color[1] << 8) | color[2];
+        if (materialKey != _materialKey)
         {
+            _materialKey = materialKey;
+            using var materialSession = _material!.CreateDrawingSession();
             materialSession.Clear(Windows.UI.Color.FromArgb(0, 0, 0, 0));
             materialSession.FillRectangle(new Rect(0, 0, width, height),
                 Windows.UI.Color.FromArgb(alpha, color[0], color[1], color[2]));
@@ -146,6 +152,7 @@ public sealed class NoiseOverlayRenderer : IDisposable
         _width = width;
         _height = height;
         _dpi = dpi;
+        _materialKey = -1;
         _material = new CanvasRenderTarget(creator, width, height, dpi);
         _mask = new CanvasRenderTarget(creator, width, height, dpi);
     }
@@ -176,6 +183,7 @@ public sealed class NoiseOverlayRenderer : IDisposable
         _material?.Dispose();
         _mask?.Dispose();
         _material = _mask = null;
+        _materialKey = -1;
     }
 
     public void Dispose() => DisposeTargets();

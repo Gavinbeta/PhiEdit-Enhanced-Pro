@@ -96,9 +96,13 @@ public static class RpeJson
             chart.BpmList.Add(new TempoPoint(Beat.Zero, 120));
         }
 
+        // 噪域是必须支持的内容：读取新格式 blockAreaList，不能当作未知字段忽略。
+        ReadNoiseAreas(root, chart, warnings);
+
         var knownRoots = new HashSet<string>(LegacyRootKeys, StringComparer.OrdinalIgnoreCase)
         {
-            "META", "BPMList", "judgeLineList", "judgeLineGroup",
+            "META", "BPMList", "judgeLineList", "judgeLineGroup", "blockAreaList",
+            "noiseAreaLayers", "noiseAreaOptions",
         };
         foreach (var property in root.EnumerateObject())
         {
@@ -127,6 +131,145 @@ public static class RpeJson
         }
 
         return chart;
+    }
+
+    /// <summary>
+    /// 读取新格式噪域 blockAreaList。噪域是必须支持的内容，字段与 rpe-next
+    /// core/noise-areas.mjs 的 createNoiseArea/createNoiseEvent 一致。
+    /// </summary>
+    private static void ReadNoiseAreas(JsonElement root, ChartDocument chart, List<string> warnings)
+    {
+        chart.BlockAreas.Clear();
+        if (!root.TryGetProperty("blockAreaList", out var areas) || areas.ValueKind != JsonValueKind.Array)
+        {
+            return;
+        }
+
+        var index = 0;
+        foreach (var element in areas.EnumerateArray())
+        {
+            var path = $"blockAreaList[{index++}]";
+            if (element.ValueKind != JsonValueKind.Object)
+            {
+                warnings.Add($"{path} 噪域无法识别，已跳过");
+                continue;
+            }
+            try
+            {
+                var area = new NoiseArea
+                {
+                    Name = GetString(element, "Name") ?? string.Empty,
+                    BottomLeft = ReadPoint(element, "bottomLeft", path),
+                    TopRight = ReadPoint(element, "topRight", path),
+                    AppearTime = ReadBeat(element, "appearTime"),
+                    DisappearTime = ReadBeat(element, "disappearTime"),
+                    IsInvert = GetBool(element, "isInvert"),
+                };
+                if (element.TryGetProperty("activeIntervals", out var intervals) && intervals.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var interval in intervals.EnumerateArray())
+                    {
+                        if (interval.ValueKind != JsonValueKind.Object)
+                        {
+                            continue;
+                        }
+                        area.ActiveIntervals.Add(new NoiseInterval
+                        {
+                            StartTime = ReadBeat(interval, "startTime"),
+                            EndTime = ReadBeat(interval, "endTime"),
+                            ReadyFlash = interval.TryGetProperty("readyFlash", out var flash) && flash.ValueKind == JsonValueKind.Number
+                                ? flash.GetDouble()
+                                : 0.5,
+                        });
+                    }
+                }
+
+                ReadNoiseEvents(element, "moveXEvents", area.MoveXEvents, warnings, path, false);
+                ReadNoiseEvents(element, "moveYEvents", area.MoveYEvents, warnings, path, false);
+                ReadNoiseEvents(element, "rotateEvents", area.RotateEvents, warnings, path, true);
+                ReadNoiseEvents(element, "scaleXEvents", area.ScaleXEvents, warnings, path, true);
+                ReadNoiseEvents(element, "scaleYEvents", area.ScaleYEvents, warnings, path, true);
+
+                chart.BlockAreas.Add(area);
+            }
+            catch (Exception exception) when (exception is JsonException or FormatException or InvalidOperationException or OverflowException)
+            {
+                warnings.Add($"{path} 噪域无法识别，已跳过：{exception.Message}");
+            }
+        }
+
+        if (root.TryGetProperty("noiseAreaOptions", out var options) && options.ValueKind == JsonValueKind.Object)
+        {
+            chart.IgnoreTripleInversion = GetBool(options, "ignoreTripleInversion");
+        }
+        if (chart.BlockAreas.Count > 0)
+        {
+            chart.RpeVersion = Math.Max(chart.RpeVersion, 220);
+        }
+    }
+
+    private static NoisePoint ReadPoint(JsonElement element, string property, string path)
+    {
+        if (element.TryGetProperty(property, out var point) && point.ValueKind == JsonValueKind.Object)
+        {
+            return new NoisePoint(GetDouble(point, "x"), GetDouble(point, "y"));
+        }
+        return new NoisePoint(0, 0);
+    }
+
+    private static void ReadNoiseEvents(JsonElement area, string key, List<NoiseEvent> target,
+        List<string> warnings, string path, bool anchored)
+    {
+        if (!area.TryGetProperty(key, out var events) || events.ValueKind != JsonValueKind.Array)
+        {
+            return;
+        }
+        var index = 0;
+        foreach (var element in events.EnumerateArray())
+        {
+            var eventPath = $"{path}.{key}[{index++}]";
+            if (element.ValueKind != JsonValueKind.Object)
+            {
+                warnings.Add($"{eventPath} 噪域事件无法识别，已跳过");
+                continue;
+            }
+            var item = new NoiseEvent
+            {
+                StartTime = ReadBeat(element, "startTime"),
+                EndTime = ReadBeat(element, "endTime"),
+                Start = GetDouble(element, "start"),
+                End = GetDouble(element, "end"),
+                EasingType = (int)GetDouble(element, "easingType", 1),
+                EasingLeft = GetDouble(element, "easingLeft"),
+                EasingRight = GetDouble(element, "easingRight", 1),
+                Bezier = GetBool(element, "bezier"),
+            };
+            if (element.TryGetProperty("bezierPoints", out var points) && points.ValueKind == JsonValueKind.Array)
+            {
+                var values = points.EnumerateArray().Take(4).Select(item => item.ValueKind == JsonValueKind.Number ? item.GetDouble() : 0.0).ToArray();
+                if (values.Length == 4)
+                {
+                    item.BezierPoints = values;
+                }
+            }
+            if (anchored)
+            {
+                if (element.TryGetProperty("anchor", out var anchor) && anchor.ValueKind == JsonValueKind.Object)
+                {
+                    item.Anchor = new NoisePoint(GetDouble(anchor, "x"), GetDouble(anchor, "y"));
+                }
+                if (element.TryGetProperty("transformStart", out var transformStart) && transformStart.ValueKind == JsonValueKind.Number)
+                {
+                    item.TransformStart = transformStart.GetDouble();
+                }
+                if (element.TryGetProperty("transformEnd", out var transformEnd) && transformEnd.ValueKind == JsonValueKind.Number)
+                {
+                    item.TransformEnd = transformEnd.GetDouble();
+                }
+                item.TransformStep = GetBool(element, "transformStep");
+            }
+            target.Add(item);
+        }
     }
 
     public static string Write(ChartDocument chart)
@@ -177,7 +320,91 @@ public static class RpeJson
         }
 
         root["judgeLineList"] = lineArray;
+
+        // 噪域必须写出，否则保存后再打开会丢失（导入 .pez 的噪域无法保留）。
+        root["blockAreaList"] = WriteNoiseAreas(chart.BlockAreas);
+        root["noiseAreaOptions"] = new JsonObject
+        {
+            ["ignoreTripleInversion"] = chart.IgnoreTripleInversion,
+        };
+        if (chart.BlockAreas.Count > 0)
+        {
+            root["META"]!["RPEVersion"] = Math.Max(Math.Max(170, chart.RpeVersion), 220);
+        }
         return root.ToJsonString(WriteOptions);
+    }
+
+    private static JsonArray WriteNoiseAreas(IReadOnlyList<NoiseArea> areas)
+    {
+        var array = new JsonArray();
+        foreach (var area in areas)
+        {
+            var node = new JsonObject
+            {
+                ["Name"] = area.Name,
+                ["bottomLeft"] = new JsonObject { ["x"] = area.BottomLeft.X, ["y"] = area.BottomLeft.Y },
+                ["topRight"] = new JsonObject { ["x"] = area.TopRight.X, ["y"] = area.TopRight.Y },
+                ["appearTime"] = WriteBeat(area.AppearTime),
+                ["disappearTime"] = WriteBeat(area.DisappearTime),
+                ["isInvert"] = area.IsInvert,
+            };
+
+            var intervals = new JsonArray();
+            foreach (var interval in area.ActiveIntervals)
+            {
+                intervals.Add(new JsonObject
+                {
+                    ["startTime"] = WriteBeat(interval.StartTime),
+                    ["endTime"] = WriteBeat(interval.EndTime),
+                    ["readyFlash"] = interval.ReadyFlash,
+                });
+            }
+            node["activeIntervals"] = intervals;
+
+            node["moveXEvents"] = WriteNoiseEvents(area.MoveXEvents, false);
+            node["moveYEvents"] = WriteNoiseEvents(area.MoveYEvents, false);
+            node["rotateEvents"] = WriteNoiseEvents(area.RotateEvents, true);
+            node["scaleXEvents"] = WriteNoiseEvents(area.ScaleXEvents, true);
+            node["scaleYEvents"] = WriteNoiseEvents(area.ScaleYEvents, true);
+            array.Add(node);
+        }
+        return array;
+    }
+
+    private static JsonArray WriteNoiseEvents(IReadOnlyList<NoiseEvent> events, bool anchored)
+    {
+        var array = new JsonArray();
+        foreach (var item in events)
+        {
+            var node = new JsonObject
+            {
+                ["startTime"] = WriteBeat(item.StartTime),
+                ["endTime"] = WriteBeat(item.EndTime),
+                ["start"] = item.Start,
+                ["end"] = item.End,
+                ["easingType"] = item.EasingType,
+                ["easingLeft"] = item.EasingLeft,
+                ["easingRight"] = item.EasingRight,
+                ["bezier"] = item.Bezier,
+                ["bezierPoints"] = new JsonArray(item.BezierPoints.Select(p => (JsonNode?)JsonValue.Create(p)).ToArray()),
+            };
+            if (anchored)
+            {
+                var anchor = item.Anchor ?? new NoisePoint(0, 0);
+                node["anchor"] = new JsonObject { ["x"] = anchor.X, ["y"] = anchor.Y };
+                if (item.TransformStart.HasValue)
+                {
+                    node["transformStart"] = item.TransformStart.Value;
+                }
+                if (item.TransformEnd.HasValue)
+                {
+                    node["transformEnd"] = item.TransformEnd.Value;
+                }
+                node["transformStep"] = item.TransformStep;
+            }
+            array.Add(node);
+        }
+        return array;
     }
 
     private static JsonObject WriteLine(JudgeLine line)

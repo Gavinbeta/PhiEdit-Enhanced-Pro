@@ -86,12 +86,9 @@ public sealed partial class SidebarItemView : UserControl
         {
             SelectionBar.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(accentColor);
         }
-        // 可展开父项（帮助/设置）文字呈灰色，其余菜单项白色。
-        var labelBrush = IsGroup
-            ? GetThemeBrush("TextSecondaryBrush")
-            : WhiteBrush;
-        ItemLabel.Foreground = labelBrush;
-        ItemIcon.Foreground = IsGroup ? labelBrush : WhiteBrush;
+        // 侧栏所有菜单项（含可展开父项）文字与图标均为白色。
+        ItemLabel.Foreground = WhiteBrush;
+        ItemIcon.Foreground = WhiteBrush;
         // 选中项不加背景色，仅用左侧强调竖线与加粗文字标识。
         RootButton.Background = TransparentBrush;
         ItemLabel.FontWeight = selected ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;

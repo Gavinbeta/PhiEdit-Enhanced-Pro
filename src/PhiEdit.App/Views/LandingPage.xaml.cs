@@ -235,7 +235,7 @@ public sealed partial class LandingPage : UserControl
     /// 导航页映射：标签 →（面板、导航项、是否全宽）。
     /// 面板显隐、页面宽度、导航项选中都由这一份表驱动，避免多处判断是否一致。
     /// </summary>
-    private sealed record PageEntry(UIElement Panel, NavigationViewItem NavItem, bool Stretch);
+    private sealed record PageEntry(UIElement Panel, SidebarItemView NavItem, bool Stretch);
 
     private IReadOnlyDictionary<string, PageEntry> BuildPages() => new Dictionary<string, PageEntry>
     {
@@ -302,11 +302,10 @@ public sealed partial class LandingPage : UserControl
             SubPageDescription.Text = info.Description;
         }
 
-        // 展开状态延迟到下一帧统一设置：SelectedItem 赋值会让 WinUI 原生展开父项，
-        // 立即设置会被引擎覆盖，导致两个分组同时展开。
+        // 自定义侧栏无原生展开逻辑，直接同步展开状态与选中高亮。
         ApplyExpansion(tag);
+        UpdateSelectionVisual(tag);
 
-        // 谱面库与新建页需要全宽，其余页面保持窄列居中。
         ContentRoot.MaxWidth = selected.Stretch ? double.PositiveInfinity : 1000;
         ContentRoot.HorizontalAlignment = selected.Stretch
             ? HorizontalAlignment.Stretch
@@ -316,94 +315,87 @@ public sealed partial class LandingPage : UserControl
         {
             ExitMultiSelect();
         }
+    }
 
-        // 用 IsSelected 而非 NavigationView.SelectedItem 设置子项选中：
-        // 后者在展开动画期间对菜单向量取下标会抛 "invalid vector subscript" 导致崩溃。
-        try
+    /// <summary>同步菜单项选中高亮（只高亮当前页面对应的项）。</summary>
+    private void UpdateSelectionVisual(string tag)
+    {
+        foreach (var item in AllSidebarItems())
         {
-            if (!selected.NavItem.IsSelected)
-            {
-                selected.NavItem.IsSelected = true;
-            }
-        }
-        catch
-        {
-            // 选中态设置失败不影响页面内容显示。
+            item.IsSelectedVisual = item.ItemTag == tag;
         }
     }
 
-    /// <summary>
-    /// 只折叠"另一个"分组；当前分组由 WinUI 原生点击行为展开，
-    /// 不在这里重复设置它的 IsExpanded（重复设置会触发 WinUI XAML 内部异常）。
-    /// </summary>
+    private IEnumerable<SidebarItemView> AllSidebarItems()
+    {
+        return new[]
+        {
+            NavHome, NavLibrary, NavStart, NavRender, NavBpm, NavConvert,
+            NavExit, NavAbout, NavHelp, NavHelpHome, NavHelpLibrary, NavHelpEditor,
+            NavHelpRender, NavHelpAudio, NavSettings, NavSettingsHome, NavSettingsAppearance,
+            NavSettingsLibrary, NavSettingsEditor, NavSettingsRender, NavSettingsAudio,
+            NavSettingsStability, NavSettingsNotify, NavSettingsUpdate, NavDebug,
+        };
+    }
+
+    /// <summary>展开状态：只有当前子页所属分组展开，其余折叠；非子页全部折叠。</summary>
     private void ApplyExpansion(string tag)
     {
         var isSettings = tag.StartsWith("settings-", StringComparison.Ordinal);
         var isHelp = tag.StartsWith("help-", StringComparison.Ordinal);
-        if (!isSettings && !isHelp)
-        {
-            if (NavSettings.IsExpanded)
-            {
-                NavSettings.IsExpanded = false;
-            }
-            if (NavHelp.IsExpanded)
-            {
-                NavHelp.IsExpanded = false;
-            }
-            return;
-        }
-
-        Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(() =>
-        {
-            if (isSettings && NavHelp.IsExpanded)
-            {
-                NavHelp.IsExpanded = false;
-            }
-            else if (isHelp && NavSettings.IsExpanded)
-            {
-                NavSettings.IsExpanded = false;
-            }
-        });
+        NavSettings.IsExpanded = isSettings;
+        NavHelp.IsExpanded = isHelp;
+        SettingsChildrenScroll.Visibility = isSettings ? Visibility.Visible : Visibility.Collapsed;
+        HelpChildrenScroll.Visibility = isHelp ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void OnNavigationSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    /// <summary>菜单项点击：父项展开并切首子页，普通项直接切换页面。</summary>
+    private void OnSidebarItemClicked(object sender, EventArgs e)
     {
-        if (args.SelectedItem is not NavigationViewItem item)
+        if (sender is not SidebarItemView item)
         {
             return;
         }
-
-        var tag = item.Tag as string ?? string.Empty;
-        // 点击可展开父项（无 Tag）时切到第一子项；用延迟避免与 WinUI 原生展开冲突。
-        if (string.IsNullOrEmpty(tag))
+        if (ReferenceEquals(item, NavSettings))
         {
-            // 双重延迟：等待 WinUI 原生展开动画完成后再改选中项，
-            // 否则在动画中修改 SelectedItem 会触发 XAML 内部异常导致崩溃。
-            var firstTag = ReferenceEquals(item, NavSettings) ? NavTags.SettingsHome
-                : ReferenceEquals(item, NavHelp) ? NavTags.HelpHome : null;
-            if (firstTag is not null)
+            NavSettings.IsExpanded = !NavSettings.IsExpanded;
+            if (NavSettings.IsExpanded)
             {
-                Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.TryEnqueue(() =>
-                {
-                    Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()
-                        ?.TryEnqueue(() => Select(firstTag));
-                });
+                NavHelp.IsExpanded = false;
+                HelpChildrenScroll.Visibility = Visibility.Collapsed;
+                SettingsChildrenScroll.Visibility = Visibility.Visible;
+                Select(NavTags.SettingsHome);
             }
             return;
         }
-        switch (tag)
+        if (ReferenceEquals(item, NavHelp))
         {
-            case NavTags.Exit:
-                ExitRequested?.Invoke(this, EventArgs.Empty);
-                break;
-            default:
-                if (tag.StartsWith("settings-", StringComparison.Ordinal))
-                {
-                    SettingsRequested?.Invoke(this, EventArgs.Empty);
-                }
-                Select(tag);
-                break;
+            NavHelp.IsExpanded = !NavHelp.IsExpanded;
+            if (NavHelp.IsExpanded)
+            {
+                NavSettings.IsExpanded = false;
+                SettingsChildrenScroll.Visibility = Visibility.Collapsed;
+                HelpChildrenScroll.Visibility = Visibility.Visible;
+                Select(NavTags.HelpHome);
+            }
+            return;
         }
+
+        var tag = item.ItemTag;
+        if (string.IsNullOrEmpty(tag))
+        {
+            return;
+        }
+        if (tag == NavTags.Exit)
+        {
+            ExitRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+        if (tag.StartsWith("settings-", StringComparison.Ordinal))
+        {
+            SettingsRequested?.Invoke(this, EventArgs.Empty);
+        }
+        Select(tag);
     }
 
     private void OnSettingsSearchChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)

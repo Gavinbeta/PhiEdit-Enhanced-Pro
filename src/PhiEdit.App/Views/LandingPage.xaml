@@ -13,126 +13,77 @@
     <!-- 根布局：NavigationView + 固定在页面右下角的开始页操作按钮 -->
     <Grid x:Name="RootGrid">
 
-    <!-- WinUI 3 原生 NavigationView：与系统设置应用同款侧栏 -->
-    <NavigationView x:Name="RootNavigation"
-                    PaneDisplayMode="Left"
-                    IsBackButtonVisible="Collapsed"
-                    IsSettingsVisible="False"
-                    SelectionChanged="OnNavigationSelectionChanged"
-                    OpenPaneLength="248"
-                    Background="{ThemeResource AppBackgroundBrush}">
+    <!-- 自定义侧栏：上区可滚动，下区贴底，展开向上拓展 -->
+    <Grid x:Name="LayoutRoot">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="248" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-        <NavigationView.MenuItems>
-            <NavigationViewItem x:Name="NavHome" Tag="home" Content="开始">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE80F;" />
-                </NavigationViewItem.Icon>
-            </NavigationViewItem>
-            <NavigationViewItem x:Name="NavLibrary" Tag="library" Content="谱面库">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE8B7;" />
-                </NavigationViewItem.Icon>
-            </NavigationViewItem>
-            <NavigationViewItem x:Name="NavStart" Tag="new" Content="新建">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE768;" />
-                </NavigationViewItem.Icon>
-            </NavigationViewItem>
-            <NavigationViewItem x:Name="NavRender" Tag="render" Content="渲染">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE7B3;" />
-                </NavigationViewItem.Icon>
-            </NavigationViewItem>
-            <NavigationViewItem x:Name="NavBpm" Tag="bpm" Content="BPM 计算器">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE949;" />
-                </NavigationViewItem.Icon>
-            </NavigationViewItem>
-            <NavigationViewItem x:Name="NavConvert" Tag="convert" Content="格式转换">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE8AB;" />
-                </NavigationViewItem.Icon>
-            </NavigationViewItem>
+        <!-- 侧栏 -->
+        <Grid x:Name="Sidebar" Grid.Column="0" Background="{ThemeResource AppBackgroundBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="48" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-        </NavigationView.MenuItems>
+            <!-- 顶部标题栏占位（与主窗口 TitleBarHost 对齐） -->
+            <Border Grid.Row="0" />
 
-        <NavigationView.FooterMenuItems>
-            <NavigationViewItem x:Name="NavExit" Tag="exit" Content="退出">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE711;" />
-                </NavigationViewItem.Icon>
-            </NavigationViewItem>
-            <NavigationViewItem x:Name="NavAbout" Tag="about" Content="关于">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE946;" />
-                </NavigationViewItem.Icon>
-            </NavigationViewItem>
+            <!-- 上区菜单 -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="0" Padding="0,4,0,8">
+                    <local:SidebarItemView x:Name="NavHome" ItemTag="home" Glyph="&#xE80F;" Label="开始" Depth="0" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavLibrary" ItemTag="library" Glyph="&#xE8B7;" Label="谱面库" Depth="0" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavStart" ItemTag="new" Glyph="&#xE768;" Label="新建" Depth="0" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavRender" ItemTag="render" Glyph="&#xE7B3;" Label="渲染" Depth="0" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavBpm" ItemTag="bpm" Glyph="&#xE949;" Label="BPM 计算器" Depth="0" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavConvert" ItemTag="convert" Glyph="&#xE8AB;" Label="格式转换" Depth="0" ItemClicked="OnSidebarItemClicked" />
+                </StackPanel>
+            </ScrollViewer>
 
-            <NavigationViewItem x:Name="NavHelp" Content="帮助">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE897;" />
-                </NavigationViewItem.Icon>
-                <NavigationViewItem.MenuItems>
-                    <NavigationViewItem x:Name="NavHelpHome" Tag="help-home" Content="帮助主页">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE897;" /></NavigationViewItem.Icon>
-                    </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavHelpLibrary" Tag="help-library" Content="谱面库">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B7;" /></NavigationViewItem.Icon>
-                    </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavHelpEditor" Tag="help-editor" Content="编辑器">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE70D;" /></NavigationViewItem.Icon>
-                    </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavHelpRender" Tag="help-render" Content="渲染">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE7B3;" /></NavigationViewItem.Icon>
-                    </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavHelpAudio" Tag="help-audio" Content="音频">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE767;" /></NavigationViewItem.Icon>
-                    </NavigationViewItem>
-                </NavigationViewItem.MenuItems>
-            </NavigationViewItem>
+            <!-- 下区菜单：贴底，展开时向上拓展 -->
+            <StackPanel Grid.Row="2" VerticalAlignment="Bottom" Padding="0,0,0,8">
+                    <local:SidebarItemView x:Name="NavExit" ItemTag="exit" Glyph="&#xE711;" Label="退出" Depth="0" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavAbout" ItemTag="about" Glyph="&#xE946;" Label="关于" Depth="0" ItemClicked="OnSidebarItemClicked" />
 
-            <NavigationViewItem x:Name="NavSettings" Content="设置">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE713;" />
-                </NavigationViewItem.Icon>
-                <NavigationViewItem.MenuItems>
-                    <NavigationViewItem x:Name="NavSettingsHome" Tag="settings-home" Content="设置主页">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon>
-                    </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavSettingsAppearance" Tag="settings-appearance" Content="外观与个性化">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE771;" /></NavigationViewItem.Icon>
-                    </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavSettingsLibrary" Tag="settings-library" Content="谱面库首选项">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B7;" /></NavigationViewItem.Icon>
-                    </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavSettingsEditor" Tag="settings-editor" Content="编辑器首选项">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE70D;" /></NavigationViewItem.Icon>
-                    </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavSettingsRender" Tag="settings-render" Content="渲染首选项">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE7B3;" /></NavigationViewItem.Icon>
-                    </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavSettingsAudio" Tag="settings-audio" Content="音频">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE767;" /></NavigationViewItem.Icon>
-                    </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavSettingsStability" Tag="settings-stability" Content="纠错与稳定性">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
-                    </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavSettingsNotify" Tag="settings-notify" Content="消息与提醒">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE7E8;" /></NavigationViewItem.Icon>
-                    </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavSettingsUpdate" Tag="settings-update" Content="检查更新">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE895;" /></NavigationViewItem.Icon>
-                    </NavigationViewItem>
-                </NavigationViewItem.MenuItems>
-            </NavigationViewItem>
+                <StackPanel x:Name="HelpGroup">
+                    <local:SidebarItemView x:Name="NavHelp" ItemTag="" Glyph="&#xE897;" Label="帮助" Depth="0" IsGroup="True" ItemClicked="OnSidebarItemClicked" />
+                    <ScrollViewer x:Name="HelpChildrenScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="240" Visibility="Collapsed">
+                        <StackPanel>
+                    <local:SidebarItemView x:Name="NavHelpHome" ItemTag="help-home" Glyph="&#xE897;" Label="帮助主页" Depth="1" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavHelpLibrary" ItemTag="help-library" Glyph="&#xE8B7;" Label="谱面库" Depth="1" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavHelpEditor" ItemTag="help-editor" Glyph="&#xE70D;" Label="编辑器" Depth="1" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavHelpRender" ItemTag="help-render" Glyph="&#xE7B3;" Label="渲染" Depth="1" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavHelpAudio" ItemTag="help-audio" Glyph="&#xE767;" Label="音频" Depth="1" ItemClicked="OnSidebarItemClicked" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </StackPanel>
 
-            <NavigationViewItem x:Name="NavDebug" Tag="debug" Content="调试">
-                <NavigationViewItem.Icon>
-                    <FontIcon Glyph="&#xE9E9;" />
-                </NavigationViewItem.Icon>
-            </NavigationViewItem>
-        </NavigationView.FooterMenuItems>
+                <StackPanel x:Name="SettingsGroup">
+                    <local:SidebarItemView x:Name="NavSettings" ItemTag="" Glyph="&#xE713;" Label="设置" Depth="0" IsGroup="True" ItemClicked="OnSidebarItemClicked" />
+                    <ScrollViewer x:Name="SettingsChildrenScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="320" Visibility="Collapsed">
+                        <StackPanel>
+                    <local:SidebarItemView x:Name="NavSettingsHome" ItemTag="settings-home" Glyph="&#xE713;" Label="设置主页" Depth="1" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavSettingsAppearance" ItemTag="settings-appearance" Glyph="&#xE771;" Label="外观与个性化" Depth="1" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavSettingsLibrary" ItemTag="settings-library" Glyph="&#xE8B7;" Label="谱面库首选项" Depth="1" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavSettingsEditor" ItemTag="settings-editor" Glyph="&#xE70D;" Label="编辑器首选项" Depth="1" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavSettingsRender" ItemTag="settings-render" Glyph="&#xE7B3;" Label="渲染首选项" Depth="1" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavSettingsAudio" ItemTag="settings-audio" Glyph="&#xE767;" Label="音频" Depth="1" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavSettingsStability" ItemTag="settings-stability" Glyph="&#xE946;" Label="纠错与稳定性" Depth="1" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavSettingsNotify" ItemTag="settings-notify" Glyph="&#xE7E8;" Label="消息与提醒" Depth="1" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavSettingsUpdate" ItemTag="settings-update" Glyph="&#xE895;" Label="检查更新" Depth="1" ItemClicked="OnSidebarItemClicked" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </StackPanel>
 
+                    <local:SidebarItemView x:Name="NavDebug" ItemTag="debug" Glyph="&#xE9E9;" Label="调试" Depth="0" ItemClicked="OnSidebarItemClicked" />
+            </StackPanel>
+        </Grid>
+
+        <!-- 内容区 -->
+        <Grid Grid.Column="1" Background="{ThemeResource AppBackgroundBrush}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <Grid x:Name="ContentRoot" Padding="44,40,44,40" MaxWidth="1000" HorizontalAlignment="Left">
 
@@ -498,7 +449,7 @@
                         <Border Style="{StaticResource PanelCardStyle}" x:Name="AboutSettingsCard">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="关于" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock x:Name="SettingsVersionText" Text="v1.17.1_BETA10" FontSize="13"
+                                <TextBlock x:Name="SettingsVersionText" Text="v1.17.1_BETA11" FontSize="13"
                                            Foreground="{ThemeResource TextSecondaryBrush}" />
                             </StackPanel>
                         </Border>
@@ -515,7 +466,7 @@
                     <Border Style="{StaticResource PanelCardStyle}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="版本信息" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock x:Name="AboutVersion" Text="v1.17.1_BETA10" FontSize="14"
+                            <TextBlock x:Name="AboutVersion" Text="v1.17.1_BETA11" FontSize="14"
                                        Foreground="{ThemeResource TextPrimaryBrush}" />
                             <TextBlock Text="基于 Re:PhiEdit Next 逻辑重制的原生 WinUI 3 制谱器。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
@@ -587,7 +538,8 @@
 
             </Grid>
         </ScrollViewer>
-    </NavigationView>
+        </Grid>
+    </Grid>
 
     </Grid>
 </UserControl>

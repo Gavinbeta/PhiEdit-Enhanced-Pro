@@ -17,9 +17,7 @@ internal static class NavTags
     public const string Render = "render";
     public const string Bpm = "bpm";
     public const string Convert = "convert";
-    public const string Settings = "settings";
     public const string About = "about";
-    public const string Help = "help";
     public const string Debug = "debug";
     public const string Exit = "exit";
 
@@ -148,7 +146,7 @@ public sealed partial class LandingPage : UserControl
     private void ConstrainLowerMenu()
     {
         // 侧栏总高 - 标题48 - 上区6项 - 固定间隔13 - 下区5个一级项 - 底部内边距8
-        const double fixedHeight = 48 + 6 * 40 + 13 + 5 * 40 + 8;
+        const double fixedHeight = 48 + 6 * 40 + 40 + 5 * 40 + 8;
         var slack = Sidebar.ActualHeight - fixedHeight;
         if (slack <= 0)
         {

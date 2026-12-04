@@ -31,6 +31,7 @@ internal static class NavTags
     // 设置子页
     public const string SettingsHome = "settings-home";
     public const string SettingsAppearance = "settings-appearance";
+    public const string SettingsResources = "settings-resources";
     public const string SettingsLibrary = "settings-library";
     public const string SettingsEditor = "settings-editor";
     public const string SettingsRender = "settings-render";
@@ -268,6 +269,7 @@ public sealed partial class LandingPage : UserControl
         [NavTags.Convert] = new(ConvertPanel, NavConvert, false),
         [NavTags.SettingsHome] = new(SettingsPanel, NavSettingsHome, false),
         [NavTags.SettingsAppearance] = new(SubPagePanel, NavSettingsAppearance, false),
+        [NavTags.SettingsResources] = new(SubPagePanel, NavSettingsResources, false),
         [NavTags.SettingsLibrary] = new(SubPagePanel, NavSettingsLibrary, false),
         [NavTags.SettingsEditor] = new(SubPagePanel, NavSettingsEditor, false),
         [NavTags.SettingsRender] = new(SubPagePanel, NavSettingsRender, false),
@@ -288,6 +290,7 @@ public sealed partial class LandingPage : UserControl
     private static readonly Dictionary<string, (string Title, string Description)> SubPageInfo = new()
     {
         [NavTags.SettingsAppearance] = ("外观与个性化", "调整界面主题、颜色与显示偏好。相关选项将在后续版本完善。"),
+        [NavTags.SettingsResources] = ("资源首选项", "管理材质包、封面与音频等工程资源。相关选项将在后续版本完善。"),
         [NavTags.SettingsLibrary] = ("谱面库首选项", "管理谱面库的导入、排序与显示方式。相关选项将在后续版本完善。"),
         [NavTags.SettingsEditor] = ("编辑器首选项", "调整编辑器网格、吸附与默认工具。相关选项将在后续版本完善。"),
         [NavTags.SettingsRender] = ("渲染首选项", "调整实时预览的分辨率与画面效果。相关选项将在后续版本完善。"),
@@ -370,28 +373,36 @@ public sealed partial class LandingPage : UserControl
             NavHome, NavLibrary, NavStart, NavRender, NavBpm, NavConvert,
             NavExit, NavAbout, NavHelp, NavHelpHome, NavHelpLibrary, NavHelpEditor,
             NavHelpRender, NavHelpAudio, NavSettings, NavSettingsHome, NavSettingsAppearance,
-            NavSettingsLibrary, NavSettingsEditor, NavSettingsRender, NavSettingsAudio,
+            NavSettingsResources, NavSettingsLibrary, NavSettingsEditor, NavSettingsRender, NavSettingsAudio,
             NavSettingsStability, NavSettingsNotify, NavSettingsUpdate, NavDebug,
         };
     }
 
+    private Group _expandedGroup = Group.None;
+    private enum Group { None, Settings, Help }
+
     /// <summary>展开状态：只有当前子页所属分组展开，其余折叠；非子页全部折叠。</summary>
     private void ApplyExpansion(string tag)
     {
-        var isSettings = tag.StartsWith("settings-", StringComparison.Ordinal);
-        var isHelp = tag.StartsWith("help-", StringComparison.Ordinal);
-        NavSettings.IsExpanded = isSettings;
-        NavHelp.IsExpanded = isHelp;
-        SettingsChildrenScroll.Visibility = isSettings ? Visibility.Visible : Visibility.Collapsed;
-        HelpChildrenScroll.Visibility = isHelp ? Visibility.Visible : Visibility.Collapsed;
-        // 展开后滚动到列表顶部（默认会落在底部）。
-        if (isSettings)
+        var group = tag.StartsWith("settings-", StringComparison.Ordinal) ? Group.Settings
+            : tag.StartsWith("help-", StringComparison.Ordinal) ? Group.Help : Group.None;
+        NavSettings.IsExpanded = group == Group.Settings;
+        NavHelp.IsExpanded = group == Group.Help;
+        SettingsChildrenScroll.Visibility = group == Group.Settings ? Visibility.Visible : Visibility.Collapsed;
+        HelpChildrenScroll.Visibility = group == Group.Help ? Visibility.Visible : Visibility.Collapsed;
+
+        // 只在分组"从折叠变为展开"时滚到顶部；列表内切换子页保持当前滚动位置。
+        if (group != _expandedGroup)
         {
-            SettingsChildrenScroll.ChangeView(null, 0, null, true);
-        }
-        if (isHelp)
-        {
-            HelpChildrenScroll.ChangeView(null, 0, null, true);
+            if (group == Group.Settings)
+            {
+                SettingsChildrenScroll.ChangeView(null, 0, null, true);
+            }
+            else if (group == Group.Help)
+            {
+                HelpChildrenScroll.ChangeView(null, 0, null, true);
+            }
+            _expandedGroup = group;
         }
     }
 

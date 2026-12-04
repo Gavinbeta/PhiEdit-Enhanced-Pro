@@ -62,6 +62,17 @@ public sealed partial class SidebarItemView : UserControl
         }
     }
 
+    private static readonly Microsoft.UI.Xaml.Media.SolidColorBrush WhiteBrush =
+        new(Microsoft.UI.Colors.White);
+    private static readonly Microsoft.UI.Xaml.Media.SolidColorBrush TransparentBrush =
+        new(Microsoft.UI.Colors.Transparent);
+
+    /// <summary>安全地取主题画刷，资源缺失时回退到透明。</summary>
+    private static Microsoft.UI.Xaml.Media.Brush GetThemeBrush(string key) =>
+        Application.Current?.Resources.TryGetValue(key, out var value) == true && value is Microsoft.UI.Xaml.Media.Brush brush
+            ? brush
+            : TransparentBrush;
+
     private void ApplyVisual()
     {
         SelectionBar.Visibility = IsSelectedVisual ? Visibility.Visible : Visibility.Collapsed;
@@ -69,17 +80,16 @@ public sealed partial class SidebarItemView : UserControl
         ChevronIcon.Glyph = IsExpanded ? "\uE70E" : "\uE70D";
         ItemLabel.Visibility = IsCompact ? Visibility.Collapsed : Visibility.Visible;
         var selected = IsSelectedVisual;
-        // 跟随系统主题色（WinUI 3 提供 SystemAccentColor 颜色资源）。
-        if (Application.Current.Resources.TryGetValue("SystemAccentColor", out var accentColor) &&
-            accentColor is Windows.UI.Color color)
+        // 选中竖线跟随系统主题色（SystemAccentColor 是 Color 资源，需转换为画刷）。
+        if (Application.Current?.Resources.TryGetValue("SystemAccentColor", out var accent) == true &&
+            accent is Windows.UI.Color accentColor)
         {
-            SelectionBar.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(color);
+            SelectionBar.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(accentColor);
         }
-        var white = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White);
-        ItemLabel.Foreground = white;
-        ItemIcon.Foreground = white;
+        ItemLabel.Foreground = WhiteBrush;
+        ItemIcon.Foreground = WhiteBrush;
         // 选中项不加背景色，仅用左侧强调竖线与加粗文字标识。
-        RootButton.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        RootButton.Background = TransparentBrush;
         ItemLabel.FontWeight = selected ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
         if (RootButton.Content is FrameworkElement content)
         {
@@ -94,7 +104,7 @@ public sealed partial class SidebarItemView : UserControl
     {
         if (!IsSelectedVisual)
         {
-            RootButton.Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["AccentSoftBrush"];
+            RootButton.Background = GetThemeBrush("AccentSoftBrush");
         }
     }
 
@@ -102,7 +112,7 @@ public sealed partial class SidebarItemView : UserControl
     {
         if (!IsSelectedVisual)
         {
-            RootButton.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            RootButton.Background = TransparentBrush;
         }
     }
 }

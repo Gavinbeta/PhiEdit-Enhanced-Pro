@@ -147,7 +147,7 @@ public sealed partial class LandingPage : UserControl
     /// </summary>
     private void ConstrainLowerMenu()
     {
-        var available = Sidebar.ActualHeight - 48 - 40; // 减去标题占位与上下区固定间距
+        var available = Sidebar.ActualHeight - 48 - 13; // 减去标题占位与上下区固定间距
         if (available <= 0)
         {
             return;
@@ -305,7 +305,6 @@ public sealed partial class LandingPage : UserControl
 
     public void Select(string tag)
     {
-        _currentTag = tag;
         var pages = BuildPages();
         foreach (var entry in pages.Values)
         {
@@ -317,13 +316,21 @@ public sealed partial class LandingPage : UserControl
             tag = NavTags.Home;
             selected = pages[tag];
         }
+        _currentTag = tag;
         selected.Panel.Visibility = Visibility.Visible;
-        // 页面切换淡入动画。
-        var fade = new Microsoft.UI.Xaml.Media.Animation.FadeInThemeAnimation();
-        Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTarget(fade, selected.Panel);
-        var storyboard = new Microsoft.UI.Xaml.Media.Animation.Storyboard();
-        storyboard.Children.Add(fade);
-        storyboard.Begin();
+        // 页面切换淡入动画（动画失败不影响页面显示）。
+        try
+        {
+            var fade = new Microsoft.UI.Xaml.Media.Animation.FadeInThemeAnimation();
+            Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTarget(fade, selected.Panel);
+            var storyboard = new Microsoft.UI.Xaml.Media.Animation.Storyboard();
+            storyboard.Children.Add(fade);
+            storyboard.Begin();
+        }
+        catch
+        {
+            // 忽略动画异常。
+        }
 
         if (SubPageInfo.TryGetValue(tag, out var info))
         {

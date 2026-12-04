@@ -64,10 +64,15 @@ public sealed partial class SidebarItemView : UserControl
         ChevronIcon.Visibility = IsGroup ? Visibility.Visible : Visibility.Collapsed;
         ChevronIcon.Glyph = IsExpanded ? "\uE70E" : "\uE70D";
         var selected = IsSelectedVisual;
-        ItemLabel.Foreground = selected
-            ? (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["AccentBrush"]
-            : (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextSecondaryBrush"];
-        ItemIcon.Foreground = ItemLabel.Foreground;
+        // 跟随系统主题色（WinUI 3 提供 SystemAccentColor 颜色资源）。
+        if (Application.Current.Resources.TryGetValue("SystemAccentColor", out var accentColor) &&
+            accentColor is Windows.UI.Color color)
+        {
+            SelectionBar.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(color);
+        }
+        var white = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White);
+        ItemLabel.Foreground = white;
+        ItemIcon.Foreground = white;
         RootButton.Background = selected
             ? (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["AccentSoftBrush"]
             : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);

@@ -43,8 +43,10 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- 下区菜单：贴底，展开时向上拓展 -->
-            <StackPanel Grid.Row="2" VerticalAlignment="Bottom" Padding="0,0,0,8">
+            <!-- 下区菜单：贴底，展开时向上拓展；高度受限时内部滚动以保证上区完整 -->
+            <ScrollViewer x:Name="LowerMenuScroll" Grid.Row="2" VerticalAlignment="Bottom"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="LowerMenu" Padding="0,0,0,8">
                     <local:SidebarItemView x:Name="NavExit" ItemTag="exit" Glyph="&#xE711;" Label="退出" Depth="0" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavAbout" ItemTag="about" Glyph="&#xE946;" Label="关于" Depth="0" ItemClicked="OnSidebarItemClicked" />
 
@@ -80,6 +82,7 @@
 
                     <local:SidebarItemView x:Name="NavDebug" ItemTag="debug" Glyph="&#xE9E9;" Label="调试" Depth="0" ItemClicked="OnSidebarItemClicked" />
             </StackPanel>
+            </ScrollViewer>
         </Grid>
 
         <!-- 内容区 -->
@@ -449,7 +452,7 @@
                         <Border Style="{StaticResource PanelCardStyle}" x:Name="AboutSettingsCard">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="关于" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock x:Name="SettingsVersionText" Text="v1.17.1_BETA11" FontSize="13"
+                                <TextBlock x:Name="SettingsVersionText" Text="v1.17.1_BETA12" FontSize="13"
                                            Foreground="{ThemeResource TextSecondaryBrush}" />
                             </StackPanel>
                         </Border>
@@ -466,7 +469,7 @@
                     <Border Style="{StaticResource PanelCardStyle}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="版本信息" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock x:Name="AboutVersion" Text="v1.17.1_BETA11" FontSize="14"
+                            <TextBlock x:Name="AboutVersion" Text="v1.17.1_BETA12" FontSize="14"
                                        Foreground="{ThemeResource TextPrimaryBrush}" />
                             <TextBlock Text="基于 Re:PhiEdit Next 逻辑重制的原生 WinUI 3 制谱器。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />

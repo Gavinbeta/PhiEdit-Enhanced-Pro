@@ -137,7 +137,23 @@ public sealed partial class LandingPage : UserControl
             ApplyCardSize(DefaultCardWidth);
         };
 
+        Sidebar.SizeChanged += (_, _) => ConstrainLowerMenu();
         Select(NavTags.Home);
+    }
+
+    /// <summary>
+    /// 下区高度受限：始终为上区留出完整显示所需高度（6 项 × 40 + 内边距），
+    /// 空间不足时下区在自身 ScrollViewer 内滚动，不遮挡上区。
+    /// </summary>
+    private void ConstrainLowerMenu()
+    {
+        var available = Sidebar.ActualHeight - 48; // 减去标题占位
+        if (available <= 0)
+        {
+            return;
+        }
+        const double upperMinimum = 6 * 40 + 12;
+        LowerMenuScroll.MaxHeight = Math.Max(120, available - upperMinimum);
     }
 
     private IReadOnlyList<ChartLibraryItem> _libraryItems = Array.Empty<ChartLibraryItem>();
@@ -295,6 +311,12 @@ public sealed partial class LandingPage : UserControl
             selected = pages[tag];
         }
         selected.Panel.Visibility = Visibility.Visible;
+        // 页面切换淡入动画。
+        var fade = new Microsoft.UI.Xaml.Media.Animation.FadeInThemeAnimation();
+        Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTarget(fade, selected.Panel);
+        var storyboard = new Microsoft.UI.Xaml.Media.Animation.Storyboard();
+        storyboard.Children.Add(fade);
+        storyboard.Begin();
 
         if (SubPageInfo.TryGetValue(tag, out var info))
         {
@@ -347,6 +369,15 @@ public sealed partial class LandingPage : UserControl
         NavHelp.IsExpanded = isHelp;
         SettingsChildrenScroll.Visibility = isSettings ? Visibility.Visible : Visibility.Collapsed;
         HelpChildrenScroll.Visibility = isHelp ? Visibility.Visible : Visibility.Collapsed;
+        // 展开后滚动到列表顶部（默认会落在底部）。
+        if (isSettings)
+        {
+            SettingsChildrenScroll.ChangeView(null, 0, null, true);
+        }
+        if (isHelp)
+        {
+            HelpChildrenScroll.ChangeView(null, 0, null, true);
+        }
     }
 
     /// <summary>菜单项点击：父项展开并切首子页，普通项直接切换页面。</summary>

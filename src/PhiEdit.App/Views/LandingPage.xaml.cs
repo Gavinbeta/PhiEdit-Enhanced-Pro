@@ -331,6 +331,11 @@ public sealed partial class LandingPage : UserControl
         {
             SetTitledText(SettingsHomeTitle, tag, "设置主页");
         }
+        else if (tag == NavTags.SettingsAppearance)
+        {
+            // 依赖项初始状态：按强调色来源默认值灰化/禁用子项。
+            ApplyAccentDependency();
+        }
         // 页面切换淡入动画（动画失败不影响页面显示）。
         try
         {
@@ -505,6 +510,72 @@ public sealed partial class LandingPage : UserControl
         if (sender is FrameworkElement element && element.Tag is string tag && !string.IsNullOrEmpty(tag))
         {
             Select(tag);
+        }
+    }
+
+    /// <summary>
+    /// 依赖项可用性切换：父项选中指定值时子项可用，否则字体变灰并禁用，控件值保持不变。
+    /// </summary>
+    private static void SetDependentEnabled(UIElement element, bool enabled,
+        params Microsoft.UI.Xaml.Controls.TextBlock[] labels)
+    {
+        if (element is Control control)
+        {
+            control.IsEnabled = enabled;
+        }
+        var resourceKey = enabled ? "TextPrimaryBrush" : "TextSecondaryBrush";
+        if (Application.Current.Resources.TryGetValue(resourceKey, out var brush) &&
+            brush is Microsoft.UI.Xaml.Media.Brush foreground)
+        {
+            foreach (var label in labels)
+            {
+                label.Foreground = foreground;
+            }
+        }
+    }
+
+    /// <summary>强调色来源变更：选择"自定义"时启用系统选色器，否则禁用并保持原值。</summary>
+    private void OnAccentSourceChanged(object sender, SelectionChangedEventArgs e) => ApplyAccentDependency();
+
+    private void ApplyAccentDependency()
+    {
+        // XAML 初始化期间 ComboBox 设置 SelectedIndex 会提前触发本方法，
+        // 此时后续控件可能尚未构造，需跳过直到全部控件就绪。
+        if (SettingCustomColorCard is null || SettingCustomColorTitle is null)
+        {
+            return;
+        }
+        var custom = SettingAccentSource.SelectedIndex == 1;
+        SetDependentEnabled(SettingCustomColorCard, custom,
+            SettingCustomColorTitle, SettingCustomColorDesc);
+        var iconBrush = custom ? WhiteBrushForSettings() : GrayBrushForSettings();
+        SettingCustomColorIcon.Foreground = iconBrush;
+        SettingCustomColorLink.Foreground = iconBrush;
+    }
+
+    private static Microsoft.UI.Xaml.Media.Brush WhiteBrushForSettings() =>
+        Application.Current.Resources.TryGetValue("TextPrimaryBrush", out var b) && b is Microsoft.UI.Xaml.Media.Brush brush
+            ? brush : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White);
+    private static Microsoft.UI.Xaml.Media.Brush GrayBrushForSettings() =>
+        Application.Current.Resources.TryGetValue("TextSecondaryBrush", out var b) && b is Microsoft.UI.Xaml.Media.Brush brush
+            ? brush : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Gray);
+
+    /// <summary>弹出式设置卡片点击：按 Tag 显示对应弹窗（仅控件逻辑，无实际设置效果）。</summary>
+    private void OnPopupSettingTapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement element || element.Tag is not string tag)
+        {
+            return;
+        }
+        switch (tag)
+        {
+            case "skin-manager":
+                SkinManagerPopup.Visibility = SkinManagerPopup.Visibility == Visibility.Visible
+                    ? Visibility.Collapsed : Visibility.Visible;
+                break;
+            case "color-picker":
+                // 系统选色器弹窗占位（控件逻辑已就绪，实际取色逻辑后续接入）。
+                break;
         }
     }
 

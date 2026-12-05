@@ -96,6 +96,22 @@ public class BpmAnalyzerTests
         Assert.True(result.FoldUpApplied, "高于搜索范围的速度应当触发倍频修正。");
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Analyze_InvalidHopSize_FailsFast(int hopSize)
+    {
+        var options = new BpmAnalysisOptions { HopSize = hopSize };
+        Assert.Throws<ArgumentOutOfRangeException>(() => BpmAnalyzer.Analyze(new double[1], SampleRate, options));
+    }
+
+    [Fact]
+    public void Analyze_InvalidTempoStep_FailsFast()
+    {
+        var options = new BpmAnalysisOptions { TempoStep = double.NaN };
+        Assert.Throws<ArgumentOutOfRangeException>(() => BpmAnalyzer.Analyze(new double[1], SampleRate, options));
+    }
+
     [Fact]
     public void Analyze_TooShortAudio_ReturnsEmptyResult()
     {

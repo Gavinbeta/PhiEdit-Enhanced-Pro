@@ -196,6 +196,20 @@ public class ProjectStoreTests
         }
     }
 
+    [Fact]
+    public void Open_RejectsExcessiveCompressionRatio()
+    {
+        using var stream = new MemoryStream();
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            Write(zip, ProjectStore.ManifestName, "{}");
+            Write(zip, ProjectStore.ChartName, "{}");
+            Write(zip, "bomb.bin", new byte[2 * 1024 * 1024]);
+        }
+
+        Assert.Throws<InvalidDataException>(() => ProjectStore.Open(stream.ToArray()));
+    }
+
     private static void Write(ZipArchive zip, string name, string text) =>
         Write(zip, name, Encoding.UTF8.GetBytes(text));
 

@@ -39,6 +39,26 @@ public class ChartAssetStoreTests
         Assert.Equal("chart.json", store.FindChart());
     }
 
+    [Fact]
+    public void FromZip_RejectsParentTraversalEntry()
+    {
+        using var stream = new MemoryStream();
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            Write(zip, "../outside.json", "{}");
+        }
+
+        Assert.Throws<InvalidDataException>(() => ChartAssetStore.FromZip(stream.ToArray()));
+    }
+
+    [Fact]
+    public void Resolve_UnsafeReference_ReturnsNull()
+    {
+        var store = new ChartAssetStore();
+        Assert.Null(store.Resolve("../outside.json"));
+        Assert.Null(store.Resolve("/absolute.json"));
+    }
+
     private static void Write(ZipArchive zip, string name, string text) =>
         Write(zip, name, Encoding.UTF8.GetBytes(text));
 

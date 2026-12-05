@@ -187,4 +187,58 @@ public sealed class BpmAnalysisOptions
 
     /// <summary>峰谷比判据下，谷底相对于窗口峰值的下限，避免比值因零值而发散。</summary>
     public double TransientTroughFloorRatio { get; init; } = 0.001;
+
+    /// <summary>
+    /// 在进入算法前拒绝会引发死循环、除零或失控内存分配的参数。
+    /// 默认值全部满足这些约束；自定义配置失败时明确报错而不是挂住后台线程。
+    /// </summary>
+    internal void Validate()
+    {
+        Require(FftSize is >= 2 and <= 1_048_576, nameof(FftSize));
+        Require(HopSize > 0 && HopSize <= FftSize, nameof(HopSize));
+        Require(BandCount is > 0 and <= 65536, nameof(BandCount));
+        Require(EnergySmoothingWindow > 0, nameof(EnergySmoothingWindow));
+        RequirePositiveFinite(BandSmoothingSeconds, nameof(BandSmoothingSeconds));
+        Require(TransientWindowSize > 0, nameof(TransientWindowSize));
+        Require(TransientMinSeparation >= 0, nameof(TransientMinSeparation));
+        RequirePositiveFinite(InitialDetectionRatio, nameof(InitialDetectionRatio));
+        Require(DetectionRatioDivisor > 1, nameof(DetectionRatioDivisor));
+        RequirePositiveFinite(DetectionRatioFloor, nameof(DetectionRatioFloor));
+        RequirePositiveFinite(BassDetectionRatioFloor, nameof(BassDetectionRatioFloor));
+        RequirePositiveFinite(ReferenceTempo, nameof(ReferenceTempo));
+        Require(TransientsPerMeasure > 0, nameof(TransientsPerMeasure));
+        RequirePositiveFinite(RefineTransientFactor, nameof(RefineTransientFactor));
+        RequirePositiveFinite(ChartTempoLowThreshold, nameof(ChartTempoLowThreshold));
+        RequirePositiveFinite(ChartTempoHighThreshold, nameof(ChartTempoHighThreshold));
+        Require(ChartTempoHighThreshold > ChartTempoLowThreshold, nameof(ChartTempoHighThreshold));
+        RequirePositiveFinite(MinTempo, nameof(MinTempo));
+        RequirePositiveFinite(MaxTempo, nameof(MaxTempo));
+        Require(MaxTempo >= MinTempo, nameof(MaxTempo));
+        RequirePositiveFinite(TempoStep, nameof(TempoStep));
+        Require(MaskMeasures > 0, nameof(MaskMeasures));
+        Require(OpeningWidthRatio is > 0 and < 1, nameof(OpeningWidthRatio));
+        Require(PhaseIncrements > 0, nameof(PhaseIncrements));
+        Require(SectionCount is > 0 and <= 1024, nameof(SectionCount));
+        RequirePositiveFinite(BassUpperFrequency, nameof(BassUpperFrequency));
+        RequirePositiveFinite(BassLowerFrequency, nameof(BassLowerFrequency));
+        Require(BassUpperFrequency > BassLowerFrequency, nameof(BassUpperFrequency));
+        RequirePositiveFinite(BandNormalizationSeconds, nameof(BandNormalizationSeconds));
+        Require(BeatMapMeasures > 0, nameof(BeatMapMeasures));
+        RequirePositiveFinite(BeatMapInterpolationFactor, nameof(BeatMapInterpolationFactor));
+        RequirePositiveFinite(SilenceThreshold, nameof(SilenceThreshold));
+        RequirePositiveFinite(MinTransientPeakRatio, nameof(MinTransientPeakRatio));
+        RequirePositiveFinite(TransientTroughFloorRatio, nameof(TransientTroughFloorRatio));
+        Require(MinDurationSeconds >= 0 && double.IsFinite(MinDurationSeconds), nameof(MinDurationSeconds));
+
+        static void Require(bool condition, string name)
+        {
+            if (!condition)
+            {
+                throw new ArgumentOutOfRangeException(name, "BPM 分析参数超出有效范围。");
+            }
+        }
+
+        static void RequirePositiveFinite(double value, string name) =>
+            Require(double.IsFinite(value) && value > 0, name);
+    }
 }

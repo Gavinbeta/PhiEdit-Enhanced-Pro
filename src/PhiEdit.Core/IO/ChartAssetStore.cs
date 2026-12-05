@@ -37,7 +37,11 @@ public sealed class ChartAssetStore
             return null;
         }
 
-        var normalized = Normalize(name);
+        if (!TryNormalize(name, out var normalized))
+        {
+            return null;
+        }
+
         if (_files.TryGetValue(normalized, out var direct))
         {
             return direct;
@@ -78,7 +82,13 @@ public sealed class ChartAssetStore
         }
         else
         {
-            _totalBytes += bytes.LongLength - previous.LongLength;
+            var replacementTotal = _totalBytes - previous.LongLength + bytes.LongLength;
+            if (replacementTotal > MaxBytes)
+            {
+                return;
+            }
+
+            _totalBytes = replacementTotal;
         }
 
         _files[normalized] = bytes;
@@ -91,6 +101,25 @@ public sealed class ChartAssetStore
         if (!candidates.Contains(normalized, StringComparer.OrdinalIgnoreCase))
         {
             candidates.Add(normalized);
+        }
+    }
+
+    public void Remove(string name)
+    {
+        if (!TryNormalize(name, out var normalized) || !_files.Remove(normalized, out var removed))
+        {
+            return;
+        }
+
+        _totalBytes = Math.Max(0, _totalBytes - removed.LongLength);
+        var fileName = Path.GetFileName(normalized);
+        if (_byFileName.TryGetValue(fileName, out var candidates))
+        {
+            candidates.Remove(normalized);
+            if (candidates.Count == 0)
+            {
+                _byFileName.Remove(fileName);
+            }
         }
     }
 
@@ -337,5 +366,32 @@ public sealed class ChartAssetStore
     public static bool IsAudio(string name) =>
         Regex.IsMatch(Path.GetExtension(name), @"^\.(mp3|wav|ogg|m4a|aac|flac)$", RegexOptions.IgnoreCase);
 
-    private static string Normalize(string name) => name.Replace('\\', '/').TrimStart('/');
+    private static string Normalize(string name) =>
+        TryNormalize(name, out var normalized)
+            ? normalized
+            : throw new InvalidDataException($"资源名不是安全的包内相对路径：{name}");
+
+    private static bool TryNormalize(string? name, out string normalized)
+    {
+        normalized = string.Empty;
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return false;
+        }
+
+        if (Path.IsPathRooted(name))
+        {
+            return false;
+        }
+
+        var candidate = name.Replace('\\', '/').TrimStart('/');
+        if (candidate.IndexOf(':') >= 0 ||
+            candidate.Split('/', StringSplitOptions.RemoveEmptyEntries).Any(segment => segment is "." or ".."))
+        {
+            return false;
+        }
+
+        normalized = candidate;
+        return true;
+    }
 }

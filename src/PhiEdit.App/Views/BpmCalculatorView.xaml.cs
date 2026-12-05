@@ -30,8 +30,9 @@ public sealed partial class BpmCalculatorView : UserControl
     {
         _cancellation?.Cancel();
         _cancellation?.Dispose();
-        _cancellation = new CancellationTokenSource();
-        var token = _cancellation.Token;
+        var cancellation = new CancellationTokenSource();
+        _cancellation = cancellation;
+        var token = cancellation.Token;
 
         SourceText.Text = path;
         SetBusy(true, "正在解码音频…");
@@ -63,10 +64,18 @@ public sealed partial class BpmCalculatorView : UserControl
         }
         catch (OperationCanceledException)
         {
-            SetBusy(false, "已取消。");
+            if (ReferenceEquals(_cancellation, cancellation))
+            {
+                SetBusy(false, "已取消。");
+            }
         }
         catch (Exception exception)
         {
+            if (!ReferenceEquals(_cancellation, cancellation))
+            {
+                return;
+            }
+
             // 解码失败属于「检测失败」，不是程序错误：
             // 明确区分开来，用户才知道是该换文件还是该反馈问题。
             SetBusy(false, "检测失败。");

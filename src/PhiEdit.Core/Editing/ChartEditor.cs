@@ -63,8 +63,9 @@ public sealed class ChartEditor
             earliest = Math.Min(earliest, item.StartBeat.Value);
         }
 
-        _session.ClipboardStartBeat = earliest;
-        return notes.Count + events.Count;
+        var count = _session.ClipboardNotes.Count + _session.ClipboardEvents.Count;
+        _session.ClipboardStartBeat = count > 0 ? earliest : 0;
+        return count;
     }
 
     /// <summary>剪切选中的音符与事件。</summary>
@@ -164,7 +165,7 @@ public sealed class ChartEditor
             var item = entry.Event.Clone();
             item.StartBeat = Beat.FromValue(entry.Event.StartBeat.Value + delta);
             item.EndBeat = Beat.FromValue(entry.Event.EndBeat.Value + delta);
-            if (mirror && entry.Kind is not EventTrackKind.Alpha)
+            if (mirror && ShouldMirrorEvent(entry.Kind))
             {
                 item.StartValue = -entry.Event.StartValue;
                 item.EndValue = -entry.Event.EndValue;
@@ -248,7 +249,7 @@ public sealed class ChartEditor
 
             foreach (var (item, start, end) in eventStates)
             {
-                if (item.Kind == EventTrackKind.Alpha)
+                if (!ShouldMirrorEvent(item.Kind))
                 {
                     continue;
                 }
@@ -266,6 +267,13 @@ public sealed class ChartEditor
         _session.Document.IsDirty = true;
         return notes.Count + events.Count;
     }
+
+    /// <summary>
+    /// 镜像只改变水平移动与旋转方向。速度、缩放、透明度、文本等属性
+    /// 不参与取负；与 rpe-next 的 event-commands 保持一致。
+    /// </summary>
+    internal static bool ShouldMirrorEvent(EventTrackKind kind) =>
+        kind is EventTrackKind.X or EventTrackKind.Rotate;
 
     /// <summary>整体平移一组音符（用于多选拖动）。</summary>
     public void MoveNotes(IEnumerable<Note> notes, double deltaBeat, double deltaX)

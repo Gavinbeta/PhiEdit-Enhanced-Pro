@@ -271,7 +271,7 @@ public static class BpmTrustEvaluator
     {
         isVariableTempo = false;
 
-        var tempos = result.SectionTempos.Where(t => t > 0).ToArray();
+        var tempos = result.SectionTempos.Where(t => double.IsFinite(t) && t > 0).ToArray();
         if (tempos.Length < 4)
         {
             return 0;
@@ -324,7 +324,7 @@ public static class BpmTrustEvaluator
     /// </summary>
     public static double RelativeDifference(double a, double b)
     {
-        if (a <= 0 || b <= 0)
+        if (!double.IsFinite(a) || !double.IsFinite(b) || a <= 0 || b <= 0)
         {
             return 100;
         }

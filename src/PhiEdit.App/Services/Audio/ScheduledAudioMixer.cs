@@ -93,7 +93,9 @@ public sealed class ScheduledAudioMixer : ISampleProvider
 
     public double PositionSeconds => _position / (double)PcmAudioBuffer.SampleRate;
 
-    public double DurationSeconds => _music?.DurationSeconds ?? 0;
+    public double DurationSeconds => _music is null
+        ? 0
+        : Math.Max(0, _music.DurationSeconds - _musicOffsetSamples / (double)PcmAudioBuffer.SampleRate);
 
     public void Configure(PcmAudioBuffer? music, long musicOffsetSamples, PcmAudioBuffer[] sounds,
         ScheduledHit[] hits, LineAudioBus[] buses)
@@ -110,7 +112,7 @@ public sealed class ScheduledAudioMixer : ISampleProvider
         _musicSource = music is null
             ? null
             : new PcmSampleProvider(music, (int)Math.Clamp(musicOffsetSamples, 0, music.Frames),
-                _musicVolume, 0, _rate);
+                _musicVolume, (int)Math.Clamp(-_musicOffsetSamples, 0, int.MaxValue), _rate);
         if (_musicSource is not null)
         {
             _mixer.AddMixerInput(_musicSource);
@@ -125,8 +127,10 @@ public sealed class ScheduledAudioMixer : ISampleProvider
         _mixer.RemoveAllMixerInputs();
         if (_music is not null)
         {
-            var offset = (int)Math.Clamp(_position + _musicOffsetSamples, 0, _music.Frames);
-            _musicSource = new PcmSampleProvider(_music, offset, _musicVolume, 0, _rate);
+            var sourceFrame = _position + _musicOffsetSamples;
+            var offset = (int)Math.Clamp(sourceFrame, 0, _music.Frames);
+            var delay = (int)Math.Clamp(-sourceFrame, 0, int.MaxValue);
+            _musicSource = new PcmSampleProvider(_music, offset, _musicVolume, delay, _rate);
             _mixer.AddMixerInput(_musicSource);
         }
     }
@@ -137,6 +141,12 @@ public sealed class ScheduledAudioMixer : ISampleProvider
         if (_musicSource is not null)
         {
             _musicSource.Step = _rate;
+        }
+
+        // 已预混但尚未播完的命中音声部也跟随倍速，避免临时变速后仍按原速播放。
+        foreach (var source in _active)
+        {
+            source.Step = _rate;
         }
     }
 

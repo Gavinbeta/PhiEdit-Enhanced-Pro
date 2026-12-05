@@ -18,6 +18,7 @@ public static class BpmAnalyzer
     public static BpmAnalysisResult Analyze(double[] samples, int sampleRate, BpmAnalysisOptions? options = null)
     {
         options ??= new BpmAnalysisOptions();
+        options.Validate();
         ArgumentNullException.ThrowIfNull(samples);
         if (sampleRate <= 0)
         {

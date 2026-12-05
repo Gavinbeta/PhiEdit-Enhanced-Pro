@@ -37,6 +37,7 @@ public sealed partial class LandingPage
     private string? _startCoverPath;
     private string? _startResourcePackPath;
     private string? _startMainMusicPath;
+    private int _mainWaveformRevision;
     private readonly List<StartMusicRow> _otherMusicRows = new();
 
     // ---------------------------------------------------------------- 封面
@@ -88,6 +89,7 @@ public sealed partial class LandingPage
     /// <summary>导入主音乐后自动生成波形与时长（不计算 BPM）。</summary>
     private async Task LoadMainWaveformAsync(string path)
     {
+        var revision = ++_mainWaveformRevision;
         StartMainWaveform.Clear();
         StartMainDurationText.Text = "时长未知";
         StartMainWavePlaceholder.Visibility = Visibility.Collapsed;
@@ -100,7 +102,8 @@ public sealed partial class LandingPage
                 var pcm = BpmAnalysisService.Decode(bytes, path);
                 return (envelope: WaveformService.BuildEnvelope(pcm), duration: pcm.DurationSeconds);
             });
-            if (!string.Equals(_startMainMusicPath, path, StringComparison.OrdinalIgnoreCase))
+            if (revision != _mainWaveformRevision ||
+                !string.Equals(_startMainMusicPath, path, StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
@@ -111,16 +114,23 @@ public sealed partial class LandingPage
         catch (Exception ex)
         {
             WriteDiag($"主音乐波形生成失败: {path}\n{ex}");
-            StartMainDurationText.Text = "时长未知";
+            if (revision == _mainWaveformRevision)
+            {
+                StartMainDurationText.Text = "时长未知";
+            }
         }
         finally
         {
-            StartMainAnalyzingText.Visibility = Visibility.Collapsed;
+            if (revision == _mainWaveformRevision)
+            {
+                StartMainAnalyzingText.Visibility = Visibility.Collapsed;
+            }
         }
     }
 
     private void OnStartMainDeleteClick(object sender, RoutedEventArgs e)
     {
+        _mainWaveformRevision++;
         _startMainMusicPath = null;
         StartMainBpmBox.Text = string.Empty;
         StartMainWaveform.Clear();

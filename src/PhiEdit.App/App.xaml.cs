@@ -12,7 +12,7 @@ public partial class App : Application
     private static readonly Dictionary<string, EditorWindow> OpenEditors = new(StringComparer.OrdinalIgnoreCase);
     private static readonly List<EditorWindow> EditorsWithoutFile = new();
 
-    public static string VersionText => "1.17.1_BETA38";
+    public static string VersionText => "1.17.1_BETA39";
 
     public App()
     {
@@ -68,16 +68,25 @@ public partial class App : Application
         return newEditor;
     }
 
-    /// <summary>编辑器窗口保存为文件时登记路径，供去重使用。</summary>
-    public static void RegisterEditorPath(EditorWindow editor, string path)
+    /// <summary>目标路径是否未被其他编辑器占用。</summary>
+    public static bool CanRegisterEditorPath(EditorWindow editor, string path)
     {
         var fullPath = Path.GetFullPath(path);
-        if (OpenEditors.TryGetValue(fullPath, out var existing) && !ReferenceEquals(existing, editor))
+        return !OpenEditors.TryGetValue(fullPath, out var existing) || ReferenceEquals(existing, editor);
+    }
+
+    /// <summary>编辑器窗口保存为文件时登记路径；冲突时返回 false，不修改当前文件关联。</summary>
+    public static bool RegisterEditorPath(EditorWindow editor, string path)
+    {
+        if (!CanRegisterEditorPath(editor, path))
         {
-            return;
+            return false;
         }
+
+        var fullPath = Path.GetFullPath(path);
         EditorsWithoutFile.Remove(editor);
         OpenEditors[fullPath] = editor;
+        return true;
     }
 
     public static void UnregisterEditor(string fullPath) => OpenEditors.Remove(fullPath);

@@ -91,7 +91,6 @@ public sealed partial class EditorWindow : Window
             LayerButtons.Children.Add(button);
         }
 
-        LoadDefaultChart();
         InitializeSkins();
         if (App.LandingWindow is not null)
         {
@@ -100,7 +99,12 @@ public sealed partial class EditorWindow : Window
 
         if (!string.IsNullOrWhiteSpace(chartPath) && File.Exists(chartPath))
         {
+            // 已有明确目标时不再加载示例，避免重复解析整包和重复初始化资源。
             LoadChartPath(chartPath);
+        }
+        else if (string.IsNullOrWhiteSpace(chartPath))
+        {
+            LoadDefaultChart();
         }
         else
         {
@@ -956,7 +960,6 @@ public sealed partial class EditorWindow : Window
 
         _session.Division = (int)e.NewValue;
         EditorCanvas.Invalidate();
-        EditorCanvas.Invalidate();
     }
 
     private void OnGridCountChanged(object sender, Microsoft.UI.Xaml.Controls.NumberBoxValueChangedEventArgs e)
@@ -1323,29 +1326,35 @@ public sealed partial class EditorWindow : Window
 
         try
         {
+            var start = string.IsNullOrWhiteSpace(NoteStartBeatBox.Text)
+                ? note.StartBeat
+                : Beat.Parse(NoteStartBeatBox.Text);
+            var end = note.EndBeat;
             if (!string.IsNullOrWhiteSpace(NoteStartBeatBox.Text))
             {
-                var start = Beat.Parse(NoteStartBeatBox.Text);
                 var delta = start.Value - note.StartBeat.Value;
-                note.StartBeat = start;
-                note.EndBeat = Beat.FromValue(note.EndBeat.Value + delta);
+                end = Beat.FromValue(end.Value + delta);
             }
 
             if (note.Type == NoteType.Hold && !string.IsNullOrWhiteSpace(NoteEndBeatBox.Text))
             {
-                note.EndBeat = Beat.Parse(NoteEndBeatBox.Text);
+                end = Beat.Parse(NoteEndBeatBox.Text);
             }
+
+            // 先在局部变量中验证，失败时不留下半完成的非法模型状态。
+            if (note.Type == NoteType.Hold && end.Value <= start.Value)
+            {
+                StatusReadout.Text = "Hold 终点必须晚于起点";
+                RefreshInspector();
+                return;
+            }
+
+            note.StartBeat = start;
+            note.EndBeat = end;
         }
         catch (FormatException exception)
         {
             StatusReadout.Text = $"拍格式不正确：{exception.Message}";
-            RefreshInspector();
-            return;
-        }
-
-        if (note.Type == NoteType.Hold && note.EndBeat.Value <= note.StartBeat.Value)
-        {
-            StatusReadout.Text = "Hold 终点必须晚于起点";
             RefreshInspector();
             return;
         }
@@ -1366,26 +1375,25 @@ public sealed partial class EditorWindow : Window
 
         try
         {
-            if (!string.IsNullOrWhiteSpace(EventStartBeatBox.Text))
+            var start = string.IsNullOrWhiteSpace(EventStartBeatBox.Text)
+                ? item.StartBeat
+                : Beat.Parse(EventStartBeatBox.Text);
+            var end = string.IsNullOrWhiteSpace(EventEndBeatBox.Text)
+                ? item.EndBeat
+                : Beat.Parse(EventEndBeatBox.Text);
+            if (end.Value <= start.Value)
             {
-                item.StartBeat = Beat.Parse(EventStartBeatBox.Text);
+                StatusReadout.Text = "事件终点必须晚于起点";
+                RefreshInspector();
+                return;
             }
 
-            if (!string.IsNullOrWhiteSpace(EventEndBeatBox.Text))
-            {
-                item.EndBeat = Beat.Parse(EventEndBeatBox.Text);
-            }
+            item.StartBeat = start;
+            item.EndBeat = end;
         }
         catch (FormatException exception)
         {
             StatusReadout.Text = $"拍格式不正确：{exception.Message}";
-            RefreshInspector();
-            return;
-        }
-
-        if (item.EndBeat.Value <= item.StartBeat.Value)
-        {
-            StatusReadout.Text = "事件终点必须晚于起点";
             RefreshInspector();
             return;
         }
@@ -1789,6 +1797,8 @@ public sealed partial class EditorWindow : Window
         target.Easing = before.Easing;
         target.EasingLeft = before.EasingLeft;
         target.EasingRight = before.EasingRight;
+        target.Bezier = before.Bezier;
+        target.BezierPoints = (double[])before.BezierPoints.Clone();
         target.LinkedGroup = before.LinkedGroup;
         target.IsHooked = before.IsHooked;
         target.Text = before.Text;
@@ -2022,6 +2032,7 @@ public sealed partial class EditorWindow : Window
             ChartAssetStore assets;
             string text;
             var projectWarnings = new List<string>();
+            ChartReadResult? chartResult = null;
             var extension = Path.GetExtension(path).ToLowerInvariant();
             if (extension == ProjectStore.Extension)
             {
@@ -2055,15 +2066,15 @@ public sealed partial class EditorWindow : Window
 
                 text = project.ChartJson;
                 assets = project.Assets;
-                // 清单元数据写入文档，作为谱面内缺失字段的补充。
-                var doc = RpeJson.ReadWithWarnings(text).Chart;
+                // 只解析一次；清单元数据直接覆盖解析后的文档，保留原始容错警告。
+                chartResult = RpeJson.ReadWithWarnings(text);
+                var doc = chartResult.Chart;
                 if (!string.IsNullOrWhiteSpace(project.Manifest.Name)) doc.SongName = project.Manifest.Name;
                 if (!string.IsNullOrWhiteSpace(project.Manifest.Artist)) doc.SongArtist = project.Manifest.Artist;
                 if (!string.IsNullOrWhiteSpace(project.Manifest.Charter)) doc.ChartName = project.Manifest.Charter;
                 if (!string.IsNullOrWhiteSpace(project.Manifest.Difficulty)) doc.Difficulty = project.Manifest.Difficulty;
                 if (!string.IsNullOrWhiteSpace(project.Manifest.MainAudio)) doc.SongFilename = project.Manifest.MainAudio;
                 if (!string.IsNullOrWhiteSpace(project.Manifest.Cover)) doc.Background = project.Manifest.Cover;
-                text = RpeJson.Write(doc);
             }
             else if (extension is ".pez" or ".zip")
             {
@@ -2085,7 +2096,7 @@ public sealed partial class EditorWindow : Window
                 assets = ChartAssetStore.FromDirectory(Path.GetDirectoryName(path) ?? string.Empty);
             }
 
-            var result = RpeJson.ReadWithWarnings(text);
+            var result = chartResult ?? RpeJson.ReadWithWarnings(text);
             var document = result.Chart;
             var warnings = result.Warnings.ToList();
             var info = assets.ReadInfo();
@@ -2215,6 +2226,12 @@ public sealed partial class EditorWindow : Window
             return;
         }
 
+        if (!App.CanRegisterEditorPath(this, file.Path))
+        {
+            StatusReadout.Text = "导出失败：目标文件已在另一个编辑器中打开，请先关闭该窗口";
+            return;
+        }
+
         try
         {
             await FileIO.WriteTextAsync(file, RpeJson.Write(_session.Document));
@@ -2222,8 +2239,16 @@ public sealed partial class EditorWindow : Window
             {
                 App.UnregisterEditor(Path.GetFullPath(_currentFilePath));
             }
+            if (!App.RegisterEditorPath(this, file.Path))
+            {
+                if (_currentFilePath is not null)
+                {
+                    App.RegisterEditorPath(this, _currentFilePath);
+                }
+                StatusReadout.Text = "导出失败：目标文件已在另一个编辑器中打开";
+                return;
+            }
             _currentFilePath = file.Path;
-            App.RegisterEditorPath(this, file.Path);
             _session.Document.IsDirty = false;
             UpdateWindowTitle();
             StatusReadout.Text = $"已导出 {file.Name}";

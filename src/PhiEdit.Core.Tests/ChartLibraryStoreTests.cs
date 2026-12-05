@@ -58,6 +58,37 @@ public sealed class ChartLibraryStoreTests
     }
 
     [Fact]
+    public void Load_TamperedIndexPaths_AreRemovedWithoutDeletingOutsideFiles()
+    {
+        var parent = Path.Combine(Path.GetTempPath(), "phiedit-lib-safe-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(parent, "library");
+        var outside = Path.Combine(parent, "outside.pezp");
+        Directory.CreateDirectory(root);
+        File.WriteAllText(outside, "keep");
+        try
+        {
+            File.WriteAllText(Path.Combine(root, "Index.json"), """
+                [
+                  { "Id": "bad", "FileName": "../outside.pezp", "BackgroundFile": "../outside.pezp" },
+                  { "Id": "absolute", "FileName": "/tmp/outside.pezp" }
+                ]
+                """);
+
+            var store = new ChartLibraryStore(root);
+            store.Load();
+
+            Assert.Empty(store.Items);
+            Assert.True(File.Exists(outside));
+            Assert.Equal("keep", File.ReadAllText(outside));
+            Assert.Throws<InvalidDataException>(() => store.GetPath(new ChartLibraryItem { FileName = "../outside.pezp" }));
+        }
+        finally
+        {
+            Directory.Delete(parent, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Import_RegistersChartAndExportCopiesIt()
     {
         var root = Path.Combine(Path.GetTempPath(), "phiedit-lib-test-" + Guid.NewGuid().ToString("N"));

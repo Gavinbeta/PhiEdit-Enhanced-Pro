@@ -9,8 +9,6 @@ public sealed class PlaybackClock
 {
     private readonly System.Diagnostics.Stopwatch _watch = new();
 
-    private double _anchorBeat;
-
     private double _anchorSeconds;
 
     public TempoMap Tempo { get; set; } = TempoMap.Default;
@@ -34,7 +32,7 @@ public sealed class PlaybackClock
         }
 
         IsPlaying = true;
-        _anchorBeat = CurrentBeat;
+        _watch.Start();
         _anchorSeconds = _watch.Elapsed.TotalSeconds;
     }
 
@@ -66,7 +64,6 @@ public sealed class PlaybackClock
     public void SeekToBeat(double beat)
     {
         CurrentBeat = Math.Max(0, beat);
-        _anchorBeat = CurrentBeat;
         _anchorSeconds = _watch.Elapsed.TotalSeconds;
     }
 
@@ -81,7 +78,8 @@ public sealed class PlaybackClock
         var now = _watch.Elapsed.TotalSeconds;
         var elapsed = (now - _anchorSeconds) * Rate;
         _anchorSeconds = now;
-        CurrentBeat = Math.Max(0, Tempo.BeatAt(Tempo.SecondsAt(_anchorBeat) + elapsed));
+        // 必须基于当前位置推进；若基于固定锚点，每次 Advance 都会把位置拉回锚点附近导致倒退。
+        CurrentBeat = Math.Max(0, Tempo.BeatAt(Tempo.SecondsAt(CurrentBeat) + elapsed));
     }
 
     public void Reset()
@@ -90,7 +88,6 @@ public sealed class PlaybackClock
         _watch.Stop();
         _watch.Reset();
         CurrentBeat = 0;
-        _anchorBeat = 0;
         _anchorSeconds = 0;
     }
 }

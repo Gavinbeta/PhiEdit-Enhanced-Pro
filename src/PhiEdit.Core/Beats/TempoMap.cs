@@ -18,7 +18,13 @@ public sealed class TempoMap
 
     public TempoMap(IEnumerable<TempoPoint> points)
     {
+        ArgumentNullException.ThrowIfNull(points);
         _points = points.OrderBy(point => point.StartBeat.Value).ToList();
+        if (_points.Any(point => point is null || !double.IsFinite(point.Bpm) || point.Bpm <= 0))
+        {
+            throw new ArgumentException("BPM 断点必须包含有限且大于 0 的速度。", nameof(points));
+        }
+
         if (_points.Count == 0)
         {
             _points.Add(new TempoPoint(Beat.Zero, 120));

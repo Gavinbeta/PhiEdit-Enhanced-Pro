@@ -58,6 +58,46 @@ public class ClipboardTests
         Assert.Equal(300, note.PositionX, 6);
     }
 
+    [Theory]
+    [InlineData(EventTrackKind.X, true)]
+    [InlineData(EventTrackKind.Rotate, true)]
+    [InlineData(EventTrackKind.Y, false)]
+    [InlineData(EventTrackKind.Speed, false)]
+    [InlineData(EventTrackKind.ScaleX, false)]
+    [InlineData(EventTrackKind.Alpha, false)]
+    public void Mirror_OnlyNegatesMoveXAndRotate(EventTrackKind kind, bool shouldNegate)
+    {
+        var (session, editor) = CreateSession();
+        var line = session.CurrentLine!;
+        var item = editor.AddEvent(line, kind, 0, Beat.FromValue(0), 10, 20, Beat.FromValue(1));
+        session.SelectedEvents.Add(item);
+
+        editor.MirrorSelection();
+        Assert.Equal(shouldNegate ? -10 : 10, item.StartValue, 6);
+        Assert.Equal(shouldNegate ? -20 : 20, item.EndValue, 6);
+
+        session.Undo.Undo();
+        Assert.Equal(10, item.StartValue, 6);
+        Assert.Equal(20, item.EndValue, 6);
+    }
+
+    [Fact]
+    public void PasteMirror_UsesSameEventRulesAsMirrorCommand()
+    {
+        var (session, editor) = CreateSession();
+        var line = session.CurrentLine!;
+        var x = editor.AddEvent(line, EventTrackKind.X, 0, Beat.FromValue(0), 10, 20, Beat.FromValue(1));
+        var speed = editor.AddEvent(line, EventTrackKind.Speed, 0, Beat.FromValue(0), 2, 3, Beat.FromValue(1));
+        session.SelectedEvents.Add(x);
+        session.SelectedEvents.Add(speed);
+        Assert.Equal(2, editor.CopySelection());
+        session.SelectedEvents.Clear();
+
+        Assert.Equal(2, editor.PasteSelection(4, mirror: true));
+        Assert.Contains(line.Track(EventTrackKind.X), item => item.StartValue == -10 && item.EndValue == -20);
+        Assert.Contains(line.Track(EventTrackKind.Speed), item => item.StartValue == 2 && item.EndValue == 3);
+    }
+
     [Fact]
     public void DeleteSelection_RemovesNotesAndEvents()
     {

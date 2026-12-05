@@ -102,47 +102,40 @@ public static class ProjectStore
     /// <summary>读取 .pezp 项目字节。</summary>
     public static Project Open(byte[] bytes)
     {
-        using var stream = new MemoryStream(bytes, writable: false);
-        using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
-        var entries = zip.Entries.Where(entry => !entry.FullName.EndsWith('/')).ToList();
-
-        var manifestEntry = entries.FirstOrDefault(entry =>
-            Path.GetFileName(entry.FullName).Equals(ManifestName, StringComparison.OrdinalIgnoreCase))
+        // 与 PEZ 导入共用文件数、总字节、单文件与压缩比限制，避免损坏包耗尽内存。
+        var assets = ChartAssetStore.FromZip(bytes);
+        var manifestName = assets.Names.FirstOrDefault(name =>
+            Path.GetFileName(name).Equals(ManifestName, StringComparison.OrdinalIgnoreCase))
             ?? throw new InvalidDataException($".pezp 缺少入口清单 {ManifestName}。");
+        var manifestBytes = assets.Resolve(manifestName)
+            ?? throw new InvalidDataException($".pezp 的 {ManifestName} 无法读取。");
 
         Manifest manifest;
-        using (var reader = new StreamReader(manifestEntry.Open(), Encoding.UTF8))
+        try
         {
-            manifest = JsonSerializer.Deserialize<Manifest>(reader.ReadToEnd(), JsonOptions)
+            manifest = JsonSerializer.Deserialize<Manifest>(Encoding.UTF8.GetString(manifestBytes).TrimStart('\uFEFF'), JsonOptions)
                 ?? throw new InvalidDataException($".pezp 的 {ManifestName} 无法解析。");
         }
+        catch (JsonException exception)
+        {
+            throw new InvalidDataException($".pezp 的 {ManifestName} 无法解析。", exception);
+        }
 
-        var chartEntry = entries.FirstOrDefault(entry =>
-            entry.FullName.Equals(ChartName, StringComparison.OrdinalIgnoreCase) ||
-            Path.GetFileName(entry.FullName).Equals(ChartName, StringComparison.OrdinalIgnoreCase))
+        var chartName = assets.Names.FirstOrDefault(name =>
+            name.Equals(ChartName, StringComparison.OrdinalIgnoreCase) ||
+            Path.GetFileName(name).Equals(ChartName, StringComparison.OrdinalIgnoreCase))
             ?? throw new InvalidDataException($".pezp 缺少 {ChartName}。");
-        string chartJson;
-        using (var reader = new StreamReader(chartEntry.Open(), Encoding.UTF8))
-        {
-            chartJson = reader.ReadToEnd();
-        }
+        var chartBytes = assets.Resolve(chartName)
+            ?? throw new InvalidDataException($".pezp 的 {ChartName} 无法读取。");
+        // 清单由 Project.Manifest 单独承载，不能再作为普通资源再次写入包内。
+        assets.Remove(manifestName);
 
-        var assets = new ChartAssetStore();
-        foreach (var entry in entries)
+        return new Project
         {
-            if (entry.FullName.Equals(ManifestName, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-            using var buffer = new MemoryStream();
-            using (var source = entry.Open())
-            {
-                source.CopyTo(buffer);
-            }
-            assets.Add(entry.FullName, buffer.ToArray());
-        }
-
-        return new Project { Manifest = manifest, ChartJson = chartJson, Assets = assets };
+            Manifest = manifest,
+            ChartJson = Encoding.UTF8.GetString(chartBytes).TrimStart('\uFEFF'),
+            Assets = assets,
+        };
     }
 
     /// <summary>保存 .pezp 项目：写入清单前先计算所有文件哈希。</summary>

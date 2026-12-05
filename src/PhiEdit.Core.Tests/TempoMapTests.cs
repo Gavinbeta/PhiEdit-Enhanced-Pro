@@ -28,6 +28,16 @@ public class TempoMapTests
         Assert.Equal(5.0, tempo.BeatAt(3.0), 6);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void Constructor_RejectsInvalidBpm(double bpm)
+    {
+        Assert.Throws<ArgumentException>(() => new TempoMap(new[] { new TempoPoint(Beat.Zero, bpm) }));
+    }
+
     [Fact]
     public void BpmAt_ReportsActiveTempo()
     {

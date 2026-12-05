@@ -148,16 +148,14 @@ public sealed class NoteSkin
     /// <summary>按内容生成稳定标识（与文件路径无关）。</summary>
     public static string ComputeId(IReadOnlyDictionary<string, byte[]> files)
     {
-        var ordered = files.OrderBy(pair => pair.Key, StringComparer.Ordinal).ToList();
-        using var hash = SHA256.Create();
-        var buffer = new List<byte>();
-        foreach (var (name, bytes) in ordered)
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        foreach (var (name, bytes) in files.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
-            buffer.AddRange(Encoding.UTF8.GetBytes(name));
-            buffer.AddRange(bytes);
+            hash.AppendData(Encoding.UTF8.GetBytes(name));
+            hash.AppendData(bytes);
         }
 
-        var digest = hash.ComputeHash(buffer.ToArray());
+        var digest = hash.GetHashAndReset();
         return "pack-" + Convert.ToHexString(digest[..6]).ToLowerInvariant();
     }
 

@@ -140,5 +140,10 @@ public sealed class LineEvent
 
     public double DurationBeats => EndBeat.Value - StartBeat.Value;
 
-    public LineEvent Clone() => (LineEvent)MemberwiseClone();
+    public LineEvent Clone()
+    {
+        var clone = (LineEvent)MemberwiseClone();
+        clone.BezierPoints = (double[])BezierPoints.Clone();
+        return clone;
+    }
 }

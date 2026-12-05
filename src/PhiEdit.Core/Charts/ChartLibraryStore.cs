@@ -60,22 +60,13 @@ public sealed class ChartLibraryStore
 
         // 移除非 .pezp 的旧条目，并删除对应的旧格式文件。
         var stale = _items.Where(item =>
+            string.IsNullOrWhiteSpace(item.FileName) ||
             !Path.GetExtension(item.FileName).Equals(ProjectStore.Extension, StringComparison.OrdinalIgnoreCase) ||
-            !File.Exists(GetPath(item))).ToList();
+            !TryGetStoredPath(item.FileName, out var path) ||
+            !File.Exists(path)).ToList();
         foreach (var item in stale)
         {
-            try
-            {
-                File.Delete(GetPath(item));
-                if (!string.IsNullOrWhiteSpace(item.BackgroundFile))
-                {
-                    File.Delete(Path.Combine(_chartsDirectory, item.BackgroundFile));
-                }
-            }
-            catch
-            {
-                // 单个文件删除失败不影响索引清理。
-            }
+            DeleteItemFiles(item);
             _items.Remove(item);
         }
         Save();
@@ -239,18 +230,7 @@ public sealed class ChartLibraryStore
     {
         foreach (var item in _items.ToList())
         {
-            try
-            {
-                File.Delete(GetPath(item));
-                if (!string.IsNullOrWhiteSpace(item.BackgroundFile))
-                {
-                    File.Delete(Path.Combine(_chartsDirectory, item.BackgroundFile));
-                }
-            }
-            catch
-            {
-                // 单个文件删除失败不影响索引清理。
-            }
+            DeleteItemFiles(item);
         }
         _items = new List<ChartLibraryItem>();
         // 清理未登记在索引中的孤儿文件（如残留背景图）。
@@ -276,27 +256,64 @@ public sealed class ChartLibraryStore
             return;
         }
         _items.Remove(item);
-        try
-        {
-            File.Delete(GetPath(item));
-            if (!string.IsNullOrWhiteSpace(item.BackgroundFile))
-            {
-                File.Delete(Path.Combine(_chartsDirectory, item.BackgroundFile));
-            }
-        }
-        catch
-        {
-            // 文件删除失败时仍从索引移除，避免卡住库。
-        }
+        DeleteItemFiles(item);
         Save();
     }
 
-    /// <summary>库内谱面文件的绝对路径。</summary>
-    public string GetPath(ChartLibraryItem item) => Path.Combine(_chartsDirectory, item.FileName);
+    /// <summary>库内谱面文件的绝对路径。索引被篡改时拒绝越界路径。</summary>
+    public string GetPath(ChartLibraryItem item) =>
+        TryGetStoredPath(item.FileName, out var path)
+            ? path
+            : throw new InvalidDataException($"谱面库条目包含非法文件名：{item.FileName}");
 
-    /// <summary>库内谱面背景图的绝对路径（无背景时返回 null）。</summary>
+    /// <summary>库内谱面背景图的绝对路径（无背景或路径非法时返回 null）。</summary>
     public string? GetBackgroundPath(ChartLibraryItem item) =>
-        string.IsNullOrWhiteSpace(item.BackgroundFile) ? null : Path.Combine(_chartsDirectory, item.BackgroundFile);
+        TryGetStoredPath(item.BackgroundFile, out var path) ? path : null;
+
+    private bool TryGetStoredPath(string? fileName, out string path)
+    {
+        path = string.Empty;
+        if (string.IsNullOrWhiteSpace(fileName) ||
+            !string.Equals(Path.GetFileName(fileName), fileName, StringComparison.Ordinal) ||
+            fileName is "." or ".." || fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        {
+            return false;
+        }
+
+        var fullPath = Path.GetFullPath(Path.Combine(_chartsDirectory, fileName));
+        var relative = Path.GetRelativePath(_chartsDirectory, fullPath);
+        if (Path.IsPathRooted(relative) || relative is ".." ||
+            relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        path = fullPath;
+        return true;
+    }
+
+    private void DeleteItemFiles(ChartLibraryItem item)
+    {
+        TryDelete(GetPathIfSafe(item));
+        if (!string.IsNullOrWhiteSpace(item.BackgroundFile))
+        {
+            TryDelete(GetBackgroundPath(item));
+        }
+
+        static void TryDelete(string? path)
+        {
+            if (path is null)
+            {
+                return;
+            }
+
+            try { File.Delete(path); }
+            catch { /* 单个文件删除失败不影响索引清理。 */ }
+        }
+    }
+
+    private string? GetPathIfSafe(ChartLibraryItem item) =>
+        TryGetStoredPath(item.FileName, out var path) ? path : null;
 
     /// <summary>更新条目时长并持久化索引。</summary>
     public void SetDuration(ChartLibraryItem item, double seconds)

@@ -446,6 +446,7 @@ public sealed partial class MainWindow : Window
                 SongName = draft.Name,
                 SongArtist = draft.Composer,
                 ChartName = draft.Charter,
+                Illustration = draft.Illustrator,
                 Difficulty = draft.Difficulty,
                 SongFilename = string.IsNullOrWhiteSpace(draft.MainMusicPath)
                     ? string.Empty

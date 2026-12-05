@@ -14,6 +14,9 @@ public sealed class ChartDocument
 
     public string ChartName { get; set; } = "Default";
 
+    /// <summary>画师，来自 META.illustration（参考 PhiEdit-Base 的字段命名）。</summary>
+    public string Illustration { get; set; } = "";
+
     public string Difficulty { get; set; } = "";
 
     public string SongFilename { get; set; } = "";

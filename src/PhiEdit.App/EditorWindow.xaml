@@ -47,7 +47,7 @@
                 <!-- 文件选项卡：Ribbon 分区（灰线分隔，分区底部灰字名） -->
                 <StackPanel x:Name="ToolPanelFile" Orientation="Horizontal" Spacing="0">
                     <!-- 分区：文件 -->
-                    <Border BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
+                    <Border BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1,0,1,0" Padding="12,0,14,0" Margin="0,0,14,0">
                         <StackPanel Spacing="4">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" ToolTipService.ToolTip="渲染">
@@ -67,27 +67,27 @@
                         </StackPanel>
                     </Border>
                     <!-- 分区：谱面信息 -->
-                    <Border BorderThickness="0" Padding="0,0,0,0">
+                    <Border BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="0,0,1,0" Padding="0,0,12,0">
                         <StackPanel Spacing="4">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <StackPanel Spacing="2" Width="92">
-                                    <TextBlock Text="名称" Style="{StaticResource FieldLabelStyle}" FontSize="11" />
+                                <StackPanel Spacing="2" Width="118">
+                                    <TextBlock Text="名称" FontSize="11" Foreground="{ThemeResource TextPrimaryBrush}" />
                                     <TextBox x:Name="RibbonNameBox" Height="26" FontSize="12" />
                                 </StackPanel>
-                                <StackPanel Spacing="2" Width="92">
-                                    <TextBlock Text="作曲" Style="{StaticResource FieldLabelStyle}" FontSize="11" />
+                                <StackPanel Spacing="2" Width="118">
+                                    <TextBlock Text="作曲" FontSize="11" Foreground="{ThemeResource TextPrimaryBrush}" />
                                     <TextBox x:Name="RibbonComposerBox" Height="26" FontSize="12" />
                                 </StackPanel>
-                                <StackPanel Spacing="2" Width="92">
-                                    <TextBlock Text="制谱" Style="{StaticResource FieldLabelStyle}" FontSize="11" />
+                                <StackPanel Spacing="2" Width="118">
+                                    <TextBlock Text="制谱" FontSize="11" Foreground="{ThemeResource TextPrimaryBrush}" />
                                     <TextBox x:Name="RibbonCharterBox" Height="26" FontSize="12" />
                                 </StackPanel>
-                                <StackPanel Spacing="2" Width="92">
-                                    <TextBlock Text="画师" Style="{StaticResource FieldLabelStyle}" FontSize="11" />
+                                <StackPanel Spacing="2" Width="118">
+                                    <TextBlock Text="画师" FontSize="11" Foreground="{ThemeResource TextPrimaryBrush}" />
                                     <TextBox x:Name="RibbonIllustratorBox" Height="26" FontSize="12" />
                                 </StackPanel>
-                                <StackPanel Spacing="2" Width="92">
-                                    <TextBlock Text="难度" Style="{StaticResource FieldLabelStyle}" FontSize="11" />
+                                <StackPanel Spacing="2" Width="118">
+                                    <TextBlock Text="难度" FontSize="11" Foreground="{ThemeResource TextPrimaryBrush}" />
                                     <TextBox x:Name="RibbonDifficultyBox" Height="26" FontSize="12" />
                                 </StackPanel>
                                 <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" VerticalAlignment="Bottom" Margin="0,0,0,1">

@@ -15,6 +15,7 @@ public class RpeJsonTests
             SongName = "测试歌曲",
             SongArtist = "测试作者",
             ChartName = "Expert",
+            Illustration = "测试画师",
             Difficulty = "12",
             Background = "Resources/bg.png",
             OffsetMilliseconds = 20,
@@ -49,6 +50,7 @@ public class RpeJsonTests
         Assert.Equal("测试歌曲", restored.SongName);
         Assert.Equal("测试作者", restored.SongArtist);
         Assert.Equal("Expert", restored.ChartName);
+        Assert.Equal("测试画师", restored.Illustration);
         Assert.Equal("Resources/bg.png", restored.Background);
         Assert.Equal(20, restored.OffsetMilliseconds, 6);
         Assert.Single(restored.Lines);

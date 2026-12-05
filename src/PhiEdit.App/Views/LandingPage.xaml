@@ -190,7 +190,8 @@
 
                                 <!-- 右列：音乐分组 -->
                                 <Border x:Name="StartMusicGroup" Grid.Column="1"
-                                        Style="{StaticResource PanelCardStyle}" Margin="10,0,0,0">
+                                        Style="{StaticResource PanelCardStyle}" Margin="10,0,0,0"
+                                        VerticalAlignment="Top">
                                     <StackPanel Spacing="12">
                                         <TextBlock Text="音乐" Style="{StaticResource GroupTitleStyle}" />
                                         <Button x:Name="StartMainMusicButton" Content="选择主音乐" HorizontalAlignment="Left" Click="OnStartMainMusicClick" />
@@ -233,7 +234,8 @@
                                         <Button x:Name="StartAddOtherMusicButton" Content="新增其他音乐"
                                                 HorizontalAlignment="Left" Margin="0,6,0,0" Click="OnStartAddOtherMusicClick" />
 
-                                        <StackPanel x:Name="StartOtherMusicList" Spacing="14" />
+                                        <!-- 默认预留两行高度，添加更多其他音乐时自然扩展 -->
+                                        <StackPanel x:Name="StartOtherMusicList" Spacing="14" MinHeight="124" />
 
                                         <!-- 隐藏模板：供新增行时克隆 -->
                                         <Grid x:Name="StartOtherMusicRowTemplate" Visibility="Collapsed"
@@ -475,7 +477,7 @@
                     <Border Style="{StaticResource PanelCardStyle}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="版本信息" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock x:Name="AboutVersion" Text="v1.18.0_BETA17" FontSize="14"
+                            <TextBlock x:Name="AboutVersion" Text="v1.18.0_BETA18" FontSize="14"
                                        Foreground="{ThemeResource TextPrimaryBrush}" />
                             <TextBlock Text="基于 Re:PhiEdit Next 逻辑重制的原生 WinUI 3 制谱器。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />

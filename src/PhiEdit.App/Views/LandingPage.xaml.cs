@@ -100,6 +100,7 @@ public sealed partial class LandingPage : UserControl
     public event EventHandler? LibraryImportRequested;
     public event EventHandler? LibraryNewRequested;
     public event EventHandler<IReadOnlyList<ChartLibraryItem>>? LibraryExportRequested;
+    public event EventHandler<IReadOnlyList<ChartLibraryItem>>? LibraryDeleteRequested;
     public event EventHandler? LibraryOpenLocationRequested;
     public event EventHandler? LibraryExportAllRequested;
     public event EventHandler? LibraryListLinksRequested;
@@ -610,6 +611,9 @@ public sealed partial class LandingPage : UserControl
                 {
                     spec.DisplayIndex = label;
                 }
+                spec.ImplementationStatus = SettingStatusMap.TryGetValue(spec.Key, out var status)
+                    ? status
+                    : "未完成";
             }
             SettingsDynamicHost.Children.Add(new TextBlock
             {
@@ -622,6 +626,29 @@ public sealed partial class LandingPage : UserControl
             SettingsDynamicHost.Children.Add(groupHost);
         }
     }
+
+    /// <summary>各设置项的实现状态；未列出者视为未完成（调试展示用）。</summary>
+    private static readonly Dictionary<string, string> SettingStatusMap = new(StringComparer.Ordinal)
+    {
+        // 已完成（逻辑已接入实际效果）
+        ["appearance.skin-manager"] = "已完成",
+        ["library.import-mode"] = "已完成",
+        ["library.open-location"] = "已完成",
+        ["library.export-all"] = "已完成",
+        ["library.list-links"] = "已完成",
+        ["library.clean-links"] = "已完成",
+        ["library.remove-copied"] = "已完成",
+        ["library.change-location"] = "已完成",
+        ["library.card-size"] = "已完成",
+        ["library.delete-mode"] = "已完成",
+        ["library.delete-linked"] = "已完成",
+        ["editor.save-overwrite-link"] = "已完成",
+        // 进行中（部分逻辑已接入）
+        ["editor.auto-save"] = "进行中",
+        ["editor.save-timing"] = "进行中",
+        ["editor.save-interval"] = "进行中",
+        ["editor.save-target"] = "进行中",
+    };
 
     private Dictionary<string, string>? _settingIndices;
 
@@ -1054,6 +1081,9 @@ public sealed partial class LandingPage : UserControl
         LibraryExportButton.Content = IsMultiSelect
             ? $"导出选中 ({LibraryList.SelectedItems.Count})"
             : "导出选中";
+        var selected = LibraryList.SelectedItems.Count;
+        LibraryDeleteButton.IsEnabled = selected > 0;
+        LibraryDeleteButton.Content = IsMultiSelect ? $"删除选中 ({selected})" : "删除";
     }
 
     /// <summary>
@@ -1141,7 +1171,17 @@ public sealed partial class LandingPage : UserControl
     private void OnDebugShowSettingIndexToggled(object sender, RoutedEventArgs e)
     {
         PhiEdit.App.Services.SettingsPageBuilder.ShowDisplayIndex = DebugShowSettingIndex.IsOn;
-        // 重建当前设置页使标号立即生效；非设置页无需处理。
+        RebuildCurrentSettingsPage();
+    }
+
+    private void OnDebugShowStatusToggled(object sender, RoutedEventArgs e)
+    {
+        PhiEdit.App.Services.SettingsPageBuilder.ShowImplementationStatus = DebugShowStatus.IsOn;
+        RebuildCurrentSettingsPage();
+    }
+
+    private void RebuildCurrentSettingsPage()
+    {
         if (_currentTag.StartsWith("settings-", StringComparison.Ordinal) && _currentTag != NavTags.SettingsHome)
         {
             BuildSettingsPage(_currentTag);
@@ -1177,6 +1217,16 @@ public sealed partial class LandingPage : UserControl
         if (items.Count > 0)
         {
             LibraryExportRequested?.Invoke(this, items);
+        }
+    }
+
+    /// <summary>删除谱面：单选删当前项，多选删全部选中项。具体删除由主窗口按设置处理。</summary>
+    private void OnLibraryDeleteClick(object sender, RoutedEventArgs e)
+    {
+        var items = LibraryList.SelectedItems.OfType<LibraryCard>().Select(c => c.Item).ToList();
+        if (items.Count > 0)
+        {
+            LibraryDeleteRequested?.Invoke(this, items);
         }
     }
 

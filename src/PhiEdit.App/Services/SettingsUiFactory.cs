@@ -26,6 +26,9 @@ public sealed class SettingSpec
 
     /// <summary>调试用绝对标号（如 S001），由页面构建时注入，显示在标题前方。</summary>
     public string DisplayIndex { get; set; } = string.Empty;
+
+    /// <summary>调试用实现状态（已完成/进行中/未完成），由页面构建时注入。</summary>
+    public string ImplementationStatus { get; set; } = string.Empty;
     public SettingKind Kind { get; init; } = SettingKind.Info;
 
     /// <summary>下拉选项或开关当前值文本。</summary>
@@ -59,6 +62,9 @@ public sealed class SettingsPageBuilder
 {
     /// <summary>调试开关：是否在设置项标题前显示绝对标号。</summary>
     public static bool ShowDisplayIndex { get; set; }
+
+    /// <summary>调试开关：是否在设置项标题前显示实现状态。</summary>
+    public static bool ShowImplementationStatus { get; set; }
 
     private readonly Panel _host;
     private readonly List<SettingSpec> _specs;
@@ -294,6 +300,20 @@ public sealed class SettingsPageBuilder
             {
                 Text = $"{spec.DisplayIndex}  ",
                 Foreground = SecondaryBrush,
+            });
+        }
+        if (ShowImplementationStatus && !string.IsNullOrEmpty(spec.ImplementationStatus))
+        {
+            var statusBrush = spec.ImplementationStatus switch
+            {
+                "已完成" => new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0xFF, 0x4C, 0xAF, 0x50)),
+                "进行中" => new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0xFF, 0xFF, 0xA7, 0x26)),
+                _ => SecondaryBrush,
+            };
+            titleBlock.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run
+            {
+                Text = $"（{spec.ImplementationStatus}）",
+                Foreground = statusBrush,
             });
         }
         titleBlock.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run

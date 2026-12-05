@@ -24,10 +24,19 @@ public sealed partial class MainWindow : Window
     private readonly ChartLibraryStore _library = new();
     private readonly HashSet<string> _durationComputed = new();
 
-    /// <summary>右上角非打断提醒的自动关闭计时器（驱动进度条）。</summary>
+    /// <summary>一条右上角非打断提醒。</summary>
+    private sealed class ToastEntry
+    {
+        public required Border Card { get; init; }
+        public required Border Progress { get; init; }
+        public required FrameworkElement Track { get; init; }
+        public double Elapsed;
+        public double Duration;
+    }
+
+    /// <summary>右上角非打断提醒的自动关闭计时器（驱动全部进度条）。</summary>
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _toastTimer;
-    private double _toastElapsed;
-    private double _toastDuration;
+    private readonly List<ToastEntry> _toasts = new();
 
     /// <summary>主界面持有的皮肤会话：皮肤库与主界面设置页共用，编辑器窗口从中复制。</summary>
     private readonly EditorSession _skinSession = new();
@@ -48,14 +57,22 @@ public sealed partial class MainWindow : Window
         _toastTimer.Interval = TimeSpan.FromMilliseconds(50);
         _toastTimer.Tick += (_, _) =>
         {
-            _toastElapsed += 0.05;
-            if (_toastElapsed >= _toastDuration)
+            foreach (var toast in _toasts.ToList())
             {
-                HideToast();
-                return;
+                toast.Elapsed += 0.05;
+                if (toast.Elapsed >= toast.Duration)
+                {
+                    ToastHost.Children.Remove(toast.Card);
+                    _toasts.Remove(toast);
+                    continue;
+                }
+                var ratio = Math.Clamp(1 - toast.Elapsed / toast.Duration, 0, 1);
+                toast.Progress.Width = Math.Max(0, toast.Track.ActualWidth * ratio);
             }
-            var ratio = Math.Clamp(1 - _toastElapsed / _toastDuration, 0, 1);
-            ToastProgress.Width = Math.Max(0, ToastProgressTrack.ActualWidth * ratio);
+            if (_toasts.Count == 0)
+            {
+                _toastTimer.Stop();
+            }
         };
 
         ExtendsContentIntoTitleBar = true;
@@ -85,6 +102,7 @@ public sealed partial class MainWindow : Window
         Landing.LibraryNewRequested += (_, _) => App.OpenEditor(null);
         Landing.LibraryOpenRequested += (_, item) => _ = OpenLibraryChart(item);
         Landing.LibraryExportRequested += (_, items) => _ = ExportFromLibrary(items);
+        Landing.LibraryDeleteRequested += (_, items) => _ = DeleteFromLibrary(items);
         Landing.LibraryOpenLocationRequested += (_, _) => OpenLibraryLocation();
         Landing.LibraryExportAllRequested += (_, _) => _ = ExportWholeLibrary();
         Landing.LibraryListLinksRequested += (_, _) => _ = ListLibraryLinks();
@@ -288,24 +306,58 @@ public sealed partial class MainWindow : Window
 
     /// <summary>
     /// 右上角非打断提醒：主题色描边 + 关闭进度条，进度走完自动关闭，不阻挡其他操作。
+    /// 多条提醒以列表显示，最新的一条在最上方。
     /// 与打断性警告/报错（ContentDialog）区分使用。
     /// </summary>
     private void ShowToast(string message, int seconds = 4)
     {
-        ToastText.Text = message;
-        _toastDuration = Math.Max(1, seconds);
-        _toastElapsed = 0;
-        ToastHost.Visibility = Visibility.Visible;
-        ToastHost.UpdateLayout();
-        ToastProgress.Width = ToastProgressTrack.ActualWidth;
-        _toastTimer.Stop();
-        _toastTimer.Start();
-    }
+        var accent = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["AccentFillColorDefaultBrush"];
+        var track = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["StrokeBrush"];
 
-    private void HideToast()
-    {
-        _toastTimer.Stop();
-        ToastHost.Visibility = Visibility.Collapsed;
+        var progressBar = new Border
+        {
+            HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Left,
+            VerticalAlignment = Microsoft.UI.Xaml.VerticalAlignment.Stretch,
+            Background = accent,
+            Width = 0,
+        };
+        var progressTrack = new Grid { Height = 3, Background = track, Children = { progressBar } };
+        var card = new Border
+        {
+            Padding = new Thickness(16, 12, 16, 10),
+            CornerRadius = new CornerRadius(8),
+            Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ElevatedBrush"],
+            BorderBrush = accent,
+            BorderThickness = new Thickness(2),
+            Child = new StackPanel
+            {
+                Spacing = 8,
+                Children =
+                {
+                    new TextBlock
+                    {
+                        Text = message,
+                        FontSize = 13,
+                        TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
+                        Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextPrimaryBrush"],
+                    },
+                    progressTrack,
+                },
+            },
+        };
+
+        var entry = new ToastEntry
+        {
+            Card = card,
+            Progress = progressBar,
+            Track = progressTrack,
+            Duration = Math.Max(1, seconds),
+        };
+        _toasts.Insert(0, entry);
+        ToastHost.Children.Insert(0, card);
+        ToastHost.UpdateLayout();
+        progressBar.Width = progressTrack.ActualWidth;
+        _toastTimer.Start();
     }
 
     private async Task ShowDebugError()
@@ -464,6 +516,127 @@ public sealed partial class MainWindow : Window
         {
             Landing.SettingsStatus = $"创建失败：{exception.Message}";
         }
+    }
+
+    /// <summary>
+    /// 删除谱面（单选/批量）：先列出将删除的项目与处理方式，确认后按设置执行。
+    /// 支持移动到回收站、直接删除、软删除三种方式。
+    /// </summary>
+    private async Task DeleteFromLibrary(IReadOnlyList<ChartLibraryItem> items)
+    {
+        if (items.Count == 0)
+        {
+            return;
+        }
+        var mode = PhiEdit.App.Services.SettingsStore.Get("library.delete-mode", "移动到回收站（若可能）");
+        var alsoLinked = string.Equals(
+            PhiEdit.App.Services.SettingsStore.Get("library.delete-linked", "关"), "开", StringComparison.Ordinal);
+        var modeText = mode switch
+        {
+            "直接删除" => "直接删除",
+            "软删除（不显示该谱面）" => "软删除（文件保留，仅不显示）",
+            _ => "移动到回收站（若可能）",
+        };
+
+        var lines = items.Select(item =>
+        {
+            var file = _library.GetLibraryFilePath(item);
+            var where = string.IsNullOrWhiteSpace(file) ? "仅链接（库内无文件）" : file;
+            var link = ChartLibraryStore.HasLink(item) ? $"\n      源文件：{item.LinkedPath}" : "";
+            return $"  · {item.Name}\n      {where}{link}";
+        });
+        var confirm = new ContentDialog
+        {
+            Title = $"确认删除谱面（{items.Count} 项）",
+            Content = new ScrollViewer
+            {
+                Content = new TextBlock
+                {
+                    Text = $"处理方式：{modeText}" +
+                           (alsoLinked && mode != "软删除（不显示该谱面）" ? "\n同时删除链接的谱面（若可能）" : "") +
+                           "\n\n以下谱面将被删除：\n\n" + string.Join("\n", lines) + "\n\n是否继续？",
+                    TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
+                },
+                MaxHeight = 360,
+            },
+            PrimaryButtonText = "删除",
+            CloseButtonText = "取消",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = Content.XamlRoot,
+        };
+        if (await confirm.ShowAsync() != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        var removed = 0;
+        foreach (var item in items.ToList())
+        {
+            try
+            {
+                if (mode == "软删除（不显示该谱面）")
+                {
+                    _library.SoftDelete(item.Id);
+                    removed++;
+                    continue;
+                }
+
+                var file = _library.GetLibraryFilePath(item);
+                var recycleOk = true;
+                if (!string.IsNullOrWhiteSpace(file) && mode != "直接删除")
+                {
+                    recycleOk = PhiEdit.App.Services.RecycleBin.SendToRecycleBin(file);
+                    if (!recycleOk)
+                    {
+                        var ask = new ContentDialog
+                        {
+                            Title = "无法移动到回收站",
+                            Content = $"无法把「{item.Name}」移动到回收站，可能该文件位于不支持回收站的位置。\n请选择处理方式。",
+                            PrimaryButtonText = "直接删除",
+                            SecondaryButtonText = "忽略",
+                            CloseButtonText = "取消",
+                            DefaultButton = ContentDialogButton.Close,
+                            XamlRoot = Content.XamlRoot,
+                        };
+                        var answer = await ask.ShowAsync();
+                        if (answer == ContentDialogResult.Secondary)
+                        {
+                            continue;
+                        }
+                        if (answer != ContentDialogResult.Primary)
+                        {
+                            break;
+                        }
+                    }
+                }
+                _library.Remove(item.Id);
+                removed++;
+
+                if (alsoLinked && ChartLibraryStore.HasLink(item) && !string.IsNullOrWhiteSpace(item.LinkedPath))
+                {
+                    try
+                    {
+                        if (mode == "直接删除" || recycleOk)
+                        {
+                            var linkOk = mode != "直接删除"
+                                ? PhiEdit.App.Services.RecycleBin.SendToRecycleBin(item.LinkedPath)
+                                : true;
+                            if (linkOk && File.Exists(item.LinkedPath))
+                            {
+                                File.Delete(item.LinkedPath);
+                            }
+                        }
+                    }
+                    catch { /* 链接源文件删除失败不影响库条目删除。 */ }
+                }
+            }
+            catch (Exception exception)
+            {
+                Landing.SettingsStatus = $"删除「{item.Name}」失败：{exception.Message}";
+            }
+        }
+        RefreshLibraryList();
+        Landing.SettingsStatus = $"已删除 {removed} 个谱面" + (alsoLinked ? "（含链接源文件，若可删）" : "");
     }
 
     private async Task ExportFromLibrary(IReadOnlyList<ChartLibraryItem> items)

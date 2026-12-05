@@ -465,7 +465,7 @@
                     <Border Style="{StaticResource PanelCardStyle}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="版本信息" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock x:Name="AboutVersion" Text="v1.18.0_BETA1" FontSize="14"
+                            <TextBlock x:Name="AboutVersion" Text="v1.18.0_BETA2" FontSize="14"
                                        Foreground="{ThemeResource TextPrimaryBrush}" />
                             <TextBlock Text="基于 Re:PhiEdit Next 逻辑重制的原生 WinUI 3 制谱器。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
@@ -512,6 +512,15 @@
                             <TextBlock Text="用于验证错误提示弹窗的样式。"
                                        FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}" />
                             <Button Content="弹出警告弹窗" HorizontalAlignment="Left" Click="OnDebugWarningClick" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource PanelCardStyle}">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="设置项标号" Style="{StaticResource GroupTitleStyle}" />
+                            <TextBlock Text="开启后，设置项标题前方显示绝对标号（灰色），便于描述具体设置项。"
+                                       FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
+                            <ToggleSwitch x:Name="DebugShowSettingIndex" Header="显示设置项标号"
+                                          OffContent="关" OnContent="开" Toggled="OnDebugShowSettingIndexToggled" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource PanelCardStyle}">

@@ -537,35 +537,107 @@ public sealed partial class MainWindow : Window
         await dialog.ShowAsync();
     }
 
-    /// <summary>清理失效链接：有副本的转为不链接，仅链接失效的提示用户。</summary>
+    /// <summary>清理失效链接：先列出将受影响的项目，用户确认后才执行。</summary>
     private async Task CleanInvalidLibraryLinks()
     {
+        var preview = _library.PreviewInvalidLinks();
+        if (preview.Convertible.Count == 0 && preview.BrokenLinkOnly.Count == 0)
+        {
+            var none = new ContentDialog
+            {
+                Title = "清理失效链接",
+                Content = "当前没有失效的谱面链接。",
+                CloseButtonText = "知道了",
+                XamlRoot = Content.XamlRoot,
+            };
+            await none.ShowAsync();
+            return;
+        }
+
+        var lines = new List<string>();
+        if (preview.Convertible.Count > 0)
+        {
+            lines.Add("以下条目将改为不链接（库内副本保留）：");
+            lines.AddRange(preview.Convertible.Select(i => $"  · {i.Name}  →  {i.LinkedPath}"));
+        }
+        if (preview.BrokenLinkOnly.Count > 0)
+        {
+            lines.Add("");
+            lines.Add("以下仅链接谱面的源文件已不存在，不会自动删除（删除等同于删谱面）：");
+            lines.AddRange(preview.BrokenLinkOnly.Select(i => $"  · {i.Name}  →  {i.LinkedPath}"));
+        }
+
+        var confirm = new ContentDialog
+        {
+            Title = "确认清理失效链接",
+            Content = new ScrollViewer
+            {
+                Content = new TextBlock
+                {
+                    Text = string.Join("\n", lines) +
+                           "\n\n是否继续清理（仅处理上述第一类）？",
+                    TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
+                },
+                MaxHeight = 360,
+            },
+            PrimaryButtonText = preview.Convertible.Count > 0 ? "确认清理" : null,
+            CloseButtonText = "取消",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = Content.XamlRoot,
+        };
+        if (await confirm.ShowAsync() != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
         var result = _library.CleanInvalidLinks();
         RefreshLibraryList();
-        var message = $"已将 {result.ConvertedToLocal} 个失效链接转为不链接（库内副本保留）。";
-        if (result.BrokenLinkOnly > 0)
+        var done = new ContentDialog
         {
-            message += $"\n\n另有 {result.BrokenLinkOnly} 个仅链接谱面的源文件已不存在。\n" +
-                       "删除这些链接等同于直接删除谱面（谱面内部设置会保留在源文件中），请手动确认处理。";
-        }
-        var dialog = new ContentDialog
-        {
-            Title = "清理失效链接",
-            Content = message,
+            Title = "清理完成",
+            Content = $"已将 {result.ConvertedToLocal} 个失效链接转为不链接（库内副本保留）。" +
+                      (result.BrokenLinkOnly > 0
+                          ? $"\n\n另有 {result.BrokenLinkOnly} 个仅链接谱面的源文件不存在，未做处理。"
+                          : ""),
             CloseButtonText = "知道了",
             XamlRoot = Content.XamlRoot,
         };
-        await dialog.ShowAsync();
+        await done.ShowAsync();
     }
 
-    /// <summary>删除所有导入时复制进库的谱面文件，保留链接（改为仅链接）。</summary>
+    /// <summary>删除库内复制的谱面：先列出将被处理的项目，用户确认后才执行。</summary>
     private async Task RemoveCopiedLibraryCharts()
     {
+        var preview = _library.PreviewCopiedImported();
+        if (preview.Count == 0)
+        {
+            var none = new ContentDialog
+            {
+                Title = "删除库内复制的谱面",
+                Content = "当前没有“导入时复制进库”的谱面。",
+                CloseButtonText = "知道了",
+                XamlRoot = Content.XamlRoot,
+            };
+            await none.ShowAsync();
+            return;
+        }
+
+        var list = string.Join("\n", preview.Select(i =>
+            $"  · {i.Name}\n      副本：{i.FileName}\n      链接：{i.LinkedPath}"));
         var confirm = new ContentDialog
         {
-            Title = "删除库内复制的谱面",
-            Content = "将删除所有“导入时复制进库”的谱面文件，保留其链接（改为仅链接模式）。源文件不受影响。是否继续？",
-            PrimaryButtonText = "删除",
+            Title = $"确认删除库内副本（{preview.Count} 项）",
+            Content = new ScrollViewer
+            {
+                Content = new TextBlock
+                {
+                    Text = "以下谱面的库内副本将被删除，链接保留（改为仅链接模式），源文件不受影响：\n\n" +
+                           list + "\n\n是否继续？",
+                    TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
+                },
+                MaxHeight = 360,
+            },
+            PrimaryButtonText = "删除副本",
             CloseButtonText = "取消",
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = Content.XamlRoot,

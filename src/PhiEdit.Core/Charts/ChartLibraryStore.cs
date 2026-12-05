@@ -491,6 +491,27 @@ public sealed class ChartLibraryStore
     /// <summary>清理失效链接的结果。</summary>
     public sealed record LinkCleanupResult(int ConvertedToLocal, int BrokenLinkOnly);
 
+    /// <summary>预览失效链接：有副本可转为不链接的条目、仅链接已失效的条目。</summary>
+    public sealed record InvalidLinkPreview(
+        IReadOnlyList<ChartLibraryItem> Convertible,
+        IReadOnlyList<ChartLibraryItem> BrokenLinkOnly);
+
+    /// <summary>预览将被清理的失效链接，不修改任何数据。</summary>
+    public InvalidLinkPreview PreviewInvalidLinks()
+    {
+        var invalid = _items.Where(item => HasLink(item) && !File.Exists(item.LinkedPath)).ToList();
+        return new InvalidLinkPreview(
+            invalid.Where(i => i.LinkMode == ChartLinkMode.CopyAndLink && !string.IsNullOrWhiteSpace(i.FileName)).ToList(),
+            invalid.Where(i => i.LinkMode == ChartLinkMode.LinkOnly).ToList());
+    }
+
+    /// <summary>预览将被删除库内副本的条目（导入且复制并链接）。</summary>
+    public IReadOnlyList<ChartLibraryItem> PreviewCopiedImported() =>
+        _items.Where(i =>
+            i.Source == ChartLibrarySource.Imported &&
+            i.LinkMode == ChartLinkMode.CopyAndLink &&
+            !string.IsNullOrWhiteSpace(i.LinkedPath)).ToList();
+
     /// <summary>
     /// 清理失效链接：链接失效但库内有副本的改为不链接；
     /// 仅链接且源文件失效的不做改动（删除等同于删谱面），由调用方提示用户。

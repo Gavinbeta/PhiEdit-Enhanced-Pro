@@ -23,6 +23,9 @@ public sealed class SettingSpec
     public required string Key { get; init; }
     public required string Title { get; init; }
     public string Description { get; init; } = string.Empty;
+
+    /// <summary>调试用绝对标号（如 S001），由页面构建时注入，显示在标题前方。</summary>
+    public string DisplayIndex { get; set; } = string.Empty;
     public SettingKind Kind { get; init; } = SettingKind.Info;
 
     /// <summary>下拉选项或开关当前值文本。</summary>
@@ -54,6 +57,9 @@ public sealed class SettingSpec
 /// </summary>
 public sealed class SettingsPageBuilder
 {
+    /// <summary>调试开关：是否在设置项标题前显示绝对标号。</summary>
+    public static bool ShowDisplayIndex { get; set; }
+
     private readonly Panel _host;
     private readonly List<SettingSpec> _specs;
     private readonly Dictionary<string, Border> _cards = new(StringComparer.Ordinal);
@@ -277,13 +283,25 @@ public sealed class SettingsPageBuilder
             VerticalAlignment = VerticalAlignment.Center,
             Spacing = 2,
         };
-        textStack.Children.Add(new TextBlock
+        var titleBlock = new TextBlock
+        {
+            FontSize = 14,
+            TextWrapping = TextWrapping.Wrap,
+        };
+        if (ShowDisplayIndex && !string.IsNullOrEmpty(spec.DisplayIndex))
+        {
+            titleBlock.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run
+            {
+                Text = $"{spec.DisplayIndex}  ",
+                Foreground = SecondaryBrush,
+            });
+        }
+        titleBlock.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run
         {
             Text = spec.Title,
-            FontSize = 14,
             Foreground = PrimaryBrush,
-            TextWrapping = TextWrapping.Wrap,
         });
+        textStack.Children.Add(titleBlock);
         if (!string.IsNullOrEmpty(spec.Description))
         {
             textStack.Children.Add(new TextBlock

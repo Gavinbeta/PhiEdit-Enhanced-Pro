@@ -602,6 +602,13 @@ public sealed partial class LandingPage : UserControl
 
         foreach (var group in groups)
         {
+            foreach (var spec in group.Items)
+            {
+                if (SettingIndices.TryGetValue(spec.Key, out var label))
+                {
+                    spec.DisplayIndex = label;
+                }
+            }
             SettingsDynamicHost.Children.Add(new TextBlock
             {
                 Text = group.Title,
@@ -613,6 +620,15 @@ public sealed partial class LandingPage : UserControl
             SettingsDynamicHost.Children.Add(groupHost);
         }
     }
+
+    private Dictionary<string, string>? _settingIndices;
+
+    /// <summary>所有设置项的绝对标号，按页面固定顺序编号（S001 起）。</summary>
+    private Dictionary<string, string> SettingIndices => _settingIndices ??=
+        AppearanceGroups().Concat(LibraryGroups()).Concat(EditorGroups())
+            .SelectMany(group => group.Items)
+            .Select((spec, index) => (spec.Key, Label: $"S{index + 1:D3}"))
+            .ToDictionary(pair => pair.Key, pair => pair.Label, StringComparer.Ordinal);
 
     private SettingGroup[] AppearanceGroups() =>
     [
@@ -1119,6 +1135,16 @@ public sealed partial class LandingPage : UserControl
     private void OnHomeHelpClick(object sender, RoutedEventArgs e) => Select(NavTags.HelpHome);
 
     private void OnStartResourceClick(object sender, RoutedEventArgs e) => ResourcePackRequested?.Invoke(this, EventArgs.Empty);
+
+    private void OnDebugShowSettingIndexToggled(object sender, RoutedEventArgs e)
+    {
+        PhiEdit.App.Services.SettingsPageBuilder.ShowDisplayIndex = DebugShowSettingIndex.IsOn;
+        // 重建当前设置页使标号立即生效；非设置页无需处理。
+        if (_currentTag.StartsWith("settings-", StringComparison.Ordinal) && _currentTag != NavTags.SettingsHome)
+        {
+            BuildSettingsPage(_currentTag);
+        }
+    }
 
     private void OnDebugWarningClick(object sender, RoutedEventArgs e) => DebugWarningRequested?.Invoke(this, EventArgs.Empty);
 

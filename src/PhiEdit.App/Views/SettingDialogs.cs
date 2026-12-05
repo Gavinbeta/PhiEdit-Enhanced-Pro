@@ -9,8 +9,6 @@ namespace PhiEdit.App.Views;
 /// </summary>
 public static class SettingDialogs
 {
-    private static Brush PrimaryBrush =>
-        (Brush)Application.Current.Resources["TextPrimaryBrush"];
     private static Brush SecondaryBrush =>
         (Brush)Application.Current.Resources["TextSecondaryBrush"];
 
@@ -18,15 +16,6 @@ public static class SettingDialogs
     public static ContentDialog CreateColorPicker()
     {
         var root = new StackPanel { Spacing = 16, MinWidth = 420 };
-
-        var title = new TextBlock
-        {
-            Text = "选择自定义主题色",
-            FontSize = 20,
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-            Foreground = PrimaryBrush,
-        };
-        root.Children.Add(title);
 
         var picker = new ColorPicker
         {

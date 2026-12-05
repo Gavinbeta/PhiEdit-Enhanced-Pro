@@ -46,11 +46,7 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
-    <Style x:Key="ToolbarTextButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolbarButtonStyle}">
-        <Setter Property="Width" Value="Auto" />
-        <Setter Property="Padding" Value="10,0" />
-        <Setter Property="FontSize" Value="13" />
-    </Style>
+
 
     <Style x:Key="ToolbarToggleStyle" TargetType="ToggleButton">
         <Setter Property="Background" Value="Transparent" />
@@ -119,9 +115,9 @@
 
     <!--
       设置页"可点击卡片"样式：用于点击整张卡片弹出子窗口或跳转到子页。
-      约定：卡片左侧为 FontIcon(白色) + 标题(13px SemiBold) + 说明(11px 次要色)，
-      右侧为外链/箭头图标(Glyph E8A7)，整张卡片响应 Tapped，事件处理器从 Tag 读取目标。
-      无边框，悬停时略微提亮背景作为反馈。
+      与 SettingsRowStyle 视觉一致（无边框、深色背景、圆角）；内容由 SettingsUiFactory
+      统一构建：标题14px白字不加粗、说明13px灰字、右侧纯文字箭头"›"，无图标。
+      整张卡片响应 Tapped，事件处理器从 Tag 读取目标。
     -->
     <Style x:Key="SettingsLinkCardStyle" TargetType="Border" BasedOn="{StaticResource SettingsRowStyle}" />
 

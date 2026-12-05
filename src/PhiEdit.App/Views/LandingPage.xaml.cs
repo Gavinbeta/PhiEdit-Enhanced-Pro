@@ -618,19 +618,19 @@ public sealed partial class LandingPage : UserControl
             new SettingSpec
             {
                 Key = "appearance.translucent", Title = "窗口背景半透明",
-                Description = "启用后窗口背景呈现半透明效果。", Glyph = "\uE70B",
+                Description = "启用后窗口背景呈现半透明效果。",
                 Kind = SettingKind.Toggle, Default = "开",
             },
             new SettingSpec
             {
                 Key = "appearance.accent-source", Title = "强调色来源",
-                Description = "选择界面强调色的来源。", Glyph = "\uE790",
+                Description = "选择界面强调色的来源。",
                 Kind = SettingKind.Combo, Options = ["系统主题色", "自定义"], Default = "系统主题色",
             },
             new SettingSpec
             {
                 Key = "appearance.custom-color", Title = "自定义",
-                Description = "打开系统选色器选择自定义强调色。", Glyph = "\uE790",
+                Description = "打开系统选色器选择自定义强调色。",
                 Kind = SettingKind.Action,
                 DependsOnKey = "appearance.accent-source", DependsOnValue = "自定义",
                 OnPopup = ShowColorPicker,
@@ -638,13 +638,13 @@ public sealed partial class LandingPage : UserControl
             new SettingSpec
             {
                 Key = "appearance.animation", Title = "界面动画",
-                Description = "页面切换时播放淡入动画。", Glyph = "\uE7F4",
+                Description = "页面切换时播放淡入动画。",
                 Kind = SettingKind.Toggle, Default = "开",
             },
             new SettingSpec
             {
                 Key = "appearance.theme", Title = "主题",
-                Description = "选择应用的显示主题。", Glyph = "\uE771",
+                Description = "选择应用的显示主题。",
                 Kind = SettingKind.Combo, Options = ["深色", "浅色", "跟随系统"], Default = "深色",
             },
         ]),
@@ -653,7 +653,7 @@ public sealed partial class LandingPage : UserControl
             new SettingSpec
             {
                 Key = "appearance.skin-manager", Title = "资源包管理",
-                Description = "导入、应用或删除音符资源包。", Glyph = "\uE8B7",
+                Description = "导入、应用或删除音符资源包。",
                 Kind = SettingKind.Action, OnPopup = ShowSkinManager,
             },
         ]),
@@ -666,7 +666,7 @@ public sealed partial class LandingPage : UserControl
             new SettingSpec
             {
                 Key = "library.import-mode", Title = "导入谱面时",
-                Description = "选择导入谱面的处理方式。", Glyph = "\uE8AB",
+                Description = "选择导入谱面的处理方式。",
                 Kind = SettingKind.Combo,
                 Options = ["链接到该谱面", "复制一份到谱面库存储并链接", "每次都询问"],
                 Default = "复制一份到谱面库存储并链接",
@@ -674,12 +674,12 @@ public sealed partial class LandingPage : UserControl
             new SettingSpec
             {
                 Key = "library.auto-convert", Title = "导入谱面时自动转换为 .pezp 格式工程文件",
-                Description = "旧格式谱面导入时自动转换。", Glyph = "\uE8AB",
+                Description = "旧格式谱面导入时自动转换。",
                 Kind = SettingKind.Toggle, Default = "开",
             },
             new SettingSpec
             {
-                Key = "library.double-click", Title = "双击卡片进入编辑", Glyph = "\uE70D",
+                Key = "library.double-click", Title = "双击卡片进入编辑",
                 Kind = SettingKind.Toggle, Default = "开",
             },
         ]),
@@ -688,29 +688,28 @@ public sealed partial class LandingPage : UserControl
             new SettingSpec
             {
                 Key = "library.card-size", Title = "谱面库卡片大小",
-                Description = "调节谱面库宫格中每张卡片的尺寸。", Glyph = "\uE8B7",
+                Description = "调节谱面库宫格中每张卡片的尺寸。",
                 Kind = SettingKind.Slider, SliderMin = 200, SliderMax = 520, SliderDefault = 210,
                 SliderFormat = v => $"{v:0} × {v * 150.0 / 210.0:0}",
             },
             new SettingSpec
             {
                 Key = "library.sort", Title = "排序方式",
-                Description = "选择谱面库的排序字段。", Glyph = "\uE8B7",
+                Description = "选择谱面库的排序字段。",
                 Kind = SettingKind.Combo,
                 Options = ["名称", "修改日期", "大小", "时长", "物量", "判定线量", "噪域量"],
                 Default = "修改日期",
-                OnPopup = null,
             },
             new SettingSpec
             {
                 Key = "library.sort-order", Title = "排序方向",
-                Description = "升序或降序。", Glyph = "\uE8B7",
+                Description = "升序或降序。",
                 Kind = SettingKind.Combo, Options = ["升序", "降序"], Default = "降序",
             },
             new SettingSpec
             {
                 Key = "library.remember-sort", Title = "根据上次程序关闭时的样式更改排序方式",
-                Description = "记住上次关闭时的排序设置。", Glyph = "\uE8B7",
+                Description = "记住上次关闭时的排序设置。",
                 Kind = SettingKind.Toggle, Default = "开",
             },
         ]),
@@ -722,32 +721,32 @@ public sealed partial class LandingPage : UserControl
         [
             new SettingSpec
             {
-                Key = "editor.auto-save", Title = "自动保存", Glyph = "\uE74D",
+                Key = "editor.auto-save", Title = "自动保存",
                 Kind = SettingKind.Toggle, Default = "开",
             },
             new SettingSpec
             {
                 Key = "editor.save-timing", Title = "选择程序应该在何时保存你的修改",
-                Description = "固定时间间隔或立即保存。", Glyph = "\uE74D",
+                Description = "固定时间间隔或立即保存。",
                 Kind = SettingKind.Combo, Options = ["固定时间间隔", "立即"], Default = "立即",
                 DependsOnKey = "editor.auto-save", DependsOnValue = "开",
             },
             new SettingSpec
             {
-                Key = "editor.save-interval", Title = "时间间隔", Glyph = "\uE74D",
+                Key = "editor.save-interval", Title = "时间间隔",
                 Kind = SettingKind.Slider, SliderMin = 1, SliderMax = 60, SliderDefault = 5,
                 SliderSuffix = "分钟",
                 DependsOnKey = "editor.save-timing", DependsOnValue = "固定时间间隔",
             },
             new SettingSpec
             {
-                Key = "editor.save-target", Title = "保存对象", Glyph = "\uE74D",
+                Key = "editor.save-target", Title = "保存对象",
                 Kind = SettingKind.Combo, Options = ["当前谱面", "所有打开的谱面"], Default = "当前谱面",
                 DependsOnKey = "editor.save-timing", DependsOnValue = "固定时间间隔",
             },
             new SettingSpec
             {
-                Key = "editor.save-method", Title = "自动保存方法", Glyph = "\uE74D",
+                Key = "editor.save-method", Title = "自动保存方法",
                 Kind = SettingKind.Combo,
                 Options = ["覆盖", "添加Unix时间戳", "添加格式化时间戳"], Default = "覆盖",
                 DependsOnKey = "editor.auto-save", DependsOnValue = "开",
@@ -757,7 +756,7 @@ public sealed partial class LandingPage : UserControl
         [
             new SettingSpec
             {
-                Key = "editor.workspace", Title = "工作区形态", Glyph = "\uE7B3",
+                Key = "editor.workspace", Title = "工作区形态",
                 Kind = SettingKind.Combo,
                 Options = ["双区-音符在左", "双区-音符在右", "单区-仅音符", "单区-仅事件"],
                 Default = "双区-音符在左",
@@ -765,58 +764,58 @@ public sealed partial class LandingPage : UserControl
             new SettingSpec
             {
                 Key = "editor.show-preview", Title = "工作区后方显示实时预览",
-                Description = "关闭后仍然可以弹出独立窗口。", Glyph = "\uE7B3",
+                Description = "关闭后仍然可以弹出独立窗口。",
                 Kind = SettingKind.Toggle, Default = "开",
             },
             new SettingSpec
             {
-                Key = "editor.preview-brightness", Title = "实时预览亮度", Glyph = "\uE7B3",
+                Key = "editor.preview-brightness", Title = "实时预览亮度",
                 Kind = SettingKind.Slider, SliderMin = 0, SliderMax = 100, SliderDefault = 50,
                 DependsOnKey = "editor.show-preview", DependsOnValue = "开",
             },
             new SettingSpec
             {
-                Key = "editor.show-background", Title = "工作区后方显示谱面背景", Glyph = "\uE7B3",
+                Key = "editor.show-background", Title = "工作区后方显示谱面背景",
                 Kind = SettingKind.Toggle, Default = "开",
             },
             new SettingSpec
             {
-                Key = "editor.background-brightness", Title = "背景亮度", Glyph = "\uE7B3",
+                Key = "editor.background-brightness", Title = "背景亮度",
                 Kind = SettingKind.Slider, SliderMin = 0, SliderMax = 100, SliderDefault = 50,
                 DependsOnKey = "editor.show-background", DependsOnValue = "开",
             },
             new SettingSpec
             {
                 Key = "editor.remember-view", Title = "编辑器记忆上次关闭该谱面时的“视图”设置",
-                Glyph = "\uE7B3", Kind = SettingKind.Toggle, Default = "开",
+                Kind = SettingKind.Toggle, Default = "开",
             },
         ]),
         new("实时预览",
         [
-            new SettingSpec { Key = "editor.show-line", Title = "显示线号", Glyph = "\uE7B3", Kind = SettingKind.Toggle, Default = "开" },
-            new SettingSpec { Key = "editor.show-game-ui", Title = "显示游戏界面", Glyph = "\uE7B3", Kind = SettingKind.Toggle, Default = "开" },
-            new SettingSpec { Key = "editor.hit-fx", Title = "打击特效", Glyph = "\uE7B3", Kind = SettingKind.Toggle, Default = "开" },
-            new SettingSpec { Key = "editor.line-color", Title = "普通判定线颜色", Glyph = "\uE7B3", Kind = SettingKind.Combo, Options = ["白", "金"], Default = "白" },
-            new SettingSpec { Key = "editor.current-line-emphasis", Title = "当前判定线颜色强调", Glyph = "\uE7B3", Kind = SettingKind.Toggle, Default = "开" },
-            new SettingSpec { Key = "editor.current-line-direction", Title = "当前判定线方向指示", Glyph = "\uE7B3", Kind = SettingKind.Toggle, Default = "开" },
+            new SettingSpec { Key = "editor.show-line", Title = "显示线号", Kind = SettingKind.Toggle, Default = "开" },
+            new SettingSpec { Key = "editor.show-game-ui", Title = "显示游戏界面", Kind = SettingKind.Toggle, Default = "开" },
+            new SettingSpec { Key = "editor.hit-fx", Title = "打击特效", Kind = SettingKind.Toggle, Default = "开" },
+            new SettingSpec { Key = "editor.line-color", Title = "普通判定线颜色", Kind = SettingKind.Combo, Options = ["白", "金"], Default = "白" },
+            new SettingSpec { Key = "editor.current-line-emphasis", Title = "当前判定线颜色强调", Kind = SettingKind.Toggle, Default = "开" },
+            new SettingSpec { Key = "editor.current-line-direction", Title = "当前判定线方向指示", Kind = SettingKind.Toggle, Default = "开" },
         ]),
         new("杂项",
         [
-            new SettingSpec { Key = "editor.show-tip", Title = "右下角展示Tip", Glyph = "\uE7B3", Kind = SettingKind.Toggle, Default = "开" },
+            new SettingSpec { Key = "editor.show-tip", Title = "右下角展示Tip", Kind = SettingKind.Toggle, Default = "开" },
             new SettingSpec
             {
-                Key = "editor.scroll-mode", Title = "鼠标滚轮滚动速度", Glyph = "\uE7B3",
+                Key = "editor.scroll-mode", Title = "鼠标滚轮滚动速度",
                 Kind = SettingKind.Combo, Options = ["一次一根横线", "自定义"], Default = "自定义",
             },
             new SettingSpec
             {
-                Key = "editor.scroll-speed", Title = "滚动速度", Glyph = "\uE7B3",
+                Key = "editor.scroll-speed", Title = "滚动速度",
                 Kind = SettingKind.Slider, SliderMin = 1, SliderMax = 10, SliderDefault = 5,
                 DependsOnKey = "editor.scroll-mode", DependsOnValue = "自定义",
             },
             new SettingSpec
             {
-                Key = "editor.scroll-by-rate", Title = "根据播放倍速调整鼠标滚动速度", Glyph = "\uE7B3",
+                Key = "editor.scroll-by-rate", Title = "根据播放倍速调整鼠标滚动速度",
                 Kind = SettingKind.Toggle, Default = "开",
                 DependsOnKey = "editor.scroll-mode", DependsOnValue = "自定义",
             },
@@ -825,23 +824,38 @@ public sealed partial class LandingPage : UserControl
 
     private async void ShowColorPicker()
     {
-        var dialog = SettingDialogs.CreateColorPicker();
-        dialog.XamlRoot = XamlRoot;
-        await dialog.ShowAsync();
+        // async void 无调用方等待：异常必须就地捕获，否则会终止进程。
+        try
+        {
+            var dialog = SettingDialogs.CreateColorPicker();
+            dialog.XamlRoot = XamlRoot;
+            await dialog.ShowAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"颜色选择器打开失败: {ex}");
+        }
     }
 
     private async void ShowSkinManager()
     {
-        var skins = App.LandingWindow is null
-            ? []
-            : App.LandingWindow.SharedSkins.Skins.Select(s => $"{s.Info.Name} · {s.Info.Author}").ToList();
-        var dialog = SettingDialogs.CreateSkinManager(
-            skins,
-            () => ImportSkinRequested?.Invoke(this, EventArgs.Empty),
-            () => ApplySkinRequested?.Invoke(this, EventArgs.Empty),
-            () => DeleteSkinRequested?.Invoke(this, EventArgs.Empty));
-        dialog.XamlRoot = XamlRoot;
-        await dialog.ShowAsync();
+        try
+        {
+            var skins = App.LandingWindow is null
+                ? []
+                : App.LandingWindow.SharedSkins.Skins.Select(s => $"{s.Info.Name} · {s.Info.Author}").ToList();
+            var dialog = SettingDialogs.CreateSkinManager(
+                skins,
+                () => ImportSkinRequested?.Invoke(this, EventArgs.Empty),
+                () => ApplySkinRequested?.Invoke(this, EventArgs.Empty),
+                () => DeleteSkinRequested?.Invoke(this, EventArgs.Empty));
+            dialog.XamlRoot = XamlRoot;
+            await dialog.ShowAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"资源包管理窗口打开失败: {ex}");
+        }
     }
 
     /// <summary>菜单项点击：父项展开并切首子页，普通项直接切换页面。</summary>

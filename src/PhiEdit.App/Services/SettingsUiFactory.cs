@@ -1,6 +1,5 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 
 namespace PhiEdit.App.Services;
@@ -24,8 +23,6 @@ public sealed class SettingSpec
     public required string Key { get; init; }
     public required string Title { get; init; }
     public string Description { get; init; } = string.Empty;
-    public string Glyph { get; init; } = "\uE713";
-
     public SettingKind Kind { get; init; } = SettingKind.Info;
 
     /// <summary>下拉选项或开关当前值文本。</summary>
@@ -48,11 +45,6 @@ public sealed class SettingSpec
     /// <summary>弹出式窗口动作。</summary>
     public Action? OnPopup { get; init; }
 
-    /// <summary>
-    /// 视觉分组标识：同组卡片连续排列时合并为一个整体卡片外观
-    /// （中间卡片无间距、无圆角，看起来像同一个卡片的多行）。
-    /// </summary>
-    public string? VisualGroup { get; init; }
 }
 
 /// <summary>
@@ -65,6 +57,7 @@ public sealed class SettingsPageBuilder
     private readonly List<SettingSpec> _specs;
     private readonly Dictionary<string, Border> _cards = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Control> _controls = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, SettingSpec> _specByKey = new(StringComparer.Ordinal);
     // 每组记录父行与子行，用于在依赖显隐变化后动态决定父行是否高亮。
     private readonly List<(Border Parent, List<Border> Children)> _groups = [];
 
@@ -72,6 +65,10 @@ public sealed class SettingsPageBuilder
     {
         _host = host;
         _specs = specs.ToList();
+        foreach (var spec in _specs)
+        {
+            _specByKey[spec.Key] = spec;
+        }
     }
 
     /// <summary>生成全部卡片并应用初始依赖状态。</summary>
@@ -81,7 +78,6 @@ public sealed class SettingsPageBuilder
         _groups.Clear();
 
         // 自动按依赖关系分组：父项与其所有层级的后代归入同一视觉卡片。
-        var byKey = _specs.ToDictionary(s => s.Key, StringComparer.Ordinal);
         var dependentParents = _specs
             .Where(s => s.DependsOnKey is not null)
             .Select(s => s.DependsOnKey!)
@@ -92,7 +88,7 @@ public sealed class SettingsPageBuilder
             var current = spec;
             var visited = new HashSet<string>(StringComparer.Ordinal);
             while (current.DependsOnKey is not null &&
-                   byKey.TryGetValue(current.DependsOnKey, out var parent) &&
+                   _specByKey.TryGetValue(current.DependsOnKey, out var parent) &&
                    visited.Add(current.Key))
             {
                 current = parent;
@@ -102,7 +98,6 @@ public sealed class SettingsPageBuilder
 
         string GroupOf(SettingSpec spec)
         {
-            if (spec.VisualGroup is not null) return spec.VisualGroup;
             if (spec.DependsOnKey is not null) return RootAncestor(spec);
             if (dependentParents.Contains(spec.Key)) return spec.Key;
             return string.Empty;
@@ -178,6 +173,13 @@ public sealed class SettingsPageBuilder
         RefreshDependencies();
     }
 
+    /// <summary>控件变更统一入口：写入设置存储并刷新依赖项。</summary>
+    private void OnControlChanged(string key)
+    {
+        SettingsStore.Set(key, ValueOf(key));
+        RefreshDependencies();
+    }
+
     /// <summary>读取控件当前值：开关为"开"/"关"，下拉为选中项，滑动条为数值文本。</summary>
     private string ValueOf(string key)
     {
@@ -230,8 +232,7 @@ public sealed class SettingsPageBuilder
 
     private bool IsVisibleChain(string key)
     {
-        var spec = _specs.FirstOrDefault(s => s.Key == key);
-        if (spec is null)
+        if (!_specByKey.TryGetValue(key, out var spec))
         {
             return true;
         }
@@ -309,14 +310,14 @@ public sealed class SettingsPageBuilder
             {
                 var toggle = new ToggleSwitch
                 {
-                    IsOn = spec.Default == "开",
+                    IsOn = SettingsStore.Get(spec.Key, spec.Default) == "开",
                     OnContent = "开",
                     OffContent = "关",
                     MinWidth = 0,
                     HorizontalAlignment = HorizontalAlignment.Right,
                     VerticalAlignment = VerticalAlignment.Center,
                 };
-                toggle.Toggled += (_, _) => RefreshDependencies();
+                toggle.Toggled += (_, _) => OnControlChanged(spec.Key);
                 right.Children.Add(toggle);
                 _controls[spec.Key] = toggle;
                 break;
@@ -335,9 +336,10 @@ public sealed class SettingsPageBuilder
                 {
                     combo.Items.Add(option);
                 }
-                var index = Array.IndexOf(spec.Options, spec.Default);
+                var initial = SettingsStore.Get(spec.Key, spec.Default);
+                var index = Array.IndexOf(spec.Options, initial);
                 combo.SelectedIndex = index >= 0 ? index : 0;
-                combo.SelectionChanged += (_, _) => RefreshDependencies();
+                combo.SelectionChanged += (_, _) => OnControlChanged(spec.Key);
                 right.Children.Add(combo);
                 _controls[spec.Key] = combo;
                 break;
@@ -348,7 +350,7 @@ public sealed class SettingsPageBuilder
                 {
                     Minimum = spec.SliderMin,
                     Maximum = spec.SliderMax,
-                    Value = spec.SliderDefault,
+                    Value = SettingsStore.GetNumber(spec.Key, spec.SliderDefault),
                     Width = 220,
                     VerticalAlignment = VerticalAlignment.Center,
                 };
@@ -359,7 +361,11 @@ public sealed class SettingsPageBuilder
                     Foreground = SecondaryBrush,
                     VerticalAlignment = VerticalAlignment.Center,
                 };
-                slider.ValueChanged += (_, args) => value.Text = FormatSlider(spec, args.NewValue);
+                slider.ValueChanged += (_, args) =>
+                {
+                    value.Text = FormatSlider(spec, args.NewValue);
+                    OnControlChanged(spec.Key);
+                };
                 right.Children.Add(slider);
                 right.Children.Add(value);
                 _controls[spec.Key] = slider;

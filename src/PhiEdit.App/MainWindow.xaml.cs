@@ -24,6 +24,9 @@ public sealed partial class MainWindow : Window
     private readonly ChartLibraryStore _library = new();
     private readonly HashSet<string> _durationComputed = new();
 
+    /// <summary>右下角非打断提醒的自动关闭计时器。</summary>
+    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _toastTimer;
+
     /// <summary>主界面持有的皮肤会话：皮肤库与主界面设置页共用，编辑器窗口从中复制。</summary>
     private readonly EditorSession _skinSession = new();
     private readonly List<NoteSkin> _skinItems = new();
@@ -38,6 +41,10 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         App.LandingWindow = this;
+
+        _toastTimer = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
+        _toastTimer.Interval = TimeSpan.FromSeconds(4);
+        _toastTimer.Tick += (_, _) => HideToast();
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBarHost);
@@ -76,6 +83,8 @@ public sealed partial class MainWindow : Window
         Landing.ConvertToPezpRequested += (_, _) => _ = ConvertPezToProject();
         Landing.ResourcePackRequested += (_, _) => _ = PickResourcePack();
         Landing.DebugWarningRequested += (_, _) => _ = ShowDebugWarning();
+        Landing.DebugToastRequested += (_, _) => ShowToast("这是一条非打断性提醒，将在数秒后自动关闭。", 6);
+        Landing.DebugErrorRequested += (_, _) => _ = ShowDebugError();
         Landing.DebugCreateBrokenRequested += (_, _) => _ = CreateBrokenProject();
         Landing.BpmView.PickAudioRequested += (_, _) => _ = PickBpmSource();
 
@@ -158,15 +167,25 @@ public sealed partial class MainWindow : Window
         }
         try
         {
-            var mode = PhiEdit.App.Services.SettingsStore.Get("library.import-mode");
-            if (mode == "每次都询问")
+            var isProject = Path.GetExtension(file.Path).Equals(ProjectStore.Extension, StringComparison.OrdinalIgnoreCase);
+            string? mode = null;
+            if (isProject)
             {
-                var asked = await AskImportMode();
-                if (asked is null)
+                mode = PhiEdit.App.Services.SettingsStore.Get("library.import-mode");
+                if (mode == "每次都询问")
                 {
-                    return;
+                    var asked = await AskImportMode();
+                    if (asked is null)
+                    {
+                        return;
+                    }
+                    mode = asked;
                 }
-                mode = asked;
+            }
+            else
+            {
+                // 非 .pezp 一律转为 .pezp 直接存库，不链接；不弹询问，改用非打断提醒。
+                ShowToast("该谱面不是 .pezp 工程，将直接转为 .pezp 导入谱面库（不链接）。");
             }
             var item = _library.Import(file.Path, mode);
             RefreshLibraryList();
@@ -252,6 +271,39 @@ public sealed partial class MainWindow : Window
         if (file is not null)
         {
             Landing.SetResourcePack(file.Path);
+        }
+    }
+
+    /// <summary>
+    /// 右下角非打断提醒：显示后数秒自动关闭，不阻挡其他操作。
+    /// 与打断性警告/报错（ContentDialog）区分使用。
+    /// </summary>
+    private void ShowToast(string message, int seconds = 4)
+    {
+        ToastText.Text = message;
+        ToastHost.Visibility = Visibility.Visible;
+        _toastTimer.Interval = TimeSpan.FromSeconds(Math.Max(1, seconds));
+        _toastTimer.Stop();
+        _toastTimer.Start();
+    }
+
+    private void HideToast()
+    {
+        _toastTimer.Stop();
+        ToastHost.Visibility = Visibility.Collapsed;
+    }
+
+    private async Task ShowDebugError()
+    {
+        try
+        {
+            var dialog = SettingDialogs.CreateError("错误", "这是一个调试用报错弹窗，用于验证红色加粗标题与强制红色强调按钮的显示效果。");
+            dialog.XamlRoot = Content.XamlRoot;
+            await dialog.ShowAsync();
+        }
+        catch (Exception exception)
+        {
+            Landing.DebugStatus = $"弹窗失败：{exception.Message}";
         }
     }
 

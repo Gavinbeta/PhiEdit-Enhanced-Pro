@@ -110,6 +110,8 @@ public sealed partial class LandingPage : UserControl
     public event EventHandler? ConvertToPezpRequested;
     public event EventHandler? ResourcePackRequested;
     public event EventHandler? DebugWarningRequested;
+    public event EventHandler? DebugToastRequested;
+    public event EventHandler? DebugErrorRequested;
     public event EventHandler? DebugCreateBrokenRequested;
 
     private readonly List<LibraryCard> _libraryCards = new();
@@ -1147,6 +1149,8 @@ public sealed partial class LandingPage : UserControl
     }
 
     private void OnDebugWarningClick(object sender, RoutedEventArgs e) => DebugWarningRequested?.Invoke(this, EventArgs.Empty);
+    private void OnDebugToastClick(object sender, RoutedEventArgs e) => DebugToastRequested?.Invoke(this, EventArgs.Empty);
+    private void OnDebugErrorClick(object sender, RoutedEventArgs e) => DebugErrorRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnDebugCreateBrokenClick(object sender, RoutedEventArgs e) => DebugCreateBrokenRequested?.Invoke(this, EventArgs.Empty);
 

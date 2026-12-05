@@ -23,5 +23,15 @@
 
         <!-- 主界面：谱面库 / 开始 / 渲染 / 设置 / 关于 -->
         <views:LandingPage x:Name="Landing" Grid.Row="1" />
+
+        <!-- 非打断性提醒：右下角显示，数秒后自动关闭，不阻挡其他操作 -->
+        <Border x:Name="ToastHost" Grid.RowSpan="2" Visibility="Collapsed"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,24"
+                MaxWidth="380" MinWidth="240" Padding="16,12" CornerRadius="8"
+                Background="{ThemeResource ElevatedBrush}"
+                BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1">
+            <TextBlock x:Name="ToastText" Text="" FontSize="13" TextWrapping="Wrap"
+                       Foreground="{ThemeResource TextPrimaryBrush}" />
+        </Border>
     </Grid>
 </Window>

@@ -12,6 +12,41 @@ public static class SettingDialogs
     private static Brush SecondaryBrush =>
         (Brush)Application.Current.Resources["TextSecondaryBrush"];
 
+    /// <summary>
+    /// 报错专用红色：忽略系统强调色设置，强制固定红色。
+    /// 用于报错弹窗的标题与确认按钮。
+    /// </summary>
+    private static SolidColorBrush ErrorBrush => new(Microsoft.UI.ColorHelper.FromArgb(0xFF, 0xE8, 0x11, 0x23));
+
+    /// <summary>
+    /// 创建报错弹窗：标题红色加粗，确认按钮强调色强制为红色（忽略系统设置）。
+    /// 属于打断性弹窗，必须关闭后才能操作其他内容。
+    /// </summary>
+    public static ContentDialog CreateError(string title, string message)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = new TextBlock
+            {
+                Text = title,
+                FontSize = 20,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = ErrorBrush,
+            },
+            Content = message,
+            PrimaryButtonText = "确定",
+            DefaultButton = ContentDialogButton.Primary,
+        };
+        // 覆盖该弹窗范围内的强调色资源，使确认按钮强制红色，不受系统主题色影响。
+        dialog.Resources["AccentButtonBackground"] = ErrorBrush;
+        dialog.Resources["AccentButtonBackgroundPointerOver"] = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0xFF, 0xC9, 0x0E, 0x1D));
+        dialog.Resources["AccentButtonBackgroundPressed"] = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0xFF, 0xA8, 0x0A, 0x18));
+        dialog.Resources["AccentButtonForeground"] = new SolidColorBrush(Microsoft.UI.Colors.White);
+        dialog.Resources["AccentButtonForegroundPointerOver"] = new SolidColorBrush(Microsoft.UI.Colors.White);
+        dialog.Resources["AccentButtonForegroundPressed"] = new SolidColorBrush(Microsoft.UI.Colors.White);
+        return dialog;
+    }
+
     /// <summary>系统选色器窗口（对应"自定义"弹出项）。</summary>
     public static ContentDialog CreateColorPicker()
     {

@@ -666,7 +666,6 @@ public sealed partial class LandingPage : UserControl
             },
             new SettingSpec
             {
-                VisualGroup = "editor.save",
                 Key = "editor.save-timing", Title = "选择程序应该在何时保存你的修改",
                 Description = "固定时间间隔或立即保存。", Glyph = "\uE74D",
                 Kind = SettingKind.Combo, Options = ["固定时间间隔", "立即"], Default = "立即",
@@ -674,7 +673,6 @@ public sealed partial class LandingPage : UserControl
             },
             new SettingSpec
             {
-                VisualGroup = "editor.save",
                 Key = "editor.save-interval", Title = "时间间隔", Glyph = "\uE74D",
                 Kind = SettingKind.Slider, SliderMin = 1, SliderMax = 60, SliderDefault = 5,
                 SliderSuffix = "分钟",
@@ -682,7 +680,6 @@ public sealed partial class LandingPage : UserControl
             },
             new SettingSpec
             {
-                VisualGroup = "editor.save",
                 Key = "editor.save-target", Title = "保存对象", Glyph = "\uE74D",
                 Kind = SettingKind.Combo, Options = ["当前谱面", "所有打开的谱面"], Default = "当前谱面",
                 DependsOnKey = "editor.save-timing", DependsOnValue = "固定时间间隔",

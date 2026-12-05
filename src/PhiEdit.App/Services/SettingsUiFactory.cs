@@ -76,16 +76,57 @@ public sealed class SettingsPageBuilder
     public void Build()
     {
         _host.Children.Clear();
+        // 自动按依赖关系分组：父项与其所有子项视为同一视觉组，
+        // 避免逐条手工标记导致遗漏（所有父子层级自动融合）。
+        var dependentParents = _specs
+            .Where(s => s.DependsOnKey is not null)
+            .Select(s => s.DependsOnKey!)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var byKey = _specs.ToDictionary(s => s.Key, StringComparer.Ordinal);
+
+        // 追溯到最顶层祖先：让父项与其所有层级的后代归入同一视觉组。
+        string RootAncestor(SettingSpec spec)
+        {
+            var current = spec;
+            var visited = new HashSet<string>(StringComparer.Ordinal);
+            while (current.DependsOnKey is not null &&
+                   byKey.TryGetValue(current.DependsOnKey, out var parent) &&
+                   visited.Add(current.Key))
+            {
+                current = parent;
+            }
+            return current.Key;
+        }
+
+        string GroupOf(SettingSpec spec)
+        {
+            if (spec.VisualGroup is not null)
+            {
+                return spec.VisualGroup;
+            }
+            if (spec.DependsOnKey is not null)
+            {
+                return RootAncestor(spec);
+            }
+            if (dependentParents.Contains(spec.Key))
+            {
+                return spec.Key;
+            }
+            return string.Empty;
+        }
+
         string? previousGroup = null;
         foreach (var spec in _specs)
         {
             var card = BuildCard(spec);
+            var group = GroupOf(spec);
             // 同组卡片紧贴前一张：用负上边距抵消前一张的下边距，视觉上融为一体。
-            if (spec.VisualGroup is not null && spec.VisualGroup == previousGroup)
+            if (group != string.Empty && group == previousGroup)
             {
                 card.Margin = new Thickness(0, -6, 0, 6);
             }
-            previousGroup = spec.VisualGroup;
+            previousGroup = group;
             _cards[spec.Key] = card;
             _host.Children.Add(card);
         }
@@ -157,21 +198,10 @@ public sealed class SettingsPageBuilder
             Tag = spec.Key,
         };
 
-        // 三列：图标 / 标题+说明（拉伸） / 右侧控件（右对齐）
+        // 两列：标题+说明（拉伸） / 右侧控件（右对齐）。设置页统一舍弃图标。
         var grid = new Grid { ColumnSpacing = 12 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        var icon = new FontIcon
-        {
-            Glyph = spec.Glyph,
-            FontSize = 18,
-            Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        Grid.SetColumn(icon, 0);
-        grid.Children.Add(icon);
 
         var textStack = new StackPanel
         {
@@ -181,7 +211,7 @@ public sealed class SettingsPageBuilder
         textStack.Children.Add(new TextBlock
         {
             Text = spec.Title,
-            FontSize = 13,
+            FontSize = 14,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = PrimaryBrush,
             TextWrapping = TextWrapping.Wrap,
@@ -196,7 +226,7 @@ public sealed class SettingsPageBuilder
                 TextWrapping = TextWrapping.Wrap,
             });
         }
-        Grid.SetColumn(textStack, 1);
+        Grid.SetColumn(textStack, 0);
         grid.Children.Add(textStack);
 
         var right = new StackPanel
@@ -206,7 +236,7 @@ public sealed class SettingsPageBuilder
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Right,
         };
-        Grid.SetColumn(right, 2);
+        Grid.SetColumn(right, 1);
         grid.Children.Add(right);
 
         switch (spec.Kind)
@@ -216,9 +246,8 @@ public sealed class SettingsPageBuilder
                 var toggle = new ToggleSwitch
                 {
                     IsOn = spec.Default == "开",
-                    OnContent = string.Empty,
-                    OffContent = string.Empty,
-                    MinWidth = 0,
+                    OnContent = "开",
+                    OffContent = "关",
                     VerticalAlignment = VerticalAlignment.Center,
                 };
                 toggle.Toggled += (_, _) => RefreshDependencies();
@@ -254,16 +283,15 @@ public sealed class SettingsPageBuilder
                     Minimum = spec.SliderMin,
                     Maximum = spec.SliderMax,
                     Value = spec.SliderDefault,
-                    Width = 240,
+                    Width = 220,
                     VerticalAlignment = VerticalAlignment.Center,
                 };
                 var value = new TextBlock
                 {
                     Text = FormatSlider(spec, slider.Value),
-                    FontSize = 12,
+                    FontSize = 13,
                     Foreground = SecondaryBrush,
                     VerticalAlignment = VerticalAlignment.Center,
-                    MinWidth = 72,
                 };
                 slider.ValueChanged += (_, args) => value.Text = FormatSlider(spec, args.NewValue);
                 right.Children.Add(slider);
@@ -273,14 +301,14 @@ public sealed class SettingsPageBuilder
             }
             case SettingKind.Action:
             {
-                var link = new FontIcon
+                // 舍弃图标，用纯文字箭头提示可弹出。
+                right.Children.Add(new TextBlock
                 {
-                    Glyph = "\uE8A7",
-                    FontSize = 14,
+                    Text = "›",
+                    FontSize = 18,
                     Foreground = SecondaryBrush,
                     VerticalAlignment = VerticalAlignment.Center,
-                };
-                right.Children.Add(link);
+                });
                 if (spec.OnPopup is not null)
                 {
                     card.Tapped += (_, _) => spec.OnPopup();

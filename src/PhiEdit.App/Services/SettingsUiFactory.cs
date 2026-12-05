@@ -47,6 +47,12 @@ public sealed class SettingSpec
 
     /// <summary>弹出式窗口动作。</summary>
     public Action? OnPopup { get; init; }
+
+    /// <summary>
+    /// 视觉分组标识：同组卡片连续排列时合并为一个整体卡片外观
+    /// （中间卡片无间距、无圆角，看起来像同一个卡片的多行）。
+    /// </summary>
+    public string? VisualGroup { get; init; }
 }
 
 /// <summary>
@@ -70,9 +76,16 @@ public sealed class SettingsPageBuilder
     public void Build()
     {
         _host.Children.Clear();
+        string? previousGroup = null;
         foreach (var spec in _specs)
         {
             var card = BuildCard(spec);
+            // 同组卡片紧贴前一张：用负上边距抵消前一张的下边距，视觉上融为一体。
+            if (spec.VisualGroup is not null && spec.VisualGroup == previousGroup)
+            {
+                card.Margin = new Thickness(0, -6, 0, 6);
+            }
+            previousGroup = spec.VisualGroup;
             _cards[spec.Key] = card;
             _host.Children.Add(card);
         }
@@ -144,9 +157,8 @@ public sealed class SettingsPageBuilder
             Tag = spec.Key,
         };
 
+        // 三列：图标 / 标题+说明（拉伸） / 右侧控件（右对齐）
         var grid = new Grid { ColumnSpacing = 12 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -161,31 +173,31 @@ public sealed class SettingsPageBuilder
         Grid.SetColumn(icon, 0);
         grid.Children.Add(icon);
 
-        var title = new TextBlock
+        var textStack = new StackPanel
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            Spacing = 2,
+        };
+        textStack.Children.Add(new TextBlock
         {
             Text = spec.Title,
             FontSize = 13,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = PrimaryBrush,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        Grid.SetColumn(title, 1);
-        grid.Children.Add(title);
-
+            TextWrapping = TextWrapping.Wrap,
+        });
         if (!string.IsNullOrEmpty(spec.Description))
         {
-            var desc = new TextBlock
+            textStack.Children.Add(new TextBlock
             {
                 Text = spec.Description,
-                FontSize = 11,
+                FontSize = 13,
                 Foreground = SecondaryBrush,
-                VerticalAlignment = VerticalAlignment.Center,
                 TextWrapping = TextWrapping.Wrap,
-                MaxWidth = 420,
-            };
-            Grid.SetColumn(desc, 2);
-            grid.Children.Add(desc);
+            });
         }
+        Grid.SetColumn(textStack, 1);
+        grid.Children.Add(textStack);
 
         var right = new StackPanel
         {
@@ -194,7 +206,7 @@ public sealed class SettingsPageBuilder
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Right,
         };
-        Grid.SetColumn(right, 4);
+        Grid.SetColumn(right, 2);
         grid.Children.Add(right);
 
         switch (spec.Kind)
@@ -216,7 +228,14 @@ public sealed class SettingsPageBuilder
             }
             case SettingKind.Combo:
             {
-                var combo = new ComboBox { Width = 180, VerticalAlignment = VerticalAlignment.Center };
+                // 宽度按最长选项估算，避免中文长文本被截断。
+                var longest = spec.Options.Length == 0 ? 8 : spec.Options.Max(o => o.Length);
+                var combo = new ComboBox
+                {
+                    MinWidth = Math.Clamp(longest * 15 + 52, 140, 420),
+                    MaxWidth = 420,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
                 foreach (var option in spec.Options)
                 {
                     combo.Items.Add(option);

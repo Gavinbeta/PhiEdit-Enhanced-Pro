@@ -54,7 +54,8 @@ public sealed partial class MainWindow : Window
                 HideToast();
                 return;
             }
-            ToastProgress.Value = 100 * (1 - _toastElapsed / _toastDuration);
+            var ratio = Math.Clamp(1 - _toastElapsed / _toastDuration, 0, 1);
+            ToastProgress.Width = Math.Max(0, ToastProgressTrack.ActualWidth * ratio);
         };
 
         ExtendsContentIntoTitleBar = true;
@@ -292,10 +293,11 @@ public sealed partial class MainWindow : Window
     private void ShowToast(string message, int seconds = 4)
     {
         ToastText.Text = message;
-        ToastProgress.Value = 100;
         _toastDuration = Math.Max(1, seconds);
         _toastElapsed = 0;
         ToastHost.Visibility = Visibility.Visible;
+        ToastHost.UpdateLayout();
+        ToastProgress.Width = ToastProgressTrack.ActualWidth;
         _toastTimer.Stop();
         _toastTimer.Start();
     }

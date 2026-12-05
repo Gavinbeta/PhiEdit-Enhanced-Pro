@@ -29,13 +29,14 @@
                 HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,56,24,0"
                 MaxWidth="380" MinWidth="240" Padding="16,12,16,10" CornerRadius="8"
                 Background="{ThemeResource ElevatedBrush}"
-                BorderBrush="{ThemeResource AccentBrush}" BorderThickness="1">
+                BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" BorderThickness="2">
             <StackPanel Spacing="8">
                 <TextBlock x:Name="ToastText" Text="" FontSize="13" TextWrapping="Wrap"
                            Foreground="{ThemeResource TextPrimaryBrush}" />
-                <ProgressBar x:Name="ToastProgress" Minimum="0" Maximum="100" Value="100"
-                             Height="3" HorizontalAlignment="Stretch"
-                             Foreground="{ThemeResource AccentBrush}" />
+                <Grid x:Name="ToastProgressTrack" Height="3" Background="{ThemeResource StrokeBrush}">
+                    <Border x:Name="ToastProgress" HorizontalAlignment="Left" VerticalAlignment="Stretch"
+                            Background="{ThemeResource AccentFillColorDefaultBrush}" Width="0" />
+                </Grid>
             </StackPanel>
         </Border>
     </Grid>

@@ -26,12 +26,24 @@
             </Grid>
         </Grid>
 
-        <!-- 工具栏 -->
+        <!-- 工具栏：选项卡分组功能（左对齐） -->
         <Border Grid.Row="1" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource StrokeBrush}"
                 BorderThickness="0,1,0,1">
-            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
-                          HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled">
-                <StackPanel Orientation="Horizontal" Padding="10,6" Spacing="2">
+            <StackPanel Padding="10,6" Spacing="6">
+                <!-- 选项卡栏 -->
+                <StackPanel Orientation="Horizontal" Spacing="0">
+                    <Button x:Name="ToolTabFile" Style="{StaticResource ToolbarTabSelectedStyle}"
+                            Click="OnToolTabClick" Tag="file" Content="文件" />
+                    <Button x:Name="ToolTabEdit" Style="{StaticResource ToolbarTabStyle}"
+                            Click="OnToolTabClick" Tag="edit" Content="编辑" />
+                    <Button x:Name="ToolTabPlay" Style="{StaticResource ToolbarTabStyle}"
+                            Click="OnToolTabClick" Tag="play" Content="播放" />
+                    <Button x:Name="ToolTabChart" Style="{StaticResource ToolbarTabStyle}"
+                            Click="OnToolTabClick" Tag="chart" Content="谱面" />
+                </StackPanel>
+
+                <!-- 文件 -->
+                <StackPanel x:Name="ToolPanelFile" Orientation="Horizontal" Spacing="2">
                     <Button x:Name="NewButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnNewClick"
                             ToolTipService.ToolTip="新建谱面">
                         <FontIcon Glyph="&#xE710;" FontSize="16" />
@@ -52,9 +64,10 @@
                             ToolTipService.ToolTip="导出谱面">
                         <FontIcon Glyph="&#xE896;" FontSize="16" />
                     </Button>
+                </StackPanel>
 
-                    <Rectangle Width="1" Height="20" Margin="8,0" Fill="{ThemeResource StrokeBrush}" />
-
+                <!-- 编辑 -->
+                <StackPanel x:Name="ToolPanelEdit" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
                     <Button x:Name="UndoButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnUndoClick"
                             ToolTipService.ToolTip="撤销 (Ctrl+Z)">
                         <FontIcon Glyph="&#xE7A7;" FontSize="16" />
@@ -63,9 +76,10 @@
                             ToolTipService.ToolTip="重做 (Ctrl+Y)">
                         <FontIcon Glyph="&#xE895;" FontSize="16" />
                     </Button>
+                </StackPanel>
 
-                    <Rectangle Width="1" Height="20" Margin="8,0" Fill="{ThemeResource StrokeBrush}" />
-
+                <!-- 播放 -->
+                <StackPanel x:Name="ToolPanelPlay" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
                     <Button x:Name="PlayButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnPlayClick"
                             ToolTipService.ToolTip="播放 / 暂停 (空格)">
                         <FontIcon x:Name="PlayGlyph" Glyph="&#xE768;" FontSize="16" />
@@ -82,37 +96,38 @@
                             ToolTipService.ToolTip="显示/隐藏编辑网格（透过网格查看实时预览）">
                         <FontIcon x:Name="GridOverlayGlyph" Glyph="&#xE8A4;" FontSize="16" />
                     </Button>
+                </StackPanel>
 
-                    <Rectangle Width="1" Height="20" Margin="8,0" Fill="{ThemeResource StrokeBrush}" />
-
+                <!-- 谱面 -->
+                <StackPanel x:Name="ToolPanelChart" Orientation="Horizontal" Spacing="6" Visibility="Collapsed">
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <TextBlock Text="判定线" Style="{StaticResource StatusTextStyle}" />
                         <ComboBox x:Name="LineSelector" MinWidth="130" SelectionChanged="OnLineSelectionChanged" />
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="10,0,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <TextBlock Text="事件层" Style="{StaticResource StatusTextStyle}" />
                         <StackPanel x:Name="LayerButtons" Orientation="Horizontal" Spacing="2" />
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="10,0,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <TextBlock Text="每拍细分数" Style="{StaticResource StatusTextStyle}" />
                         <NumberBox x:Name="DivisionBox" Width="76" Minimum="1" Maximum="32" SpinButtonPlacementMode="Hidden"
                                    ValueChanged="OnDivisionChanged" />
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="10,0,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <TextBlock Text="竖线数" Style="{StaticResource StatusTextStyle}" />
                         <NumberBox x:Name="GridCountBox" Width="76" Minimum="2" Maximum="101" SpinButtonPlacementMode="Hidden"
                                    ValueChanged="OnGridCountChanged" />
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="10,0,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <TextBlock Text="吸附竖线" Style="{StaticResource StatusTextStyle}" />
                         <ToggleSwitch x:Name="SnapToggle" IsOn="True" MinWidth="40" Toggled="OnSnapToggled" />
                     </StackPanel>
                     <Button x:Name="SettingsButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnSettingsClick"
-                            Margin="10,0,0,0" ToolTipService.ToolTip="设置">
+                            ToolTipService.ToolTip="设置">
                         <FontIcon Glyph="&#xE713;" FontSize="16" />
                     </Button>
                 </StackPanel>
-            </ScrollViewer>
+            </StackPanel>
         </Border>
 
         <!-- 主体：左侧编辑区（音符区 + 判定线区，从正中间分开），右侧属性面板 -->

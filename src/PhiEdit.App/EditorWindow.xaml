@@ -32,13 +32,13 @@
             <StackPanel Padding="10,6" Spacing="6">
                 <!-- 选项卡栏 -->
                 <StackPanel Orientation="Horizontal" Spacing="0">
-                    <Button x:Name="ToolTabFile" Style="{StaticResource ToolbarTabSelectedStyle}"
-                            Click="OnToolTabClick" Tag="file" Content="文件" />
-                    <Button x:Name="ToolTabEdit" Style="{StaticResource ToolbarTabStyle}"
+                    <ToggleButton x:Name="ToolTabFile" Style="{StaticResource EditorTabStyle}"
+                            Click="OnToolTabClick" Tag="file" Content="文件" IsChecked="True" />
+                    <ToggleButton x:Name="ToolTabEdit" Style="{StaticResource EditorTabStyle}"
                             Click="OnToolTabClick" Tag="edit" Content="编辑" />
-                    <Button x:Name="ToolTabPlay" Style="{StaticResource ToolbarTabStyle}"
+                    <ToggleButton x:Name="ToolTabPlay" Style="{StaticResource EditorTabStyle}"
                             Click="OnToolTabClick" Tag="play" Content="播放" />
-                    <Button x:Name="ToolTabChart" Style="{StaticResource ToolbarTabStyle}"
+                    <ToggleButton x:Name="ToolTabChart" Style="{StaticResource EditorTabStyle}"
                             Click="OnToolTabClick" Tag="chart" Content="谱面" />
                 </StackPanel>
 
@@ -148,11 +148,11 @@
                     BorderThickness="1,0,0,0">
                 <Grid RowDefinitions="Auto,*">
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Padding="8,8,8,4">
-                        <ToggleButton x:Name="TabEdit" Style="{StaticResource InspectorTabStyle}" Click="OnTabClick"
+                        <ToggleButton x:Name="TabEdit" Style="{StaticResource EditorTabStyle}" Click="OnTabClick"
                                       Tag="edit" IsChecked="True" Content="编辑" IsEnabled="False" />
-                        <ToggleButton x:Name="TabLines" Style="{StaticResource InspectorTabStyle}" Click="OnTabClick"
+                        <ToggleButton x:Name="TabLines" Style="{StaticResource EditorTabStyle}" Click="OnTabClick"
                                       Tag="lines" Content="判定线" />
-                        <ToggleButton x:Name="TabChart" Style="{StaticResource InspectorTabStyle}" Click="OnTabClick"
+                        <ToggleButton x:Name="TabChart" Style="{StaticResource EditorTabStyle}" Click="OnTabClick"
                                       Tag="chart" Content="谱面" />
                     </StackPanel>
 

@@ -1026,24 +1026,22 @@ public sealed partial class EditorWindow : Window
     /// <summary>切换顶部工具栏选项卡：只显示对应分组，选项卡左对齐、选中项高亮。</summary>
     private void OnToolTabClick(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button button)
+        if (sender is not ToggleButton button)
         {
             return;
         }
         var tag = button.Tag as string ?? "file";
-        var tabs = new Dictionary<string, (Button Tab, UIElement Panel)>
+        var tabs = new Dictionary<string, (ToggleButton Tab, UIElement Panel)>
         {
             ["file"] = (ToolTabFile, ToolPanelFile),
             ["edit"] = (ToolTabEdit, ToolPanelEdit),
             ["play"] = (ToolTabPlay, ToolPanelPlay),
             ["chart"] = (ToolTabChart, ToolPanelChart),
         };
-        var selectedStyle = (Style)Application.Current.Resources["ToolbarTabSelectedStyle"];
-        var normalStyle = (Style)Application.Current.Resources["ToolbarTabStyle"];
         foreach (var (key, (tab, panel)) in tabs)
         {
             var isSelected = key == tag;
-            tab.Style = isSelected ? selectedStyle : normalStyle;
+            tab.IsChecked = isSelected;
             panel.Visibility = isSelected ? Visibility.Visible : Visibility.Collapsed;
         }
     }

@@ -277,7 +277,6 @@ public sealed class SettingsPageBuilder
         {
             Text = spec.Title,
             FontSize = 14,
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = PrimaryBrush,
             TextWrapping = TextWrapping.Wrap,
         });

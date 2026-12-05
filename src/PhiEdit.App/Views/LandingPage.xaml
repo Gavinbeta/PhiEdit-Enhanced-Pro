@@ -423,7 +423,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <TextBlock Text="外观与个性化" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" />
+                                    <TextBlock Text="外观与个性化" FontSize="14" Foreground="{ThemeResource TextPrimaryBrush}" />
                                     <TextBlock Text="主题、音符资源包与界面显示" FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
                                 </StackPanel>
                                 <TextBlock Grid.Column="1" Text="›" FontSize="18" Foreground="{ThemeResource TextSecondaryBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" />
@@ -436,7 +436,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <TextBlock Text="谱面库首选项" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" />
+                                    <TextBlock Text="谱面库首选项" FontSize="14" Foreground="{ThemeResource TextPrimaryBrush}" />
                                     <TextBlock Text="卡片尺寸与谱面库显示" FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
                                 </StackPanel>
                                 <TextBlock Grid.Column="1" Text="›" FontSize="18" Foreground="{ThemeResource TextSecondaryBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" />
@@ -449,7 +449,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <TextBlock Text="存储" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" />
+                                    <TextBlock Text="存储" FontSize="14" Foreground="{ThemeResource TextPrimaryBrush}" />
                                     <TextBlock Text="工程资源与文件存储" FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
                                 </StackPanel>
                                 <TextBlock Grid.Column="1" Text="›" FontSize="18" Foreground="{ThemeResource TextSecondaryBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" />
@@ -462,7 +462,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <TextBlock Text="音频" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" />
+                                    <TextBlock Text="音频" FontSize="14" Foreground="{ThemeResource TextPrimaryBrush}" />
                                     <TextBlock Text="音频设备与输出设置" FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
                                 </StackPanel>
                                 <TextBlock Grid.Column="1" Text="›" FontSize="18" Foreground="{ThemeResource TextSecondaryBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" />
@@ -479,7 +479,7 @@
                     <Border Style="{StaticResource PanelCardStyle}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="版本信息" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock x:Name="AboutVersion" Text="v1.17.1_BETA34" FontSize="14"
+                            <TextBlock x:Name="AboutVersion" Text="v1.17.1_BETA35" FontSize="14"
                                        Foreground="{ThemeResource TextPrimaryBrush}" />
                             <TextBlock Text="基于 Re:PhiEdit Next 逻辑重制的原生 WinUI 3 制谱器。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />

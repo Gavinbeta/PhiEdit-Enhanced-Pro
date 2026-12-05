@@ -12,14 +12,36 @@ public enum ChartLibrarySource
 }
 
 /// <summary>
+/// 谱面条目与源文件的关联方式。
+/// </summary>
+public enum ChartLinkMode
+{
+    /// <summary>不链接：谱面工程直接存于库内，编辑器直接修改库文件。</summary>
+    None,
+    /// <summary>仅链接：库内不保存工程文件，只在配置中记录源文件绝对路径。</summary>
+    LinkOnly,
+    /// <summary>复制并链接：库内保存工程副本，同时记录源文件绝对路径。</summary>
+    CopyAndLink,
+}
+
+/// <summary>
 /// 谱面库中的一条记录。谱面文件副本存放在库目录下，索引以 JSON 持久化。
 /// </summary>
 public sealed class ChartLibraryItem
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
 
-    /// <summary>库目录内的谱面文件名（含扩展名）。</summary>
+    /// <summary>库目录内的谱面文件名（含扩展名）。仅链接模式为空。</summary>
     public string FileName { get; set; } = string.Empty;
+
+    /// <summary>谱面与源文件的关系。旧索引反序列化后为 None（不链接）。</summary>
+    public ChartLinkMode LinkMode { get; set; } = ChartLinkMode.None;
+
+    /// <summary>链接模式下源谱面文件的绝对路径。</summary>
+    public string LinkedPath { get; set; } = string.Empty;
+
+    /// <summary>软删除：不显示该谱面，但文件与配置保留。</summary>
+    public bool IsSoftDeleted { get; set; }
 
     /// <summary>来源标识：示例谱面的源文件名 / 导入时的原始文件名，用于去重。</summary>
     public string SourceKey { get; set; } = string.Empty;

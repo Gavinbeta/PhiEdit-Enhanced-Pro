@@ -33,7 +33,6 @@ internal static class NavTags
     public const string SettingsHome = "settings-home";
     public const string SettingsAppearance = "settings-appearance";
     public const string SettingsShortcuts = "settings-shortcuts";
-    public const string SettingsResources = "settings-resources";
     public const string SettingsLibrary = "settings-library";
     public const string SettingsEditor = "settings-editor";
     public const string SettingsRender = "settings-render";
@@ -101,6 +100,12 @@ public sealed partial class LandingPage : UserControl
     public event EventHandler? LibraryImportRequested;
     public event EventHandler? LibraryNewRequested;
     public event EventHandler<IReadOnlyList<ChartLibraryItem>>? LibraryExportRequested;
+    public event EventHandler? LibraryOpenLocationRequested;
+    public event EventHandler? LibraryExportAllRequested;
+    public event EventHandler? LibraryListLinksRequested;
+    public event EventHandler? LibraryCleanLinksRequested;
+    public event EventHandler? LibraryRemoveCopiedRequested;
+    public event EventHandler? LibraryChangeLocationRequested;
     public event EventHandler? ConvertToPezRequested;
     public event EventHandler? ConvertToPezpRequested;
     public event EventHandler? ResourcePackRequested;
@@ -271,7 +276,6 @@ public sealed partial class LandingPage : UserControl
         [NavTags.SettingsHome] = new(SettingsPanel, NavSettingsHome, true),
         [NavTags.SettingsAppearance] = new(SubPagePanel, NavSettingsAppearance, true),
         [NavTags.SettingsShortcuts] = new(SubPagePanel, NavSettingsShortcuts, true),
-        [NavTags.SettingsResources] = new(SubPagePanel, NavSettingsResources, true),
         [NavTags.SettingsLibrary] = new(SubPagePanel, NavSettingsLibrary, true),
         [NavTags.SettingsEditor] = new(SubPagePanel, NavSettingsEditor, true),
         [NavTags.SettingsRender] = new(SubPagePanel, NavSettingsRender, true),
@@ -293,7 +297,6 @@ public sealed partial class LandingPage : UserControl
     {
         [NavTags.SettingsAppearance] = ("外观与个性化", "调整界面主题、颜色与显示偏好。相关选项将在后续版本完善。"),
         [NavTags.SettingsShortcuts] = ("快捷键", "管理键盘快捷键。相关选项将在后续版本完善。"),
-        [NavTags.SettingsResources] = ("存储", "管理工程资源与文件存储。相关选项将在后续版本完善。"),
         [NavTags.SettingsLibrary] = ("谱面库首选项", "管理谱面库的导入、排序与显示方式。相关选项将在后续版本完善。"),
         [NavTags.SettingsEditor] = ("编辑器首选项", "调整编辑器网格、吸附与默认工具。相关选项将在后续版本完善。"),
         [NavTags.SettingsRender] = ("渲染首选项", "调整实时预览的分辨率与画面效果。相关选项将在后续版本完善。"),
@@ -415,7 +418,7 @@ public sealed partial class LandingPage : UserControl
             NavHome, NavLibrary, NavStart, NavRender, NavBpm, NavConvert,
             NavExit, NavAbout, NavHelp, NavHelpHome, NavHelpLibrary, NavHelpEditor,
             NavHelpRender, NavHelpAudio, NavSettings, NavSettingsHome, NavSettingsAppearance,
-            NavSettingsShortcuts, NavSettingsResources, NavSettingsLibrary, NavSettingsEditor, NavSettingsRender, NavSettingsAudio,
+            NavSettingsShortcuts, NavSettingsLibrary, NavSettingsEditor, NavSettingsRender, NavSettingsAudio,
             NavSettingsStability, NavSettingsNotify, NavSettingsUpdate, NavDebug,
         };
     }
@@ -521,7 +524,7 @@ public sealed partial class LandingPage : UserControl
     [
         NavTags.SettingsHome, NavTags.SettingsAppearance, NavTags.SettingsLibrary,
         NavTags.SettingsEditor, NavTags.SettingsRender, NavTags.SettingsShortcuts,
-        NavTags.SettingsResources, NavTags.SettingsAudio, NavTags.SettingsStability,
+        NavTags.SettingsAudio, NavTags.SettingsStability,
         NavTags.SettingsNotify, NavTags.SettingsUpdate,
     ];
 
@@ -538,10 +541,10 @@ public sealed partial class LandingPage : UserControl
         string[] targets = tag switch
         {
             NavTags.SettingsAppearance => [NavTags.SettingsStability],
-            NavTags.SettingsLibrary => [NavTags.SettingsResources, NavTags.SettingsStability],
+            NavTags.SettingsLibrary => [NavTags.SettingsStability],
             NavTags.SettingsEditor =>
             [
-                NavTags.SettingsResources, NavTags.SettingsStability,
+                NavTags.SettingsStability,
                 NavTags.SettingsShortcuts, NavTags.SettingsAudio,
             ],
             _ => [],
@@ -665,22 +668,69 @@ public sealed partial class LandingPage : UserControl
         [
             new SettingSpec
             {
-                Key = "library.import-mode", Title = "导入谱面时",
-                Description = "选择导入谱面的处理方式。",
+                Key = "library.import-mode", Title = "导入.pezp谱面工程文件时",
+                Description = "仅对 .pezp 工程生效；.pez/.zip 谱面包一律转为 .pezp 直接存库，不链接。",
                 Kind = SettingKind.Combo,
-                Options = ["链接到该谱面", "复制一份到谱面库存储并链接", "每次都询问"],
+                Options =
+                [
+                    "仅链接到该谱面", "复制一份到谱面库存储并链接", "复制一份但不链接", "每次都询问",
+                ],
                 Default = "复制一份到谱面库存储并链接",
-            },
-            new SettingSpec
-            {
-                Key = "library.auto-convert", Title = "导入谱面时自动转换为 .pezp 格式工程文件",
-                Description = "旧格式谱面导入时自动转换。",
-                Kind = SettingKind.Toggle, Default = "开",
             },
             new SettingSpec
             {
                 Key = "library.double-click", Title = "双击卡片进入编辑",
                 Kind = SettingKind.Toggle, Default = "开",
+            },
+            new SettingSpec
+            {
+                Key = "library.open-location", Title = "打开谱面库所在位置",
+                Description = "在系统资源管理器中打开谱面库文件夹。",
+                Kind = SettingKind.Action, OnPopup = OpenLibraryLocationRequested,
+            },
+            new SettingSpec
+            {
+                Key = "library.export-all", Title = "导出整个谱面库",
+                Description = "把整个谱面库文件夹打包到指定位置。",
+                Kind = SettingKind.Action, OnPopup = ExportWholeLibraryRequested,
+            },
+            new SettingSpec
+            {
+                Key = "library.list-links", Title = "列出当前所有谱面链接列表",
+                Description = "查看哪些条目包含链接及其源路径。",
+                Kind = SettingKind.Action, OnPopup = ListLibraryLinksRequested,
+            },
+            new SettingSpec
+            {
+                Key = "library.clean-links", Title = "清理失效的谱面链接",
+                Description = "处理源路径已不存在的链接。",
+                Kind = SettingKind.Action, OnPopup = CleanInvalidLinksRequested,
+            },
+            new SettingSpec
+            {
+                Key = "library.remove-copied", Title = "删除谱面库中所有导入时复制的谱面",
+                Description = "删除库内副本，保留链接（改为仅链接）。",
+                Kind = SettingKind.Action, OnPopup = RemoveCopiedChartsRequested,
+            },
+            new SettingSpec
+            {
+                Key = "library.change-location", Title = "更改谱面库位置",
+                Description = CurrentLibraryLocationDescription(),
+                Kind = SettingKind.Action, OnPopup = ChangeLibraryLocationRequested,
+            },
+            new SettingSpec
+            {
+                Key = "library.delete-mode", Title = "删除谱面库中文件时",
+                Kind = SettingKind.Combo,
+                Options = ["移动到回收站（若可能）", "直接删除", "软删除（不显示该谱面）"],
+                Default = "移动到回收站（若可能）",
+            },
+            new SettingSpec
+            {
+                Key = "library.delete-linked", Title = "同时删除链接的谱面（若可能）",
+                Kind = SettingKind.Toggle, Default = "关",
+                DependsOnKey = "library.delete-mode",
+                DependsOnValues = ["移动到回收站（若可能）", "直接删除"],
             },
         ]),
         new("查看与外观",
@@ -746,9 +796,8 @@ public sealed partial class LandingPage : UserControl
             },
             new SettingSpec
             {
-                Key = "editor.save-method", Title = "自动保存方法",
-                Kind = SettingKind.Combo,
-                Options = ["覆盖", "添加Unix时间戳", "添加格式化时间戳"], Default = "覆盖",
+                Key = "editor.save-overwrite-link", Title = "自动保存覆盖导入时“复制并链接”的谱面原文件（若为pezp）",
+                Kind = SettingKind.Toggle, Default = "开",
                 DependsOnKey = "editor.auto-save", DependsOnValue = "开",
             },
         ]),
@@ -836,6 +885,21 @@ public sealed partial class LandingPage : UserControl
             System.Diagnostics.Debug.WriteLine($"颜色选择器打开失败: {ex}");
         }
     }
+
+    private static string CurrentLibraryLocationDescription()
+    {
+        var root = App.LandingWindow?.SharedLibrary.Root;
+        return string.IsNullOrWhiteSpace(root)
+            ? "谱面库位置为空，无法进行任何谱面文件操作。请先设置谱面库位置。"
+            : $"当前位置：{root}";
+    }
+
+    private void OpenLibraryLocationRequested() => LibraryOpenLocationRequested?.Invoke(this, EventArgs.Empty);
+    private void ExportWholeLibraryRequested() => LibraryExportAllRequested?.Invoke(this, EventArgs.Empty);
+    private void ListLibraryLinksRequested() => LibraryListLinksRequested?.Invoke(this, EventArgs.Empty);
+    private void CleanInvalidLinksRequested() => LibraryCleanLinksRequested?.Invoke(this, EventArgs.Empty);
+    private void RemoveCopiedChartsRequested() => LibraryRemoveCopiedRequested?.Invoke(this, EventArgs.Empty);
+    private void ChangeLibraryLocationRequested() => LibraryChangeLocationRequested?.Invoke(this, EventArgs.Empty);
 
     private async void ShowSkinManager()
     {

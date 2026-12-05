@@ -26,6 +26,9 @@ namespace PhiEdit.App;
 
 public sealed partial class EditorWindow : Window
 {
+    /// <summary>谱面文件保存成功后触发，参数为保存的文件路径。</summary>
+    public event EventHandler<string>? FileSaved;
+
     /// <param name="chartPath">要打开的谱面文件路径；null 或不存在时新建空谱面。</param>
     public EditorWindow(string? chartPath = null)
     {
@@ -2186,6 +2189,7 @@ public sealed partial class EditorWindow : Window
                 ProjectStore.Save(path!, project);
                 _session.Document.IsDirty = false;
                 StatusReadout.Text = $"已保存 {Path.GetFileName(path!)}";
+                FileSaved?.Invoke(this, path!);
             }
             catch (Exception exception)
             {

@@ -76,7 +76,6 @@
                     <local:SidebarItemView x:Name="NavSettingsEditor" ItemTag="settings-editor" Glyph="&#xE70D;" Label="编辑器首选项" Depth="1" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavSettingsRender" ItemTag="settings-render" Glyph="&#xE7B3;" Label="渲染首选项" Depth="1" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavSettingsShortcuts" ItemTag="settings-shortcuts" Glyph="&#xE9E9;" Label="快捷键" Depth="1" ItemClicked="OnSidebarItemClicked" />
-                    <local:SidebarItemView x:Name="NavSettingsResources" ItemTag="settings-resources" Glyph="&#xE838;" Label="存储" Depth="1" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavSettingsAudio" ItemTag="settings-audio" Glyph="&#xE767;" Label="音频" Depth="1" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavSettingsStability" ItemTag="settings-stability" Glyph="&#xE946;" Label="性能、纠错与稳定性" Depth="1" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavSettingsNotify" ItemTag="settings-notify" Glyph="&#xE7E8;" Label="消息与提醒" Depth="1" ItemClicked="OnSidebarItemClicked" />
@@ -442,19 +441,6 @@
                                 <TextBlock Grid.Column="1" Text="›" FontSize="18" Foreground="{ThemeResource TextSecondaryBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" />
                             </Grid>
                         </Border>
-                        <Border Style="{StaticResource SettingsLinkCardStyle}" Tag="settings-resources" Tapped="OnSettingsHomeCardTapped">
-                            <Grid ColumnSpacing="12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <TextBlock Text="存储" FontSize="14" Foreground="{ThemeResource TextPrimaryBrush}" />
-                                    <TextBlock Text="工程资源与文件存储" FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}" />
-                                </StackPanel>
-                                <TextBlock Grid.Column="1" Text="›" FontSize="18" Foreground="{ThemeResource TextSecondaryBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                            </Grid>
-                        </Border>
                         <Border Style="{StaticResource SettingsLinkCardStyle}" Tag="settings-audio" Tapped="OnSettingsHomeCardTapped">
                             <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
@@ -479,7 +465,7 @@
                     <Border Style="{StaticResource PanelCardStyle}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="版本信息" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock x:Name="AboutVersion" Text="v1.17.1_BETA39" FontSize="14"
+                            <TextBlock x:Name="AboutVersion" Text="v1.18.0_BETA1" FontSize="14"
                                        Foreground="{ThemeResource TextPrimaryBrush}" />
                             <TextBlock Text="基于 Re:PhiEdit Next 逻辑重制的原生 WinUI 3 制谱器。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />

@@ -1,4 +1,4 @@
-using System.IO.Compression;
+﻿using System.IO.Compression;
 using System.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -31,6 +31,9 @@ public sealed partial class MainWindow : Window
     /// <summary>供编辑器窗口同步的共享皮肤库。</summary>
     public NoteSkinLibrary SharedSkins => _skinSession.Skins;
 
+    /// <summary>供设置页读取/操作的共享谱面库。</summary>
+    public ChartLibraryStore SharedLibrary => _library;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -61,8 +64,14 @@ public sealed partial class MainWindow : Window
         Landing.LandingSkinSelectionChanged += (_, _) => UpdateSkinPreview();
         Landing.LibraryImportRequested += (_, _) => _ = ImportToLibrary();
         Landing.LibraryNewRequested += (_, _) => App.OpenEditor(null);
-        Landing.LibraryOpenRequested += (_, item) => _ = OpenChartChecked(_library.GetPath(item));
+        Landing.LibraryOpenRequested += (_, item) => _ = OpenLibraryChart(item);
         Landing.LibraryExportRequested += (_, items) => _ = ExportFromLibrary(items);
+        Landing.LibraryOpenLocationRequested += (_, _) => OpenLibraryLocation();
+        Landing.LibraryExportAllRequested += (_, _) => _ = ExportWholeLibrary();
+        Landing.LibraryListLinksRequested += (_, _) => _ = ListLibraryLinks();
+        Landing.LibraryCleanLinksRequested += (_, _) => _ = CleanInvalidLibraryLinks();
+        Landing.LibraryRemoveCopiedRequested += (_, _) => _ = RemoveCopiedLibraryCharts();
+        Landing.LibraryChangeLocationRequested += (_, _) => _ = ChangeLibraryLocation();
         Landing.ConvertToPezRequested += (_, _) => _ = ConvertProjectToPez();
         Landing.ConvertToPezpRequested += (_, _) => _ = ConvertPezToProject();
         Landing.ResourcePackRequested += (_, _) => _ = PickResourcePack();
@@ -99,6 +108,40 @@ public sealed partial class MainWindow : Window
         Landing.SetLibraryItems(_library.Items, item => _library.GetBackgroundPath(item));
     }
 
+    /// <summary>导入模式设为"每次都询问"时，弹出选择框；返回 null 表示取消导入。</summary>
+    private async Task<string?> AskImportMode()
+    {
+        var combo = new ComboBox
+        {
+            ItemsSource = new[]
+            {
+                "仅链接到该谱面", "复制一份到谱面库存储并链接", "复制一份但不链接",
+            },
+            SelectedIndex = 1,
+            HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Stretch,
+        };
+        var dialog = new ContentDialog
+        {
+            Title = "导入 .pezp 谱面工程文件",
+            Content = new StackPanel
+            {
+                Spacing = 10,
+                Children =
+                {
+                    new TextBlock { Text = "请选择导入方式：", TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap },
+                    combo,
+                },
+            },
+            PrimaryButtonText = "导入",
+            CloseButtonText = "取消",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = Content.XamlRoot,
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary
+            ? combo.SelectedItem as string
+            : null;
+    }
+
     private async Task ImportToLibrary()
     {
         var picker = new FileOpenPicker();
@@ -115,7 +158,17 @@ public sealed partial class MainWindow : Window
         }
         try
         {
-            var item = _library.Import(file.Path);
+            var mode = PhiEdit.App.Services.SettingsStore.Get("library.import-mode");
+            if (mode == "每次都询问")
+            {
+                var asked = await AskImportMode();
+                if (asked is null)
+                {
+                    return;
+                }
+                mode = asked;
+            }
+            var item = _library.Import(file.Path, mode);
             RefreshLibraryList();
             Landing.SettingsStatus = $"已导入到谱面库：{item.Name}";
         }
@@ -410,7 +463,181 @@ public sealed partial class MainWindow : Window
     /// 在主界面校验工程后打开编辑器：有问题时弹决策窗，
     /// 取消则不打开，忽略并继续则照常打开。
     /// </summary>
-    private async Task OpenChartChecked(string? path)
+    /// <summary>在资源管理器中打开谱面库文件夹。</summary>
+    private void OpenLibraryLocation()
+    {
+        var root = _library.Root;
+        if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
+        {
+            Landing.SettingsStatus = "谱面库位置为空，无法进行任何谱面文件操作。";
+            return;
+        }
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = root,
+                UseShellExecute = true,
+            });
+        }
+        catch (Exception exception)
+        {
+            Landing.SettingsStatus = $"打开失败：{exception.Message}";
+        }
+    }
+
+    /// <summary>把整个谱面库目录打包为 ZIP 放到用户选择的位置。</summary>
+    private async Task ExportWholeLibrary()
+    {
+        if (!Directory.Exists(_library.Root))
+        {
+            Landing.SettingsStatus = "谱面库位置为空，无法进行任何谱面文件操作。";
+            return;
+        }
+        var folderPicker = new FolderPicker();
+        folderPicker.FileTypeFilter.Add("*");
+        InitializeWithWindow.Initialize(folderPicker, GetWindowHandle());
+        var folder = await folderPicker.PickSingleFolderAsync();
+        if (folder is null)
+        {
+            return;
+        }
+        try
+        {
+            var zipPath = Path.Combine(folder.Path, $"PhiEditLibrary-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
+            _library.ExportWholeLibrary(zipPath);
+            Landing.SettingsStatus = $"已导出整个谱面库：{zipPath}";
+        }
+        catch (Exception exception)
+        {
+            Landing.SettingsStatus = $"导出失败：{exception.Message}";
+        }
+    }
+
+    /// <summary>列出所有含链接的条目及其源路径，供用户确认。</summary>
+    private async Task ListLibraryLinks()
+    {
+        var links = _library.ListLinkedItems();
+        var text = links.Count == 0
+            ? "当前没有谱面链接。"
+            : string.Join("\n", links.Select(item =>
+                $"{item.Name} [{item.LinkMode}]\n  {item.LinkedPath}"));
+        var dialog = new ContentDialog
+        {
+            Title = $"谱面链接列表（{links.Count}）",
+            Content = new ScrollViewer
+            {
+                Content = new TextBlock { Text = text, TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap },
+                MaxHeight = 360,
+            },
+            CloseButtonText = "关闭",
+            XamlRoot = Content.XamlRoot,
+        };
+        await dialog.ShowAsync();
+    }
+
+    /// <summary>清理失效链接：有副本的转为不链接，仅链接失效的提示用户。</summary>
+    private async Task CleanInvalidLibraryLinks()
+    {
+        var result = _library.CleanInvalidLinks();
+        RefreshLibraryList();
+        var message = $"已将 {result.ConvertedToLocal} 个失效链接转为不链接（库内副本保留）。";
+        if (result.BrokenLinkOnly > 0)
+        {
+            message += $"\n\n另有 {result.BrokenLinkOnly} 个仅链接谱面的源文件已不存在。\n" +
+                       "删除这些链接等同于直接删除谱面（谱面内部设置会保留在源文件中），请手动确认处理。";
+        }
+        var dialog = new ContentDialog
+        {
+            Title = "清理失效链接",
+            Content = message,
+            CloseButtonText = "知道了",
+            XamlRoot = Content.XamlRoot,
+        };
+        await dialog.ShowAsync();
+    }
+
+    /// <summary>删除所有导入时复制进库的谱面文件，保留链接（改为仅链接）。</summary>
+    private async Task RemoveCopiedLibraryCharts()
+    {
+        var confirm = new ContentDialog
+        {
+            Title = "删除库内复制的谱面",
+            Content = "将删除所有“导入时复制进库”的谱面文件，保留其链接（改为仅链接模式）。源文件不受影响。是否继续？",
+            PrimaryButtonText = "删除",
+            CloseButtonText = "取消",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = Content.XamlRoot,
+        };
+        if (await confirm.ShowAsync() != ContentDialogResult.Primary)
+        {
+            return;
+        }
+        var count = _library.RemoveCopiedImported();
+        RefreshLibraryList();
+        Landing.SettingsStatus = $"已删除 {count} 个库内复制的谱面，链接已保留。";
+    }
+
+    /// <summary>更改谱面库位置：选空文件夹后整体迁移。</summary>
+    private async Task ChangeLibraryLocation()
+    {
+        var current = _library.Root;
+        if (string.IsNullOrWhiteSpace(current))
+        {
+            Landing.SettingsStatus = "谱面库位置为空，无法进行任何谱面文件操作。";
+            return;
+        }
+        var folderPicker = new FolderPicker();
+        folderPicker.FileTypeFilter.Add("*");
+        InitializeWithWindow.Initialize(folderPicker, GetWindowHandle());
+        var folder = await folderPicker.PickSingleFolderAsync();
+        if (folder is null)
+        {
+            return;
+        }
+        if (!_library.ChangeRoot(folder.Path))
+        {
+            var fail = new ContentDialog
+            {
+                Title = "更改谱面库位置失败",
+                Content = "目标文件夹非空或不可写，请选择空文件夹。",
+                CloseButtonText = "知道了",
+                XamlRoot = Content.XamlRoot,
+            };
+            await fail.ShowAsync();
+            return;
+        }
+        _durationComputed.Clear();
+        RefreshLibraryList();
+        Landing.SettingsStatus = $"谱面库位置已更改为：{_library.Root}";
+    }
+
+    /// <summary>
+    /// 打开谱面库条目：仅链接模式先在临时目录创建工作副本，
+    /// 保存后覆盖回源文件并删除临时文件；其余模式直接编辑库文件。
+    /// </summary>
+    private async Task OpenLibraryChart(ChartLibraryItem item)
+    {
+        if (item.LinkMode == ChartLinkMode.LinkOnly)
+        {
+            string tempPath;
+            try
+            {
+                tempPath = _library.CreateTempCopy(item);
+            }
+            catch (Exception exception)
+            {
+                Landing.SettingsStatus = $"打开链接谱面失败：{exception.Message}";
+                return;
+            }
+            await OpenChartChecked(tempPath, item, tempPath);
+            return;
+        }
+        await OpenChartChecked(_library.GetPath(item), item);
+    }
+
+    private async Task OpenChartChecked(string? path, ChartLibraryItem? libraryItem = null, string? tempPath = null)
     {
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -441,7 +668,47 @@ public sealed partial class MainWindow : Window
             }
         }
 
-        App.OpenEditor(path);
+        var editor = App.OpenEditor(path);
+        if (editor is not null && libraryItem is not null)
+        {
+            editor.FileSaved += (_, savedPath) => OnLibraryChartSaved(libraryItem, savedPath, tempPath);
+            if (tempPath is not null)
+            {
+                editor.Closed += (_, _) =>
+                {
+                    try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+                };
+            }
+        }
+    }
+
+    /// <summary>
+    /// 库谱面保存后：仅链接项覆盖回源并删除临时文件；
+    /// 复制并链接项按设置决定是否把库内副本覆盖回源文件。
+    /// </summary>
+    private void OnLibraryChartSaved(ChartLibraryItem item, string savedPath, string? tempPath)
+    {
+        try
+        {
+            if (item.LinkMode == ChartLinkMode.LinkOnly && tempPath is not null)
+            {
+                if (_library.CommitTempAndDelete(item, tempPath))
+                {
+                    Landing.SettingsStatus = $"已保存并覆盖链接源文件：{item.LinkedPath}";
+                }
+                return;
+            }
+            if (item.LinkMode == ChartLinkMode.CopyAndLink &&
+                string.Equals(PhiEdit.App.Services.SettingsStore.Get("editor.save-overwrite-link", "开"), "开", StringComparison.Ordinal) &&
+                _library.SyncLinkSource(item))
+            {
+                Landing.SettingsStatus = $"已覆盖链接源文件：{item.LinkedPath}";
+            }
+        }
+        catch (Exception exception)
+        {
+            Landing.SettingsStatus = $"覆盖链接源文件失败：{exception.Message}";
+        }
     }
 
     private async Task OpenChartInEditor()

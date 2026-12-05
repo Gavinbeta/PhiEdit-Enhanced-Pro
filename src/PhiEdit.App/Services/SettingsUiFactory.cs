@@ -38,9 +38,10 @@ public sealed class SettingSpec
     public string SliderSuffix { get; init; } = string.Empty;
     public Func<double, string>? SliderFormat { get; init; }
 
-    /// <summary>依赖项：父项 Key 与期望值。</summary>
+    /// <summary>依赖项：父项 Key 与期望值。DependsOnValues 可指定多个允许值。</summary>
     public string? DependsOnKey { get; init; }
     public string? DependsOnValue { get; init; }
+    public string[]? DependsOnValues { get; init; }
 
     /// <summary>弹出式窗口动作。</summary>
     public Action? OnPopup { get; init; }
@@ -212,7 +213,9 @@ public sealed class SettingsPageBuilder
             }
             // 父项自身被隐藏时，子项也必须隐藏（级联）。
             var parentVisible = IsVisibleChain(spec.DependsOnKey);
-            var valueMatches = string.Equals(ValueOf(spec.DependsOnKey), spec.DependsOnValue, StringComparison.Ordinal);
+            var currentValue = ValueOf(spec.DependsOnKey);
+            var allowed = spec.DependsOnValues ?? (spec.DependsOnValue is null ? null : [spec.DependsOnValue]);
+            var valueMatches = allowed is null || allowed.Contains(currentValue, StringComparer.Ordinal);
             card.Visibility = parentVisible && valueMatches ? Visibility.Visible : Visibility.Collapsed;
         }
         UpdateGroupHighlight();

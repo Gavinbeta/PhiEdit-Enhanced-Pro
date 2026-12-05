@@ -516,23 +516,37 @@ public sealed partial class LandingPage : UserControl
     /// <summary>一张分类卡片的标题 + 若干设置项。</summary>
     private sealed record SettingGroup(string Title, SettingSpec[] Items);
 
+    /// <summary>设置子页在侧栏中的顺序，另请参阅链接一律按此顺序显示。</summary>
+    private static readonly string[] SettingsPageOrder =
+    [
+        NavTags.SettingsHome, NavTags.SettingsAppearance, NavTags.SettingsLibrary,
+        NavTags.SettingsEditor, NavTags.SettingsRender, NavTags.SettingsShortcuts,
+        NavTags.SettingsResources, NavTags.SettingsAudio, NavTags.SettingsStability,
+        NavTags.SettingsNotify, NavTags.SettingsUpdate,
+    ];
+
     /// <summary>
     /// 构建"另请参阅"卡片：不属于任何子分类，位于大标题下方。
-    /// 仅当该页面配置了相关链接时显示，链接跳转到其他设置页。
+    /// 仅当该页面配置了相关链接时显示；链接显示顺序始终按侧栏设置列表顺序，
+    /// 与配置时给定的顺序无关。
     /// </summary>
     private void BuildSeeAlso(string tag)
     {
         SeeAlsoContent.Children.Clear();
-        var links = tag switch
+
+        // 每页配置的跳转目标（顺序无关，下面统一排序）。
+        string[] targets = tag switch
         {
-            NavTags.SettingsLibrary => new[]
-            {
-                (NavTags.SettingsResources, "存储"),
-                (NavTags.SettingsStability, "性能、纠错与稳定性"),
-            },
+            NavTags.SettingsAppearance => [NavTags.SettingsStability],
+            NavTags.SettingsLibrary => [NavTags.SettingsResources, NavTags.SettingsStability],
+            NavTags.SettingsEditor =>
+            [
+                NavTags.SettingsResources, NavTags.SettingsStability,
+                NavTags.SettingsShortcuts, NavTags.SettingsAudio,
+            ],
             _ => [],
         };
-        if (links.Length == 0)
+        if (targets.Length == 0)
         {
             SeeAlsoCard.Visibility = Visibility.Collapsed;
             return;
@@ -546,8 +560,12 @@ public sealed partial class LandingPage : UserControl
             Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextPrimaryBrush"],
             VerticalAlignment = VerticalAlignment.Center,
         });
-        foreach (var (target, label) in links)
+
+        // 按侧栏顺序排序并去重。
+        var ordered = SettingsPageOrder.Where(targets.Contains).ToArray();
+        foreach (var target in ordered)
         {
+            var label = SubPageInfo.TryGetValue(target, out var info) ? info.Title : target;
             var link = new HyperlinkButton
             {
                 Content = label,

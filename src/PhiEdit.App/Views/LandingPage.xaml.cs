@@ -158,10 +158,10 @@ public sealed partial class LandingPage : UserControl
             HelpChildrenScroll.MaxHeight = 80;
             return;
         }
-        // 同时只会展开一个列表，单个可用全部富余空间（上限保持原生观感）。
+        // 同时只会展开一个列表：可用富余空间全部给展开项，避免明明有空白却出现滚动条。
         var allowed = Math.Max(80, slack);
-        SettingsChildrenScroll.MaxHeight = Math.Min(320, allowed);
-        HelpChildrenScroll.MaxHeight = Math.Min(240, allowed);
+        SettingsChildrenScroll.MaxHeight = allowed;
+        HelpChildrenScroll.MaxHeight = allowed;
     }
 
     private IReadOnlyList<ChartLibraryItem> _libraryItems = Array.Empty<ChartLibraryItem>();
@@ -516,10 +516,55 @@ public sealed partial class LandingPage : UserControl
     /// <summary>一张分类卡片的标题 + 若干设置项。</summary>
     private sealed record SettingGroup(string Title, SettingSpec[] Items);
 
+    /// <summary>
+    /// 构建"另请参阅"卡片：不属于任何子分类，位于大标题下方。
+    /// 仅当该页面配置了相关链接时显示，链接跳转到其他设置页。
+    /// </summary>
+    private void BuildSeeAlso(string tag)
+    {
+        SeeAlsoContent.Children.Clear();
+        var links = tag switch
+        {
+            NavTags.SettingsLibrary => new[]
+            {
+                (NavTags.SettingsResources, "存储"),
+                (NavTags.SettingsStability, "性能、纠错与稳定性"),
+            },
+            _ => [],
+        };
+        if (links.Length == 0)
+        {
+            SeeAlsoCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        SeeAlsoCard.Visibility = Visibility.Visible;
+        SeeAlsoContent.Children.Add(new TextBlock
+        {
+            Text = "另请参阅",
+            FontSize = 14,
+            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextPrimaryBrush"],
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        foreach (var (target, label) in links)
+        {
+            var link = new HyperlinkButton
+            {
+                Content = label,
+                FontSize = 13,
+                VerticalAlignment = VerticalAlignment.Center,
+                Padding = new Thickness(0),
+            };
+            link.Click += (_, _) => Select(target);
+            SeeAlsoContent.Children.Add(link);
+        }
+    }
+
     /// <summary>按当前设置标签生成卡片。仅控件逻辑，不接入实际应用效果。</summary>
     private void BuildSettingsPage(string tag)
     {
         SettingsDynamicHost.Children.Clear();
+        BuildSeeAlso(tag);
 
         var groups = tag switch
         {

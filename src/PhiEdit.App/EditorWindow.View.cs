@@ -83,8 +83,15 @@ public sealed partial class EditorWindow
     {
         var showPreview = _viewState.ShowPreview ?? true;
         EmbeddedPreview.Visibility = showPreview ? Visibility.Visible : Visibility.Collapsed;
+        // 实时预览亮度作用于预览画布本身（原有行为，保持不变）。
         var previewBrightness = Math.Clamp((_viewState.PreviewBrightness ?? 50) / 100.0, 0, 1);
         EmbeddedPreview.Options.BackgroundBrightness = previewBrightness;
+        // 背景显示/亮度作用于编辑画布的底色叠加层（0 为不显示底色，1 为完全覆盖）。
+        var showBackground = _viewState.ShowBackground ?? true;
+        EditorCanvas.BackgroundOpacity = showBackground
+            ? 1 - Math.Clamp((_viewState.BackgroundBrightness ?? 50) / 100.0, 0, 1)
+            : 1;
+        EditorCanvas.Invalidate();
     }
 
     /// <summary>若 S031 开启，把当前视图状态写入谱面库配置（与谱面绑定）。</summary>
@@ -146,18 +153,22 @@ public sealed partial class EditorWindow
     private void OnShowBackgroundToggled(object sender, RoutedEventArgs e)
     {
         _viewState.ShowBackground = ShowBackgroundToggle.IsOn;
-        if (!_suppressViewSave)
+        if (_suppressViewSave)
         {
-            SaveViewStateIfNeeded();
+            return;
         }
+        ApplyViewRendering();
+        SaveViewStateIfNeeded();
     }
 
     private void OnBackgroundBrightnessChanged(object sender, RoutedEventArgs e)
     {
         _viewState.BackgroundBrightness = BackgroundBrightnessSlider.Value;
-        if (!_suppressViewSave)
+        if (_suppressViewSave)
         {
-            SaveViewStateIfNeeded();
+            return;
         }
+        ApplyViewRendering();
+        SaveViewStateIfNeeded();
     }
 }

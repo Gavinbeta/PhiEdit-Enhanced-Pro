@@ -27,7 +27,7 @@
         </Grid>
 
         <!-- 工具栏：选项卡分组功能（左对齐） -->
-        <Border Grid.Row="1" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource StrokeBrush}"
+        <Border Grid.Row="1" Background="{ThemeResource SurfaceBrush}" BorderBrush="{StaticResource RibbonDividerBrush}"
                 BorderThickness="0,1,0,1">
             <StackPanel Padding="10,6" Spacing="6">
                 <!-- 选项卡栏 -->
@@ -47,7 +47,7 @@
                 <!-- 文件选项卡：Ribbon 分区（灰线分隔，分区底部灰字名） -->
                 <StackPanel x:Name="ToolPanelFile" Orientation="Horizontal" Spacing="0" MinHeight="68">
                     <!-- 分区：文件 -->
-                    <Border BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1,0,1,0" Padding="12,0,14,0" Margin="0,0,14,0">
+                    <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="1,0,1,0" Padding="12,0,14,0" Margin="0,0,14,0">
                         <StackPanel Spacing="4">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" ToolTipService.ToolTip="渲染">
@@ -63,11 +63,11 @@
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
-                            <TextBlock Text="文件" Style="{StaticResource StatusTextStyle}" HorizontalAlignment="Center" FontSize="11" />
+                            <TextBlock Text="文件" Style="{StaticResource RibbonGroupLabelStyle}" />
                         </StackPanel>
                     </Border>
                     <!-- 分区：谱面信息 -->
-                    <Border BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="0,0,1,0" Padding="0,0,12,0">
+                    <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0" Padding="0,0,12,0">
                         <StackPanel Spacing="4">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <StackPanel Spacing="2" Width="118">
@@ -97,7 +97,7 @@
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
-                            <TextBlock Text="谱面信息" Style="{StaticResource StatusTextStyle}" HorizontalAlignment="Center" FontSize="11" />
+                            <TextBlock Text="谱面信息" Style="{StaticResource RibbonGroupLabelStyle}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -135,7 +135,7 @@
                 </StackPanel>
 
                 <!-- 开始 -->
-                <Border x:Name="ToolPanelHome" BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1,0,1,0" Padding="12,0,12,0" Margin="0,0,14,0" Visibility="Collapsed" MinHeight="68">
+                <Border x:Name="ToolPanelHome" BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="1,0,1,0" Padding="12,0,12,0" Margin="0,0,14,0" Visibility="Collapsed" MinHeight="68">
                   <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                     <Button x:Name="PlayButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnPlayClick" ToolTipService.ToolTip="播放 / 暂停 (空格)">
@@ -171,12 +171,12 @@
                         <ToggleSwitch x:Name="SnapToggle" IsOn="True" MinWidth="40" Toggled="OnSnapToggled" />
                     </StackPanel>
                     </StackPanel>
-                    <TextBlock Text="开始" Style="{StaticResource StatusTextStyle}" HorizontalAlignment="Center" FontSize="11" />
+                    <TextBlock Text="开始" Style="{StaticResource RibbonGroupLabelStyle}" />
                   </StackPanel>
                 </Border>
 
                 <!-- 编辑 -->
-                <Border x:Name="ToolPanelEdit" BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1,0,1,0" Padding="12,0,12,0" Margin="0,0,14,0" Visibility="Collapsed" MinHeight="68">
+                <Border x:Name="ToolPanelEdit" BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="1,0,1,0" Padding="12,0,12,0" Margin="0,0,14,0" Visibility="Collapsed" MinHeight="68">
                   <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="2">
                     <Button x:Name="UndoButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnUndoClick"
@@ -188,15 +188,15 @@
                         <FontIcon Glyph="&#xE895;" FontSize="16" />
                     </Button>
                     </StackPanel>
-                    <TextBlock Text="编辑" Style="{StaticResource StatusTextStyle}" HorizontalAlignment="Center" FontSize="11" />
+                    <TextBlock Text="编辑" Style="{StaticResource RibbonGroupLabelStyle}" />
                   </StackPanel>
                 </Border>
 
                 <!-- 视图 -->
-                <Border x:Name="ToolPanelView" BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1,0,1,0" Padding="12,0,12,0" Margin="0,0,14,0" Visibility="Collapsed" MinHeight="68">
+                <Border x:Name="ToolPanelView" BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="1,0,1,0" Padding="12,0,12,0" Margin="0,0,14,0" Visibility="Collapsed" MinHeight="68">
                   <StackPanel Orientation="Horizontal" Spacing="0">
                     <!-- 分区：工作区 -->
-                    <Border BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
+                    <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
                       <StackPanel Spacing="4">
                         <ComboBox x:Name="WorkspaceBox" MinWidth="140" SelectionChanged="OnWorkspaceChanged">
                             <ComboBoxItem Content="双区-音符在左" />
@@ -204,34 +204,34 @@
                             <ComboBoxItem Content="单区-仅音符" />
                             <ComboBoxItem Content="单区-仅事件" />
                         </ComboBox>
-                        <TextBlock Text="工作区" Style="{StaticResource StatusTextStyle}" HorizontalAlignment="Center" FontSize="11" />
+                        <TextBlock Text="工作区" Style="{StaticResource RibbonGroupLabelStyle}" />
                       </StackPanel>
                     </Border>
                     <!-- 分区：实时预览 -->
-                    <Border BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
+                    <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
                       <StackPanel Spacing="4">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <ToggleSwitch x:Name="ShowPreviewToggle" MinWidth="40" Toggled="OnShowPreviewToggled" />
                             <Slider x:Name="PreviewBrightnessSlider" Width="90" Minimum="0" Maximum="100" ValueChanged="OnPreviewBrightnessChanged" />
                         </StackPanel>
-                        <TextBlock Text="实时预览" Style="{StaticResource StatusTextStyle}" HorizontalAlignment="Center" FontSize="11" />
+                        <TextBlock Text="实时预览" Style="{StaticResource RibbonGroupLabelStyle}" />
                       </StackPanel>
                     </Border>
                     <!-- 分区：背景 -->
-                    <Border BorderThickness="0">
+                    <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0">
                       <StackPanel Spacing="4">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <ToggleSwitch x:Name="ShowBackgroundToggle" MinWidth="40" Toggled="OnShowBackgroundToggled" />
                             <Slider x:Name="BackgroundBrightnessSlider" Width="90" Minimum="0" Maximum="100" ValueChanged="OnBackgroundBrightnessChanged" />
                         </StackPanel>
-                        <TextBlock Text="背景" Style="{StaticResource StatusTextStyle}" HorizontalAlignment="Center" FontSize="11" />
+                        <TextBlock Text="背景" Style="{StaticResource RibbonGroupLabelStyle}" />
                       </StackPanel>
                     </Border>
                   </StackPanel>
                 </Border>
 
                 <!-- 工具：谱面工具入口（分组平铺，横向可滚动） -->
-                <Border x:Name="ToolPanelTools" BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1,0,1,0" Padding="12,0,12,0" Margin="0,0,14,0" Visibility="Collapsed" MinHeight="68">
+                <Border x:Name="ToolPanelTools" BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="1,0,1,0" Padding="12,0,12,0" Margin="0,0,14,0" Visibility="Collapsed" MinHeight="68">
                   <StackPanel Spacing="4">
                     <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
                                   HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled">
@@ -263,7 +263,7 @@
                         </Button>
                     </StackPanel>
                     </ScrollViewer>
-                    <TextBlock Text="工具" Style="{StaticResource StatusTextStyle}" HorizontalAlignment="Center" FontSize="11" />
+                    <TextBlock Text="工具" Style="{StaticResource RibbonGroupLabelStyle}" />
                   </StackPanel>
                 </Border>
                 </StackPanel>

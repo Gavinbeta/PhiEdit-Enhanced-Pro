@@ -31,6 +31,14 @@
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
+    <!-- 工具栏分区：纯白分隔线与分类说明（主题无关） -->
+    <SolidColorBrush x:Key="RibbonDividerBrush" Color="#FFFFFFFF" />
+    <Style x:Key="RibbonGroupLabelStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="#FFFFFFFF" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
     <x:Double x:Key="ToolbarButtonSize">32</x:Double>
 
     <Style x:Key="ToolbarButtonStyle" TargetType="Button">

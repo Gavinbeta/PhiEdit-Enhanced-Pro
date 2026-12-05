@@ -92,9 +92,9 @@
         <Setter Property="Margin" Value="0,0,0,8" />
     </Style>
 
-    <!-- 设置页分类标题：比小标题(13)小两号，白色 -->
+    <!-- 设置页分类标题：比小标题(26)小两号，白色 -->
     <Style x:Key="SettingsCategoryStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="24" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
         <Setter Property="Margin" Value="0,10,0,6" />

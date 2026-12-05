@@ -499,6 +499,15 @@ public sealed partial class LandingPage : UserControl
         HelpChildrenScroll.Visibility = !_paneCompact && NavHelp.IsExpanded ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    /// <summary>设置主页分类卡片点击：跳转到对应设置子页。</summary>
+    private void OnSettingsHomeCardTapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
+    {
+        if (sender is FrameworkElement element && element.Tag is string tag && !string.IsNullOrEmpty(tag))
+        {
+            Select(tag);
+        }
+    }
+
     /// <summary>菜单项点击：父项展开并切首子页，普通项直接切换页面。</summary>
     private void OnSidebarItemClicked(object sender, EventArgs e)
     {

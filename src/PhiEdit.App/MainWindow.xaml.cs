@@ -97,6 +97,7 @@ public sealed partial class MainWindow : Window
         Landing.PreviewRequested += (_, _) => _ = OpenChartChecked(_library.Items.Count > 0 ? _library.GetPath(_library.Items[0]) : null);
         Landing.SettingsRequested += (_, _) => RefreshSkinList();
         Landing.ExitRequested += (_, _) => Close();
+        Landing.DevEditorRequested += (_, _) => App.OpenEditor(null);
         Landing.ImportSkinRequested += (_, _) => _ = ImportSkin();
         Landing.ApplySkinRequested += (_, _) => ApplySkin();
         Landing.DeleteSkinRequested += (_, _) => DeleteSkin();

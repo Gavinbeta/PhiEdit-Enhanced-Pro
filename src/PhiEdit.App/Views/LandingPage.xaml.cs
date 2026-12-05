@@ -20,6 +20,7 @@ internal static class NavTags
     public const string Convert = "convert";
     public const string About = "about";
     public const string Debug = "debug";
+    public const string DevEditor = "dev-editor";
     public const string Exit = "exit";
 
     // 帮助子页
@@ -92,6 +93,9 @@ public sealed partial class LandingPage : UserControl
     public event EventHandler? PreviewRequested;
     public event EventHandler? SettingsRequested;
     public event EventHandler? ExitRequested;
+
+    /// <summary>开发用：从侧栏上区弹出空白编辑器窗口。</summary>
+    public event EventHandler? DevEditorRequested;
     public event EventHandler? ImportSkinRequested;
     public event EventHandler? ApplySkinRequested;
     public event EventHandler? DeleteSkinRequested;
@@ -1043,6 +1047,11 @@ public sealed partial class LandingPage : UserControl
         if (tag == NavTags.Exit)
         {
             ExitRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+        if (tag == NavTags.DevEditor)
+        {
+            DevEditorRequested?.Invoke(this, EventArgs.Empty);
             return;
         }
         if (tag.StartsWith("settings-", StringComparison.Ordinal))

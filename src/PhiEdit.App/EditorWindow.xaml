@@ -33,7 +33,7 @@
                 <!-- 选项卡栏 -->
                 <StackPanel Orientation="Horizontal" Spacing="0">
                     <ToggleButton x:Name="ToolTabFile" Style="{StaticResource EditorTabStyle}"
-                            Click="OnToolTabClick" Tag="file" Content="文件" />
+                            Click="OnToolTabClick" Tag="file" Content="信息" />
                     <ToggleButton x:Name="ToolTabHome" Style="{StaticResource EditorTabSelectedStyle}"
                             Click="OnToolTabClick" Tag="home" Content="开始" IsChecked="True" />
                     <ToggleButton x:Name="ToolTabEdit" Style="{StaticResource EditorTabStyle}"
@@ -66,6 +66,12 @@
                             ToolTipService.ToolTip="导出谱面">
                         <FontIcon Glyph="&#xE896;" FontSize="16" />
                     </Button>
+
+                    <Rectangle Width="1" Height="20" Margin="8,0" Fill="{ThemeResource StrokeBrush}" />
+                    <Button Content="谱面信息" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+                    <Button Content="BPM 列表" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+                    <Button Content="素材库" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+                    <Button Content="音频分析" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
                 </StackPanel>
 
                 <!-- 开始 -->
@@ -130,13 +136,6 @@
                 <ScrollViewer x:Name="ToolPanelTools" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
                               HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" Visibility="Collapsed">
                     <StackPanel Orientation="Horizontal" Spacing="2">
-                        <TextBlock Text="谱面" Style="{StaticResource StatusTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
-                        <Button Content="谱面信息" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
-                        <Button Content="BPM 列表" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
-                        <Button Content="素材库" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
-                        <Button Content="音频分析" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
-
-                        <Rectangle Width="1" Height="20" Margin="8,0" Fill="{ThemeResource StrokeBrush}" />
                         <TextBlock Text="生成" Style="{StaticResource StatusTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
                         <Button Content="曲线音符" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
                         <Button Content="曲线轨迹" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />

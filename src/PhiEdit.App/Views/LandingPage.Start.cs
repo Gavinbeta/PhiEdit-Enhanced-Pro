@@ -15,6 +15,9 @@ public sealed class StartChartDraft
     public double MainBpm { get; set; }
     public string Name { get; set; } = string.Empty;
     public string Author { get; set; } = string.Empty;
+    public string Composer { get; set; } = string.Empty;
+    public string Charter { get; set; } = string.Empty;
+    public string Illustrator { get; set; } = string.Empty;
     public string Difficulty { get; set; } = string.Empty;
     public int LineCount { get; set; } = 1;
     public string? ResourcePackPath { get; set; }
@@ -297,7 +300,9 @@ public sealed partial class LandingPage
             MainMusicPath = _startMainMusicPath,
             MainBpm = double.TryParse(StartMainBpmBox.Text, out var mainBpm) ? mainBpm : 0,
             Name = StartNameBox.Text.Trim(),
-            Author = StartAuthorBox.Text.Trim(),
+            Composer = StartComposerBox.Text.Trim(),
+            Charter = StartCharterBox.Text.Trim(),
+            Illustrator = StartIllustratorBox.Text.Trim(),
             Difficulty = StartDifficultyBox.Text.Trim(),
             LineCount = lineCount,
             ResourcePackPath = _startResourcePackPath,

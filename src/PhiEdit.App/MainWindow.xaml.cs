@@ -444,8 +444,8 @@ public sealed partial class MainWindow : Window
             var document = new ChartDocument
             {
                 SongName = draft.Name,
-                SongArtist = draft.Author,
-                ChartName = "Default",
+                SongArtist = draft.Composer,
+                ChartName = draft.Charter,
                 Difficulty = draft.Difficulty,
                 SongFilename = string.IsNullOrWhiteSpace(draft.MainMusicPath)
                     ? string.Empty
@@ -465,8 +465,8 @@ public sealed partial class MainWindow : Window
             var manifest = new ProjectStore.Manifest
             {
                 Name = draft.Name,
-                Artist = draft.Author,
-                Charter = "Default",
+                Artist = draft.Composer,
+                Charter = string.IsNullOrWhiteSpace(draft.Charter) ? "Default" : draft.Charter,
                 Difficulty = draft.Difficulty,
                 MainAudio = document.SongFilename,
                 Cover = document.Background,

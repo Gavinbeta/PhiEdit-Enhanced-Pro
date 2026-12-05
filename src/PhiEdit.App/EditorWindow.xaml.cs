@@ -1055,6 +1055,9 @@ public sealed partial class EditorWindow : Window
             tab.Style = isSelected ? selectedStyle : normalStyle;
             panel.Visibility = isSelected ? Visibility.Visible : Visibility.Collapsed;
         }
+        // 文件页使用新的 Ribbon 面板；其余页使用保留的旧控件容器。
+        LegacyToolbarPanels.Visibility = tag == "file" ? Visibility.Collapsed : Visibility.Visible;
+        ToolPanelFile.Visibility = tag == "file" ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnTabClick(object sender, RoutedEventArgs e)

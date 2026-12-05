@@ -32,10 +32,10 @@
             <StackPanel Padding="10,6" Spacing="6">
                 <!-- 选项卡栏 -->
                 <StackPanel Orientation="Horizontal" Spacing="0">
-                    <ToggleButton x:Name="ToolTabFile" Style="{StaticResource EditorTabStyle}"
-                            Click="OnToolTabClick" Tag="file" Content="信息" />
-                    <ToggleButton x:Name="ToolTabHome" Style="{StaticResource EditorTabSelectedStyle}"
-                            Click="OnToolTabClick" Tag="home" Content="开始" IsChecked="True" />
+                    <ToggleButton x:Name="ToolTabFile" Style="{StaticResource EditorTabSelectedStyle}"
+                            Click="OnToolTabClick" Tag="file" Content="文件" IsChecked="True" />
+                    <ToggleButton x:Name="ToolTabHome" Style="{StaticResource EditorTabStyle}"
+                            Click="OnToolTabClick" Tag="home" Content="开始" />
                     <ToggleButton x:Name="ToolTabEdit" Style="{StaticResource EditorTabStyle}"
                             Click="OnToolTabClick" Tag="edit" Content="编辑" />
                     <ToggleButton x:Name="ToolTabView" Style="{StaticResource EditorTabStyle}"
@@ -44,8 +44,68 @@
                             Click="OnToolTabClick" Tag="tools" Content="工具" />
                 </StackPanel>
 
+                <!-- 文件选项卡：Ribbon 分区（灰线分隔，分区底部灰字名） -->
+                <StackPanel x:Name="ToolPanelFile" Orientation="Horizontal" Spacing="0">
+                    <!-- 分区：文件 -->
+                    <Border BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
+                        <StackPanel Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" ToolTipService.ToolTip="渲染">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                        <FontIcon Glyph="&#xE7B3;" FontSize="18" HorizontalAlignment="Center" />
+                                        <TextBlock Text="渲染" FontSize="11" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" ToolTipService.ToolTip="导入">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                        <FontIcon Glyph="&#xE8E5;" FontSize="18" HorizontalAlignment="Center" />
+                                        <TextBlock Text="导入" FontSize="11" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <TextBlock Text="文件" Style="{StaticResource StatusTextStyle}" HorizontalAlignment="Center" FontSize="11" />
+                        </StackPanel>
+                    </Border>
+                    <!-- 分区：谱面信息 -->
+                    <Border BorderThickness="0" Padding="0,0,0,0">
+                        <StackPanel Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <StackPanel Spacing="2" Width="92">
+                                    <TextBlock Text="名称" Style="{StaticResource FieldLabelStyle}" FontSize="11" />
+                                    <TextBox x:Name="RibbonNameBox" Height="26" FontSize="12" />
+                                </StackPanel>
+                                <StackPanel Spacing="2" Width="92">
+                                    <TextBlock Text="作曲" Style="{StaticResource FieldLabelStyle}" FontSize="11" />
+                                    <TextBox x:Name="RibbonComposerBox" Height="26" FontSize="12" />
+                                </StackPanel>
+                                <StackPanel Spacing="2" Width="92">
+                                    <TextBlock Text="制谱" Style="{StaticResource FieldLabelStyle}" FontSize="11" />
+                                    <TextBox x:Name="RibbonCharterBox" Height="26" FontSize="12" />
+                                </StackPanel>
+                                <StackPanel Spacing="2" Width="92">
+                                    <TextBlock Text="画师" Style="{StaticResource FieldLabelStyle}" FontSize="11" />
+                                    <TextBox x:Name="RibbonIllustratorBox" Height="26" FontSize="12" />
+                                </StackPanel>
+                                <StackPanel Spacing="2" Width="92">
+                                    <TextBlock Text="难度" Style="{StaticResource FieldLabelStyle}" FontSize="11" />
+                                    <TextBox x:Name="RibbonDifficultyBox" Height="26" FontSize="12" />
+                                </StackPanel>
+                                <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" VerticalAlignment="Bottom" Margin="0,0,0,1">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                                        <FontIcon Glyph="&#xE8B7;" FontSize="18" HorizontalAlignment="Center" />
+                                        <TextBlock Text="载入封面" FontSize="11" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <TextBlock Text="谱面信息" Style="{StaticResource StatusTextStyle}" HorizontalAlignment="Center" FontSize="11" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 旧工具栏控件（保留引用，暂隐藏） -->
+                <StackPanel x:Name="LegacyToolbarPanels" Visibility="Collapsed">
                 <!-- 文件 -->
-                <StackPanel x:Name="ToolPanelFile" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
+                <StackPanel x:Name="LegacyToolPanelFile" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
                     <Button x:Name="NewButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnNewClick"
                             ToolTipService.ToolTip="新建谱面">
                         <FontIcon Glyph="&#xE710;" FontSize="16" />
@@ -75,7 +135,7 @@
                 </StackPanel>
 
                 <!-- 开始 -->
-                <StackPanel x:Name="ToolPanelHome" Orientation="Horizontal" Spacing="2">
+                <StackPanel x:Name="ToolPanelHome" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
                     <Button x:Name="PlayButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnPlayClick"
                             ToolTipService.ToolTip="播放 / 暂停 (空格)">
                         <FontIcon x:Name="PlayGlyph" Glyph="&#xE768;" FontSize="16" />
@@ -163,6 +223,7 @@
                         </Button>
                     </StackPanel>
                 </ScrollViewer>
+                </StackPanel>
             </StackPanel>
         </Border>
 

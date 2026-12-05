@@ -53,6 +53,9 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         App.LandingWindow = this;
 
+        // 注册所有设置默认值，确保未被用户改动过的设置也能读到正确默认值。
+        Landing.RegisterSettingDefaults();
+
         _toastTimer = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
         _toastTimer.Interval = TimeSpan.FromMilliseconds(50);
         _toastTimer.Tick += (_, _) =>

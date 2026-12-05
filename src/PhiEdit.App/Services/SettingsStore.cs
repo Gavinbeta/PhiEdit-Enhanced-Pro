@@ -8,6 +8,15 @@ public static class SettingsStore
 {
     private static readonly Dictionary<string, string> Values = new(StringComparer.Ordinal);
 
+    /// <summary>注册默认值：仅当该键尚无值时写入，不触发变更通知。</summary>
+    public static void EnsureDefault(string key, string value)
+    {
+        if (!Values.ContainsKey(key))
+        {
+            Values[key] = value;
+        }
+    }
+
     /// <summary>设置值变更事件，参数为设置键与新值。</summary>
     public static event Action<string, string>? Changed;
 

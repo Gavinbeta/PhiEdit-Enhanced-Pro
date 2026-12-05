@@ -120,4 +120,36 @@ public sealed class ChartLibraryStoreTests
             File.Delete(target);
         }
     }
+    [Fact]
+    public void Import_ProjectWithCopyAndLink_RecordsLinkAndCopiesFile()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "phiedit-lib-link-" + Guid.NewGuid().ToString("N"));
+        var source = Path.Combine(Path.GetTempPath(), "phiedit-src-" + Guid.NewGuid().ToString("N") + ".pezp");
+        try
+        {
+            var project = PhiEdit.Core.IO.ProjectStore.CreateFromChart(
+                """{ "formatVersion": 3, "META": { "name": "链接曲" }, "judgeLineList": [] }""",
+                new PhiEdit.Core.IO.ProjectStore.Manifest { Name = "链接曲" });
+            PhiEdit.Core.IO.ProjectStore.Save(source, project);
+
+            var store = new ChartLibraryStore(root);
+            store.Load();
+            var item = store.Import(source, "复制一份到谱面库存储并链接");
+
+            Assert.Equal(ChartLinkMode.CopyAndLink, item.LinkMode);
+            Assert.Equal(Path.GetFullPath(source), item.LinkedPath);
+            Assert.True(File.Exists(store.GetPath(item)));
+            Assert.NotEqual(Path.GetFullPath(source), store.GetPath(item));
+
+            var linkOnly = store.Import(source, "仅链接到该谱面");
+            Assert.Equal(ChartLinkMode.LinkOnly, linkOnly.LinkMode);
+            Assert.Equal(Path.GetFullPath(source), store.GetPath(linkOnly));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+            File.Delete(source);
+        }
+    }
+
 }

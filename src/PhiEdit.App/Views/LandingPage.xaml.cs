@@ -650,6 +650,16 @@ public sealed partial class LandingPage : UserControl
         ["editor.save-target"] = "进行中",
     };
 
+    /// <summary>把所有设置项的默认值注册到 SettingsStore，避免未被触碰的设置读到空值。</summary>
+    public void RegisterSettingDefaults()
+    {
+        foreach (var spec in AppearanceGroups().Concat(LibraryGroups()).Concat(EditorGroups())
+                     .SelectMany(group => group.Items))
+        {
+            PhiEdit.App.Services.SettingsStore.EnsureDefault(spec.Key, spec.Default);
+        }
+    }
+
     private Dictionary<string, string>? _settingIndices;
 
     /// <summary>所有设置项的绝对标号，按页面固定顺序编号（S001 起）。</summary>

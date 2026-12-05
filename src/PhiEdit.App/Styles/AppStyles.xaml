@@ -92,6 +92,26 @@
         <Setter Property="Margin" Value="0,0,0,8" />
     </Style>
 
+    <!-- 设置页分类标题：比小标题(13)小两号 -->
+    <Style x:Key="SettingsCategoryStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
+        <Setter Property="Margin" Value="0,10,0,6" />
+    </Style>
+
+    <!-- 设置页横向长条卡片 -->
+    <Style x:Key="SettingsRowStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource SurfaceAltBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource StrokeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="Margin" Value="0,0,0,6" />
+        <Setter Property="MaxWidth" Value="900" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+
     <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />

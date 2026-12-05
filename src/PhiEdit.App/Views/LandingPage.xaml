@@ -425,7 +425,7 @@
                     <Border Style="{StaticResource PanelCardStyle}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="版本信息" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock x:Name="AboutVersion" Text="v1.17.1_BETA22" FontSize="14"
+                            <TextBlock x:Name="AboutVersion" Text="v1.17.1_BETA23" FontSize="14"
                                        Foreground="{ThemeResource TextPrimaryBrush}" />
                             <TextBlock Text="基于 Re:PhiEdit Next 逻辑重制的原生 WinUI 3 制谱器。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
@@ -444,23 +444,71 @@
                 <StackPanel x:Name="SubPagePanel" Visibility="Collapsed" Spacing="18">
                     <TextBlock x:Name="SubPageTitle" Text="" Style="{StaticResource PageTitleStyle}" />
 
-                    <!-- 外观与个性化：音符资源包 -->
-                    <Border x:Name="AppearanceSkinCard" Style="{StaticResource PanelCardStyle}" Visibility="Collapsed">
-                        <StackPanel Spacing="10">
-                            <TextBlock Text="音符资源包" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock Text="导入、应用或删除音符皮肤资源包，编辑区与实时预览同步生效。"
-                                       FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Content="导入资源包" Click="OnImportSkinClick" Style="{StaticResource AccentButtonStyle}" />
-                                <Button Content="应用此皮肤" Click="OnApplySkinClick" />
-                                <Button Content="删除" Click="OnDeleteSkinClick" />
-                            </StackPanel>
-                            <ListView x:Name="SkinList" SelectionMode="Single" SelectionChanged="OnLandingSkinSelectionChanged" MaxHeight="180" />
-                            <TextBlock x:Name="SkinPreviewInfo" Style="{StaticResource StatusTextStyle}" TextWrapping="Wrap" />
-                            <TextBlock x:Name="SkinDescription" Style="{StaticResource StatusTextStyle}" TextWrapping="Wrap" />
-                            <TextBlock x:Name="LandingSettingsStatus" Style="{StaticResource StatusTextStyle}" Text="准备就绪。" />
-                        </StackPanel>
-                    </Border>
+                    <!-- 外观与个性化：音符资源包（Windows 设置风格：分类小标题 + 横向长条卡片） -->
+                    <StackPanel x:Name="AppearanceSkinCard" Visibility="Collapsed">
+                        <TextBlock Text="音符资源包" Style="{StaticResource SettingsCategoryStyle}" />
+
+                        <!-- 行：导入资源包 -->
+                        <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Grid.Column="0" Glyph="&#xE896;" FontSize="18" Foreground="{ThemeResource AccentBrush}" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="导入资源包" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" />
+                                    <TextBlock Text="导入音符皮肤资源包，编辑区与实时预览同步生效。"
+                                               FontSize="11" Foreground="{ThemeResource TextSecondaryBrush}" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Content="导入" Click="OnImportSkinClick" Style="{StaticResource AccentButtonStyle}" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+
+                        <!-- 行：已安装资源包列表 -->
+                        <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid RowSpacing="8">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Grid.Column="0" Glyph="&#xE8B7;" FontSize="18" Foreground="{ThemeResource AccentBrush}" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="已安装资源包" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" />
+                                        <TextBlock Text="选择一个资源包并应用到编辑器。" FontSize="11" Foreground="{ThemeResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <Button Content="应用此皮肤" Click="OnApplySkinClick" />
+                                        <Button Content="删除" Click="OnDeleteSkinClick" />
+                                    </StackPanel>
+                                </Grid>
+                                <ListView x:Name="SkinList" Grid.Row="1" SelectionMode="Single" SelectionChanged="OnLandingSkinSelectionChanged" MaxHeight="160" />
+                            </Grid>
+                        </Border>
+
+                        <!-- 行：资源包信息 -->
+                        <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Grid.Column="0" Glyph="&#xE946;" FontSize="18" Foreground="{ThemeResource AccentBrush}" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock x:Name="SkinDescription" Style="{StaticResource StatusTextStyle}" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="SkinPreviewInfo" Style="{StaticResource StatusTextStyle}" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="LandingSettingsStatus" Style="{StaticResource StatusTextStyle}" Text="准备就绪。" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
 
                     <!-- 谱面库首选项：卡片尺寸 -->
                     <Border x:Name="LibraryPrefsCard" Style="{StaticResource PanelCardStyle}" Visibility="Collapsed">

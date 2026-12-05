@@ -413,7 +413,7 @@
                                         HorizontalAlignment="Left" Width="420" />
                     </Grid>
 
-                    <StackPanel Grid.Row="2" Spacing="10">
+                    <StackPanel Grid.Row="2" Spacing="0">
                         <TextBlock Text="分类" Style="{StaticResource SettingsCategoryStyle}" />
                         <Border Style="{StaticResource SettingsRowStyle}" Tag="settings-appearance" Tapped="OnSettingsHomeCardTapped">
                             <Grid ColumnSpacing="12">
@@ -486,7 +486,7 @@
                     <Border Style="{StaticResource PanelCardStyle}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="版本信息" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock x:Name="AboutVersion" Text="v1.17.1_BETA27" FontSize="14"
+                            <TextBlock x:Name="AboutVersion" Text="v1.17.1_BETA28" FontSize="14"
                                        Foreground="{ThemeResource TextPrimaryBrush}" />
                             <TextBlock Text="基于 Re:PhiEdit Next 逻辑重制的原生 WinUI 3 制谱器。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
@@ -502,7 +502,7 @@
                 </StackPanel>
 
                 <!-- 设置/帮助子页通用容器 -->
-                <StackPanel x:Name="SubPagePanel" Visibility="Collapsed" Spacing="18">
+                <StackPanel x:Name="SubPagePanel" Visibility="Collapsed" Spacing="0">
                     <TextBlock x:Name="SubPageTitle" Text="" Style="{StaticResource PageTitleStyle}" Width="900" HorizontalAlignment="Center" />
 
                     <!-- 外观与个性化：音符资源包（Windows 设置风格：分类小标题 + 横向长条卡片） -->

@@ -62,18 +62,34 @@ public static class SettingsStore
         }
     }
 
-    /// <summary>注册默认值：仅当配置文件中该键不存在时写入，不触发变更通知。</summary>
-    public static void EnsureDefault(string key, string value)
+    /// <summary>
+    /// 启动初始化：若配置文件不存在、为空或损坏，一次性写入全部默认值；
+    /// 若已存在则只补齐缺失的键。整次操作只读一次、最多写一次，不触发变更通知。
+    /// </summary>
+    public static void InitializeIfMissing(IReadOnlyDictionary<string, string> defaults)
     {
         lock (Sync)
         {
-            var values = ReadAll();
-            if (values.ContainsKey(key))
+            var existing = ReadAll();
+            var fileExists = File.Exists(ConfigPath) && existing.Count > 0;
+
+            if (fileExists)
             {
+                var missing = defaults.Where(pair => !existing.ContainsKey(pair.Key)).ToList();
+                if (missing.Count == 0)
+                {
+                    return;
+                }
+                foreach (var pair in missing)
+                {
+                    existing[pair.Key] = pair.Value;
+                }
+                WriteAll(existing);
                 return;
             }
-            values[key] = value;
-            WriteAll(values);
+
+            // 首次启动或配置损坏：按默认值重建配置文件。
+            WriteAll(new Dictionary<string, string>(defaults, StringComparer.Ordinal));
         }
     }
 

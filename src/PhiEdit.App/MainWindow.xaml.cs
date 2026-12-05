@@ -53,8 +53,8 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         App.LandingWindow = this;
 
-        // 注册所有设置默认值，确保未被用户改动过的设置也能读到正确默认值。
-        Landing.RegisterSettingDefaults();
+        // 启动时确保设置配置文件存在且包含全部默认值（首次启动一次性创建）。
+        PhiEdit.App.Services.SettingsStore.InitializeIfMissing(Landing.CollectDefaultValues());
 
         _toastTimer = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
         _toastTimer.Interval = TimeSpan.FromMilliseconds(50);
@@ -930,7 +930,13 @@ public sealed partial class MainWindow : Window
     {
         if (item.LinkMode == ChartLinkMode.LinkOnly)
         {
-            string tempPath;
+            var tempPath = _library.GetTempPath(item);
+            // 已打开同一链接谱面时只激活原窗口，避免覆盖被编辑器占用的临时文件。
+            if (App.IsEditorOpen(tempPath))
+            {
+                App.OpenEditor(tempPath);
+                return;
+            }
             try
             {
                 tempPath = _library.CreateTempCopy(item);

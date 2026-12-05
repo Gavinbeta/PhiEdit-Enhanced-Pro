@@ -35,9 +35,6 @@ public sealed class ChartLibraryStore
     /// <summary>可见条目（软删除项不显示）。</summary>
     public IReadOnlyList<ChartLibraryItem> Items => _items.Where(item => !item.IsSoftDeleted).ToList();
 
-    /// <summary>全部条目（含软删除）。</summary>
-    public IReadOnlyList<ChartLibraryItem> AllItems => _items;
-
     /// <summary>读取索引；文件不存在时创建空库。</summary>
     public void Load()
     {
@@ -243,23 +240,6 @@ public sealed class ChartLibraryStore
         return item;
     }
 
-    /// <summary>更新谱面工程内容（保存时调用）：替换包内 chart.json，保留资源。</summary>
-    public void UpdateContent(ChartLibraryItem item, string chartJson)
-    {
-        var path = GetPath(item);
-        if (Path.GetExtension(path).Equals(ProjectStore.Extension, StringComparison.OrdinalIgnoreCase))
-        {
-            var project = ProjectStore.Open(path);
-            ProjectStore.Update(project, chartJson);
-            ProjectStore.Save(path, project);
-        }
-        else
-        {
-            File.WriteAllText(path, chartJson);
-        }
-        Save();
-    }
-
     /// <summary>清空谱面库：删除所有条目与库目录内的文件。</summary>
     public void ClearAll()
     {
@@ -307,18 +287,6 @@ public sealed class ChartLibraryStore
         Save();
     }
 
-    /// <summary>删除条目但保留文件（用于回收站删除成功后清理索引）。</summary>
-    public void RemoveEntryOnly(string id)
-    {
-        var item = _items.FirstOrDefault(i => i.Id == id);
-        if (item is null)
-        {
-            return;
-        }
-        _items.Remove(item);
-        Save();
-    }
-
     /// <summary>取得待删条目的库内文件路径（仅链接项返回 null）。</summary>
     public string? GetLibraryFilePath(ChartLibraryItem item) =>
         item.LinkMode == ChartLinkMode.LinkOnly ? null : GetPathIfSafe(item);
@@ -350,15 +318,21 @@ public sealed class ChartLibraryStore
     /// 为仅链接项创建临时工作副本。返回临时文件路径。
     /// 编辑器修改临时文件，保存后由 CommitTempAndDelete 覆盖回源文件并删除临时文件。
     /// </summary>
-    public string CreateTempCopy(ChartLibraryItem item)
+    /// <summary>仅链接项的临时工作副本路径（不创建文件）。</summary>
+    public string GetTempPath(ChartLibraryItem item)
     {
         if (item.LinkMode != ChartLinkMode.LinkOnly)
         {
             throw new InvalidOperationException("仅链接模式才需要临时工作副本。");
         }
+        return Path.Combine(TempDirectory, $"{item.Id}{ProjectStore.Extension}");
+    }
+
+    public string CreateTempCopy(ChartLibraryItem item)
+    {
         var source = GetLinkedPath(item);
+        var tempPath = GetTempPath(item);
         Directory.CreateDirectory(TempDirectory);
-        var tempPath = Path.Combine(TempDirectory, $"{item.Id}{ProjectStore.Extension}");
         File.Copy(source, tempPath, overwrite: true);
         return tempPath;
     }
@@ -406,17 +380,6 @@ public sealed class ChartLibraryStore
         }
         File.Copy(libraryPath, item.LinkedPath, overwrite: true);
         return true;
-    }
-
-    /// <summary>按保存路径找到对应条目（库内路径或仅链接源路径）。</summary>
-    public ChartLibraryItem? FindByPath(string path)
-    {
-        var full = Path.GetFullPath(path);
-        return _items.FirstOrDefault(item =>
-            item.LinkMode == ChartLinkMode.LinkOnly
-                ? string.Equals(Path.GetFullPath(item.LinkedPath), full, StringComparison.OrdinalIgnoreCase)
-                : TryGetStoredPath(item.FileName, out var libraryPath) &&
-                  string.Equals(libraryPath, full, StringComparison.OrdinalIgnoreCase));
     }
 
     private bool TryGetStoredPath(string? fileName, out string path)

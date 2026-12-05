@@ -650,18 +650,21 @@ public sealed partial class LandingPage : UserControl
         ["editor.save-target"] = "进行中",
     };
 
-    /// <summary>把所有设置项的默认值注册到 SettingsStore，避免未被触碰的设置读到空值。</summary>
-    public void RegisterSettingDefaults()
+    /// <summary>
+    /// 收集所有设置项的默认值（Slider 用 SliderDefault 数值），供启动时一次性初始化配置文件。
+    /// </summary>
+    public Dictionary<string, string> CollectDefaultValues()
     {
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var spec in AppearanceGroups().Concat(LibraryGroups()).Concat(EditorGroups())
                      .SelectMany(group => group.Items))
         {
-            // Slider 没有 Default 文本，其默认值是 SliderDefault 数值。
             var defaultValue = spec.Kind == SettingKind.Slider
                 ? spec.SliderDefault.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 : spec.Default;
-            PhiEdit.App.Services.SettingsStore.EnsureDefault(spec.Key, defaultValue);
+            result[spec.Key] = defaultValue;
         }
+        return result;
     }
 
     private Dictionary<string, string>? _settingIndices;

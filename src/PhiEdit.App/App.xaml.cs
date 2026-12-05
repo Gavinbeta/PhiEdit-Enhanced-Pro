@@ -12,7 +12,7 @@ public partial class App : Application
     private static readonly Dictionary<string, EditorWindow> OpenEditors = new(StringComparer.OrdinalIgnoreCase);
     private static readonly List<EditorWindow> EditorsWithoutFile = new();
 
-    public static string VersionText => "1.18.0_BETA9";
+    public static string VersionText => "1.18.0_BETA10";
 
     public App()
     {
@@ -66,6 +66,13 @@ public partial class App : Application
         newEditor.Closed += (_, _) => EditorsWithoutFile.Remove(newEditor);
         newEditor.Activate();
         return newEditor;
+    }
+
+    /// <summary>指定路径是否已有打开的编辑器窗口。</summary>
+    public static bool IsEditorOpen(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        return OpenEditors.ContainsKey(fullPath);
     }
 
     /// <summary>目标路径是否未被其他编辑器占用。</summary>

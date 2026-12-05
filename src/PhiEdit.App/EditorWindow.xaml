@@ -27,8 +27,7 @@
         </Grid>
 
         <!-- 工具栏：选项卡分组功能（左对齐） -->
-        <Border Grid.Row="1" Background="{ThemeResource SurfaceBrush}" BorderBrush="{StaticResource RibbonDividerBrush}"
-                BorderThickness="0,1,0,1">
+        <Border Grid.Row="1" Background="{ThemeResource SurfaceBrush}" BorderThickness="0">
             <StackPanel Padding="10,6" Spacing="6">
                 <!-- 选项卡栏 -->
                 <StackPanel Orientation="Horizontal" Spacing="0">

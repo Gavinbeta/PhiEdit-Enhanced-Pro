@@ -63,8 +63,8 @@
 
     <Style x:Key="PanelCardStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource SurfaceAltBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource StrokeBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Padding" Value="12" />
     </Style>
@@ -106,14 +106,22 @@
     <!-- 设置页横向长条卡片 -->
     <Style x:Key="SettingsRowStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource SurfaceAltBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource StrokeBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="6" />
         <Setter Property="Padding" Value="14,10" />
         <Setter Property="Margin" Value="0,0,0,6" />
         <Setter Property="Width" Value="900" />
         <Setter Property="HorizontalAlignment" Value="Center" />
     </Style>
+
+    <!--
+      设置页"可点击卡片"样式：用于点击整张卡片弹出子窗口或跳转到子页。
+      约定：卡片左侧为 FontIcon(白色) + 标题(13px SemiBold) + 说明(11px 次要色)，
+      右侧为外链/箭头图标(Glyph E8A7)，整张卡片响应 Tapped，事件处理器从 Tag 读取目标。
+      无边框，悬停时略微提亮背景作为反馈。
+    -->
+    <Style x:Key="SettingsLinkCardStyle" TargetType="Border" BasedOn="{StaticResource SettingsRowStyle}" />
 
     <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12" />

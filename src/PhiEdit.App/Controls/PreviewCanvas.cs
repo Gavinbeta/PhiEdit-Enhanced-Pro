@@ -182,9 +182,27 @@ public sealed class PreviewCanvas : UserControl
     }
 
     /// <summary>
-    /// 是否允许渲染。关闭后 OnDraw 立即返回，不执行任何采样/绘制，节省性能。
+    /// 是否允许渲染。关闭后 OnDraw 立即返回，不执行任何采样/绘制，节省性能；
+    /// 重新开启时主动重绘，保证打开瞬间画面立即恢复。
     /// </summary>
-    public bool RenderingEnabled { get; set; } = true;
+    public bool RenderingEnabled
+    {
+        get => _renderingEnabled;
+        set
+        {
+            if (_renderingEnabled == value)
+            {
+                return;
+            }
+            _renderingEnabled = value;
+            if (value)
+            {
+                Invalidate();
+            }
+        }
+    }
+
+    private bool _renderingEnabled = true;
 
     public void Invalidate() => _canvas.Invalidate();
 
@@ -622,15 +640,18 @@ public sealed class PreviewCanvas : UserControl
         var width = (float)Math.Max(1, sender.ActualWidth);
         var height = (float)Math.Max(1, sender.ActualHeight);
         var drawing = args.DrawingSession;
-        drawing.Clear(Windows.UI.Color.FromArgb(255, 0, 0, 0));
-
         var viewport = PreviewViewport.Create(width, height);
-        // 背景层只需黑底与谱面背景图，跳过纹理/皮肤/场景加载，避免重复占用资源。
-        DrawBackgroundLayer(sender, drawing, session, viewport, width, height);
+
         if (_options.BackgroundOnly)
         {
+            // 背景层：黑底 + 谱面背景图，跳过纹理/皮肤/场景加载。
+            drawing.Clear(Windows.UI.Color.FromArgb(255, 0, 0, 0));
+            DrawBackgroundLayer(sender, drawing, session, viewport, width, height);
             return;
         }
+
+        // 预览层：透明清屏，不画黑底/背景图，让下方背景层透出。
+        drawing.Clear(Windows.UI.Color.FromArgb(0, 0, 0, 0));
 
         EnsureTexturesLoaded(sender);
         EnsurePackLoaded(sender);
@@ -657,7 +678,7 @@ public sealed class PreviewCanvas : UserControl
             _visibleCache[index] = _scene.Lines[index].VisibleNotes(seconds, states[index], radius);
         }
 
-        using (drawing.CreateLayer(1, new Rect(viewport.Left, viewport.Top, viewport.Width, viewport.Height)))
+        using (drawing.CreateLayer((float)_options.ContentOpacity, new Rect(viewport.Left, viewport.Top, viewport.Width, viewport.Height)))
         {
             var selectedLine = _session?.CurrentLineIndex ?? -1;
             DrawPass(drawing, sender, PassKind.Line, states, originX, originY, scale, viewport,

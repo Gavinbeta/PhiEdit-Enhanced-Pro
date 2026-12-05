@@ -88,8 +88,8 @@ public sealed partial class EditorWindow
         // 关闭预览时停止渲染，避免时钟推进仍触发采样/绘制。
         EmbeddedPreview.RenderingEnabled = showPreview;
         EmbeddedPreview.Options.BackgroundBrightness = 0;
-        // 预览亮度：整体不透明度（0 全透明显出背景层，1 完全不透明）。
-        EmbeddedPreview.Opacity = Math.Clamp((_viewState.PreviewBrightness ?? 50) / 100.0, 0, 1);
+        // 预览亮度：只调预览内容不透明度，不影响下方背景层。
+        EmbeddedPreview.Options.ContentOpacity = Math.Clamp((_viewState.PreviewBrightness ?? 50) / 100.0, 0, 1);
 
         // 背景层：独立显隐与亮度，不受预览开关影响。
         var showBackground = _viewState.ShowBackground ?? true;

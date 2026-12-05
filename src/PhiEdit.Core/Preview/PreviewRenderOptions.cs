@@ -24,6 +24,7 @@ public sealed class PreviewRenderOptions : INotifyPropertyChanged
     private bool _showHitEffects = true;
     private double _backgroundBrightness = 1;
     private bool _backgroundOnly;
+    private double _contentOpacity = 1;
     private PreviewLineColorMode _lineColorMode = PreviewLineColorMode.SelectedAccent;
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -71,6 +72,16 @@ public sealed class PreviewRenderOptions : INotifyPropertyChanged
     {
         get => _backgroundOnly;
         set => Set(ref _backgroundOnly, value);
+    }
+
+    /// <summary>
+    /// 预览内容（音符/判定线/HUD）的不透明度，0-1。
+    /// 只影响预览内容，不影响下方的背景层；用于编辑器"实时预览亮度"。
+    /// </summary>
+    public double ContentOpacity
+    {
+        get => _contentOpacity;
+        set => Set(ref _contentOpacity, Math.Clamp(value, 0, 1));
     }
 
     /// <summary>判定线配色方案。</summary>

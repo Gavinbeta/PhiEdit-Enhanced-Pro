@@ -24,8 +24,10 @@ public sealed partial class MainWindow : Window
     private readonly ChartLibraryStore _library = new();
     private readonly HashSet<string> _durationComputed = new();
 
-    /// <summary>右下角非打断提醒的自动关闭计时器。</summary>
+    /// <summary>右上角非打断提醒的自动关闭计时器（驱动进度条）。</summary>
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _toastTimer;
+    private double _toastElapsed;
+    private double _toastDuration;
 
     /// <summary>主界面持有的皮肤会话：皮肤库与主界面设置页共用，编辑器窗口从中复制。</summary>
     private readonly EditorSession _skinSession = new();
@@ -43,8 +45,17 @@ public sealed partial class MainWindow : Window
         App.LandingWindow = this;
 
         _toastTimer = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
-        _toastTimer.Interval = TimeSpan.FromSeconds(4);
-        _toastTimer.Tick += (_, _) => HideToast();
+        _toastTimer.Interval = TimeSpan.FromMilliseconds(50);
+        _toastTimer.Tick += (_, _) =>
+        {
+            _toastElapsed += 0.05;
+            if (_toastElapsed >= _toastDuration)
+            {
+                HideToast();
+                return;
+            }
+            ToastProgress.Value = 100 * (1 - _toastElapsed / _toastDuration);
+        };
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBarHost);
@@ -275,14 +286,16 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// 右下角非打断提醒：显示后数秒自动关闭，不阻挡其他操作。
+    /// 右上角非打断提醒：主题色描边 + 关闭进度条，进度走完自动关闭，不阻挡其他操作。
     /// 与打断性警告/报错（ContentDialog）区分使用。
     /// </summary>
     private void ShowToast(string message, int seconds = 4)
     {
         ToastText.Text = message;
+        ToastProgress.Value = 100;
+        _toastDuration = Math.Max(1, seconds);
+        _toastElapsed = 0;
         ToastHost.Visibility = Visibility.Visible;
-        _toastTimer.Interval = TimeSpan.FromSeconds(Math.Max(1, seconds));
         _toastTimer.Stop();
         _toastTimer.Start();
     }
@@ -311,14 +324,8 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            var dialog = new ContentDialog
-            {
-                Title = "警告",
-                Content = "这是一个调试用警告弹窗，用于验证错误提示的显示效果。",
-                PrimaryButtonText = "确定",
-                DefaultButton = ContentDialogButton.Primary,
-                XamlRoot = Content.XamlRoot,
-            };
+            var dialog = SettingDialogs.CreateWarning("警告", "这是一个调试用警告弹窗，用于验证警告提示的显示效果。");
+            dialog.XamlRoot = Content.XamlRoot;
             await dialog.ShowAsync();
         }
         catch (Exception exception)

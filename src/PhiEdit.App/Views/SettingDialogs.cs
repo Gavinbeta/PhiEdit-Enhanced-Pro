@@ -29,7 +29,7 @@ public static class SettingDialogs
             Title = new TextBlock
             {
                 Text = title,
-                FontSize = 20,
+                FontSize = 24,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Foreground = ErrorBrush,
             },
@@ -110,6 +110,24 @@ public static class SettingDialogs
             Content = root,
             PrimaryButtonText = "完成",
             CloseButtonText = "取消",
+            DefaultButton = ContentDialogButton.Primary,
+        };
+    }
+
+    /// <summary>创建警告弹窗：标题比默认大两号，普通前景色，打断性。</summary>
+    public static ContentDialog CreateWarning(string title, string message)
+    {
+        return new ContentDialog
+        {
+            Title = new TextBlock
+            {
+                Text = title,
+                FontSize = 22,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = (Brush)Application.Current.Resources["TextPrimaryBrush"],
+            },
+            Content = message,
+            PrimaryButtonText = "确定",
             DefaultButton = ContentDialogButton.Primary,
         };
     }

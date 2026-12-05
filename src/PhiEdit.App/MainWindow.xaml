@@ -24,14 +24,19 @@
         <!-- 主界面：谱面库 / 开始 / 渲染 / 设置 / 关于 -->
         <views:LandingPage x:Name="Landing" Grid.Row="1" />
 
-        <!-- 非打断性提醒：右下角显示，数秒后自动关闭，不阻挡其他操作 -->
+        <!-- 非打断性提醒：右上角显示，主题色描边，进度条走完自动关闭，不阻挡其他操作 -->
         <Border x:Name="ToastHost" Grid.RowSpan="2" Visibility="Collapsed"
-                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,24"
-                MaxWidth="380" MinWidth="240" Padding="16,12" CornerRadius="8"
+                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,56,24,0"
+                MaxWidth="380" MinWidth="240" Padding="16,12,16,10" CornerRadius="8"
                 Background="{ThemeResource ElevatedBrush}"
-                BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1">
-            <TextBlock x:Name="ToastText" Text="" FontSize="13" TextWrapping="Wrap"
-                       Foreground="{ThemeResource TextPrimaryBrush}" />
+                BorderBrush="{ThemeResource AccentBrush}" BorderThickness="1">
+            <StackPanel Spacing="8">
+                <TextBlock x:Name="ToastText" Text="" FontSize="13" TextWrapping="Wrap"
+                           Foreground="{ThemeResource TextPrimaryBrush}" />
+                <ProgressBar x:Name="ToastProgress" Minimum="0" Maximum="100" Value="100"
+                             Height="3" HorizontalAlignment="Stretch"
+                             Foreground="{ThemeResource AccentBrush}" />
+            </StackPanel>
         </Border>
     </Grid>
 </Window>

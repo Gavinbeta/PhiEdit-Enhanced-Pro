@@ -1038,10 +1038,13 @@ public sealed partial class EditorWindow : Window
             ["play"] = (ToolTabPlay, ToolPanelPlay),
             ["chart"] = (ToolTabChart, ToolPanelChart),
         };
+        var selectedStyle = (Style)Application.Current.Resources["EditorTabSelectedStyle"];
+        var normalStyle = (Style)Application.Current.Resources["EditorTabStyle"];
         foreach (var (key, (tab, panel)) in tabs)
         {
             var isSelected = key == tag;
             tab.IsChecked = isSelected;
+            tab.Style = isSelected ? selectedStyle : normalStyle;
             panel.Visibility = isSelected ? Visibility.Visible : Visibility.Collapsed;
         }
     }
@@ -1054,15 +1057,7 @@ public sealed partial class EditorWindow : Window
         }
 
         var tag = button.Tag as string ?? "edit";
-        foreach (var other in new[] { TabEdit, TabLines, TabChart })
-        {
-            if (!ReferenceEquals(other, button))
-            {
-                other.IsChecked = false;
-            }
-        }
-
-        button.IsChecked = true;
+        SetInspectorTabSelected(button);
         // 回到“音符/事件”页签时必须按当前选择重建面板，
         // 否则从判定线页签切回后只会显示空白的“编辑”提示。
         if (ReferenceEquals(button, TabEdit))
@@ -1107,6 +1102,19 @@ public sealed partial class EditorWindow : Window
     /// 同步属性页签：未选中任何对象时页签显示「编辑」且不可选；
     /// 选中音符时自动切到该页签并改名为「音符」；选中事件时改名为「事件」。
     /// </summary>
+    /// <summary>同步右侧栏选项卡的选中状态与样式（IsChecked 与 Style 必须一致）。</summary>
+    private void SetInspectorTabSelected(ToggleButton selected)
+    {
+        var selectedStyle = (Style)Application.Current.Resources["EditorTabSelectedStyle"];
+        var normalStyle = (Style)Application.Current.Resources["EditorTabStyle"];
+        foreach (var tab in new[] { TabEdit, TabLines, TabChart })
+        {
+            var isSelected = ReferenceEquals(tab, selected);
+            tab.IsChecked = isSelected;
+            tab.Style = isSelected ? selectedStyle : normalStyle;
+        }
+    }
+
     private void UpdateInspectorTab()
     {
         var hasNote = _session.SelectedNotes.Count > 0;
@@ -1116,9 +1124,7 @@ public sealed partial class EditorWindow : Window
         {
             TabEdit.Content = "音符";
             TabEdit.IsEnabled = true;
-            TabEdit.IsChecked = true;
-            TabLines.IsChecked = false;
-            TabChart.IsChecked = false;
+            SetInspectorTabSelected(TabEdit);
             ShowInspectorTab("notes");
             return;
         }
@@ -1127,9 +1133,7 @@ public sealed partial class EditorWindow : Window
         {
             TabEdit.Content = "事件";
             TabEdit.IsEnabled = true;
-            TabEdit.IsChecked = true;
-            TabLines.IsChecked = false;
-            TabChart.IsChecked = false;
+            SetInspectorTabSelected(TabEdit);
             ShowInspectorTab("events");
             return;
         }

@@ -129,7 +129,8 @@
     </Style>
 
     <!-- 统一选项卡样式：顶部工具栏与右侧属性栏共用。
-         选中态使用系统强调色（AccentFillColorDefaultBrush），跟随主题色设置，不写死颜色。 -->
+         选中态背景使用系统强调色（跟随主题色设置），文字黑色；未选中深灰底灰字。
+         不用 ControlTemplate/VisualState，避免状态残留与渲染卡顿。 -->
     <Style x:Key="EditorTabStyle" TargetType="ToggleButton">
         <Setter Property="Background" Value="{ThemeResource SurfaceAltBrush}" />
         <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
@@ -143,38 +144,22 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="TabBorder"
-                            Background="{TemplateBinding Background}"
+                    <Border Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="{TemplateBinding CornerRadius}"
                             Padding="{TemplateBinding Padding}">
-                        <ContentPresenter x:Name="TabContent"
-                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                           Foreground="{TemplateBinding Foreground}" />
-                        <VisualStateManager.VisualStateGroups>
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualState x:Name="Normal" />
-                                <VisualState x:Name="PointerOver" />
-                                <VisualState x:Name="Pressed" />
-                                <VisualState x:Name="Disabled" />
-                            </VisualStateGroup>
-                            <VisualStateGroup x:Name="CheckStates">
-                                <VisualState x:Name="Checked">
-                                    <VisualState.Setters>
-                                        <Setter Target="TabBorder.Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
-                                        <Setter Target="TabContent.Foreground" Value="#FFFFFFFF" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                                <VisualState x:Name="Unchecked" />
-                                <VisualState x:Name="Indeterminate" />
-                            </VisualStateGroup>
-                        </VisualStateManager.VisualStateGroups>
                     </Border>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+    <Style x:Key="EditorTabSelectedStyle" TargetType="ToggleButton" BasedOn="{StaticResource EditorTabStyle}">
+        <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+        <Setter Property="Foreground" Value="#FF000000" />
     </Style>
 
     <!-- 自定义侧栏菜单项：复刻 WinUI NavigationViewItem 外观 -->

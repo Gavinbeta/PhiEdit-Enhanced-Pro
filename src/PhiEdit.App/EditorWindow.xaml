@@ -32,7 +32,7 @@
             <StackPanel Padding="10,6" Spacing="6">
                 <!-- 选项卡栏 -->
                 <StackPanel Orientation="Horizontal" Spacing="0">
-                    <ToggleButton x:Name="ToolTabFile" Style="{StaticResource EditorTabStyle}"
+                    <ToggleButton x:Name="ToolTabFile" Style="{StaticResource EditorTabSelectedStyle}"
                             Click="OnToolTabClick" Tag="file" Content="文件" IsChecked="True" />
                     <ToggleButton x:Name="ToolTabEdit" Style="{StaticResource EditorTabStyle}"
                             Click="OnToolTabClick" Tag="edit" Content="编辑" />
@@ -148,7 +148,7 @@
                     BorderThickness="1,0,0,0">
                 <Grid RowDefinitions="Auto,*">
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Padding="8,8,8,4">
-                        <ToggleButton x:Name="TabEdit" Style="{StaticResource EditorTabStyle}" Click="OnTabClick"
+                        <ToggleButton x:Name="TabEdit" Style="{StaticResource EditorTabSelectedStyle}" Click="OnTabClick"
                                       Tag="edit" IsChecked="True" Content="编辑" IsEnabled="False" />
                         <ToggleButton x:Name="TabLines" Style="{StaticResource EditorTabStyle}" Click="OnTabClick"
                                       Tag="lines" Content="判定线" />

@@ -32,18 +32,20 @@
             <StackPanel Padding="10,6" Spacing="6">
                 <!-- 选项卡栏 -->
                 <StackPanel Orientation="Horizontal" Spacing="0">
-                    <ToggleButton x:Name="ToolTabFile" Style="{StaticResource EditorTabSelectedStyle}"
-                            Click="OnToolTabClick" Tag="file" Content="文件" IsChecked="True" />
+                    <ToggleButton x:Name="ToolTabFile" Style="{StaticResource EditorTabStyle}"
+                            Click="OnToolTabClick" Tag="file" Content="文件" />
+                    <ToggleButton x:Name="ToolTabHome" Style="{StaticResource EditorTabSelectedStyle}"
+                            Click="OnToolTabClick" Tag="home" Content="开始" IsChecked="True" />
                     <ToggleButton x:Name="ToolTabEdit" Style="{StaticResource EditorTabStyle}"
                             Click="OnToolTabClick" Tag="edit" Content="编辑" />
-                    <ToggleButton x:Name="ToolTabPlay" Style="{StaticResource EditorTabStyle}"
-                            Click="OnToolTabClick" Tag="play" Content="播放" />
-                    <ToggleButton x:Name="ToolTabChart" Style="{StaticResource EditorTabStyle}"
-                            Click="OnToolTabClick" Tag="chart" Content="谱面" />
+                    <ToggleButton x:Name="ToolTabView" Style="{StaticResource EditorTabStyle}"
+                            Click="OnToolTabClick" Tag="view" Content="视图" />
+                    <ToggleButton x:Name="ToolTabTools" Style="{StaticResource EditorTabStyle}"
+                            Click="OnToolTabClick" Tag="tools" Content="工具" />
                 </StackPanel>
 
                 <!-- 文件 -->
-                <StackPanel x:Name="ToolPanelFile" Orientation="Horizontal" Spacing="2">
+                <StackPanel x:Name="ToolPanelFile" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
                     <Button x:Name="NewButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnNewClick"
                             ToolTipService.ToolTip="新建谱面">
                         <FontIcon Glyph="&#xE710;" FontSize="16" />
@@ -66,20 +68,8 @@
                     </Button>
                 </StackPanel>
 
-                <!-- 编辑 -->
-                <StackPanel x:Name="ToolPanelEdit" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
-                    <Button x:Name="UndoButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnUndoClick"
-                            ToolTipService.ToolTip="撤销 (Ctrl+Z)">
-                        <FontIcon Glyph="&#xE7A7;" FontSize="16" />
-                    </Button>
-                    <Button x:Name="RedoButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnRedoClick"
-                            ToolTipService.ToolTip="重做 (Ctrl+Y)">
-                        <FontIcon Glyph="&#xE895;" FontSize="16" />
-                    </Button>
-                </StackPanel>
-
-                <!-- 播放 -->
-                <StackPanel x:Name="ToolPanelPlay" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
+                <!-- 开始 -->
+                <StackPanel x:Name="ToolPanelHome" Orientation="Horizontal" Spacing="2">
                     <Button x:Name="PlayButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnPlayClick"
                             ToolTipService.ToolTip="播放 / 暂停 (空格)">
                         <FontIcon x:Name="PlayGlyph" Glyph="&#xE768;" FontSize="16" />
@@ -92,15 +82,27 @@
                             ToolTipService.ToolTip="打开实时预览窗口">
                         <FontIcon Glyph="&#xE7B3;" FontSize="16" />
                     </Button>
+                </StackPanel>
+
+                <!-- 编辑 -->
+                <StackPanel x:Name="ToolPanelEdit" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
+                    <Button x:Name="UndoButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnUndoClick"
+                            ToolTipService.ToolTip="撤销 (Ctrl+Z)">
+                        <FontIcon Glyph="&#xE7A7;" FontSize="16" />
+                    </Button>
+                    <Button x:Name="RedoButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnRedoClick"
+                            ToolTipService.ToolTip="重做 (Ctrl+Y)">
+                        <FontIcon Glyph="&#xE895;" FontSize="16" />
+                    </Button>
+                </StackPanel>
+
+                <!-- 视图 -->
+                <StackPanel x:Name="ToolPanelView" Orientation="Horizontal" Spacing="6" Visibility="Collapsed">
                     <Button x:Name="GridOverlayButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnGridOverlayClick"
                             ToolTipService.ToolTip="显示/隐藏编辑网格（透过网格查看实时预览）">
                         <FontIcon x:Name="GridOverlayGlyph" Glyph="&#xE8A4;" FontSize="16" />
                     </Button>
-                </StackPanel>
-
-                <!-- 谱面 -->
-                <StackPanel x:Name="ToolPanelChart" Orientation="Horizontal" Spacing="6" Visibility="Collapsed">
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="10,0,0,0">
                         <TextBlock Text="判定线" Style="{StaticResource StatusTextStyle}" />
                         <ComboBox x:Name="LineSelector" MinWidth="130" SelectionChanged="OnLineSelectionChanged" />
                     </StackPanel>
@@ -122,6 +124,10 @@
                         <TextBlock Text="吸附竖线" Style="{StaticResource StatusTextStyle}" />
                         <ToggleSwitch x:Name="SnapToggle" IsOn="True" MinWidth="40" Toggled="OnSnapToggled" />
                     </StackPanel>
+                </StackPanel>
+
+                <!-- 工具 -->
+                <StackPanel x:Name="ToolPanelTools" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
                     <Button x:Name="SettingsButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnSettingsClick"
                             ToolTipService.ToolTip="设置">
                         <FontIcon Glyph="&#xE713;" FontSize="16" />

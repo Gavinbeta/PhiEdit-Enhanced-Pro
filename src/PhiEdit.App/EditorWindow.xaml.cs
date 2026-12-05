@@ -1034,9 +1034,10 @@ public sealed partial class EditorWindow : Window
         var tabs = new Dictionary<string, (ToggleButton Tab, UIElement Panel)>
         {
             ["file"] = (ToolTabFile, ToolPanelFile),
+            ["home"] = (ToolTabHome, ToolPanelHome),
             ["edit"] = (ToolTabEdit, ToolPanelEdit),
-            ["play"] = (ToolTabPlay, ToolPanelPlay),
-            ["chart"] = (ToolTabChart, ToolPanelChart),
+            ["view"] = (ToolTabView, ToolPanelView),
+            ["tools"] = (ToolTabTools, ToolPanelTools),
         };
         var selectedStyle = (Style)Application.Current.Resources["EditorTabSelectedStyle"];
         var normalStyle = (Style)Application.Current.Resources["EditorTabStyle"];

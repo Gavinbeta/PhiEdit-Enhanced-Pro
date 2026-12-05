@@ -1,4 +1,4 @@
-# PhiEdit Enhanced Pro
+﻿# PhiEdit Enhanced Pro
 
 基于 [Re:PhiEdit Next](https://github.com/kclg-YSJ/rpe-next)（PolyForm-Noncommercial-1.0.0）的**逻辑**重新实现的 Phigros 制谱器。
 新程序完全抛弃原有 Electron/浏览器内核，改用 **C# + WinUI 3 (Windows App SDK)** 构建原生 Windows 桌面应用。
@@ -10,7 +10,7 @@
 
 ---
 
-## 当前版本：v1.17.1_BETA30
+## 当前版本：v1.17.1_BETA31
 
 免费、开源的原生 Windows 制谱器，专注 Phigros 自制谱的编辑与实时预览。
 

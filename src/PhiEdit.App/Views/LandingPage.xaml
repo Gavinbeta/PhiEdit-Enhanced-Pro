@@ -75,9 +75,10 @@
                     <local:SidebarItemView x:Name="NavSettingsLibrary" ItemTag="settings-library" Glyph="&#xE8B7;" Label="谱面库首选项" Depth="1" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavSettingsEditor" ItemTag="settings-editor" Glyph="&#xE70D;" Label="编辑器首选项" Depth="1" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavSettingsRender" ItemTag="settings-render" Glyph="&#xE7B3;" Label="渲染首选项" Depth="1" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavSettingsShortcuts" ItemTag="settings-shortcuts" Glyph="&#xE9E9;" Label="快捷键" Depth="1" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavSettingsResources" ItemTag="settings-resources" Glyph="&#xE838;" Label="存储" Depth="1" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavSettingsAudio" ItemTag="settings-audio" Glyph="&#xE767;" Label="音频" Depth="1" ItemClicked="OnSidebarItemClicked" />
-                    <local:SidebarItemView x:Name="NavSettingsStability" ItemTag="settings-stability" Glyph="&#xE946;" Label="纠错与稳定性" Depth="1" ItemClicked="OnSidebarItemClicked" />
+                    <local:SidebarItemView x:Name="NavSettingsStability" ItemTag="settings-stability" Glyph="&#xE946;" Label="性能、纠错与稳定性" Depth="1" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavSettingsNotify" ItemTag="settings-notify" Glyph="&#xE7E8;" Label="消息与提醒" Depth="1" ItemClicked="OnSidebarItemClicked" />
                     <local:SidebarItemView x:Name="NavSettingsUpdate" ItemTag="settings-update" Glyph="&#xE895;" Label="检查更新" Depth="1" ItemClicked="OnSidebarItemClicked" />
                         </StackPanel>
@@ -486,7 +487,7 @@
                     <Border Style="{StaticResource PanelCardStyle}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="版本信息" Style="{StaticResource SectionTitleStyle}" />
-                            <TextBlock x:Name="AboutVersion" Text="v1.17.1_BETA30" FontSize="14"
+                            <TextBlock x:Name="AboutVersion" Text="v1.17.1_BETA31" FontSize="14"
                                        Foreground="{ThemeResource TextPrimaryBrush}" />
                             <TextBlock Text="基于 Re:PhiEdit Next 逻辑重制的原生 WinUI 3 制谱器。"
                                        FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextSecondaryBrush}" />
@@ -505,167 +506,18 @@
                 <StackPanel x:Name="SubPagePanel" Visibility="Collapsed" Spacing="0">
                     <TextBlock x:Name="SubPageTitle" Text="" Style="{StaticResource PageTitleStyle}" Width="900" HorizontalAlignment="Center" />
 
-                    <!-- 外观与个性化：音符资源包（Windows 设置风格：分类小标题 + 横向长条卡片） -->
-                    <StackPanel x:Name="AppearanceSkinCard" Visibility="Collapsed">
-                        <TextBlock Text="外观与个性化" Style="{StaticResource SettingsCategoryStyle}" />
+                    <!-- 设置页动态内容容器（由 SettingsPageBuilder 按分类生成卡片） -->
+                    <StackPanel x:Name="SettingsDynamicHost" Visibility="Collapsed" />
+                </StackPanel>
 
-                        <!-- 窗口背景半透明：开关，默认开 -->
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid ColumnSpacing="12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Glyph="&#xE70B;" FontSize="18" Foreground="White" VerticalAlignment="Center" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="窗口背景半透明" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" />
-                                    <TextBlock Text="启用后窗口背景呈现半透明效果。" FontSize="11" Foreground="{ThemeResource TextSecondaryBrush}" />
-                                </StackPanel>
-                                <ToggleSwitch Grid.Column="2" x:Name="SettingTranslucent" IsOn="True"
-                                              MinWidth="0" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                            </Grid>
-                        </Border>
-
-                        <!-- 强调色来源：下拉（系统主题色|自定义），默认系统主题色 -->
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid ColumnSpacing="12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Glyph="&#xE790;" FontSize="18" Foreground="White" VerticalAlignment="Center" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="强调色来源" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" />
-                                    <TextBlock Text="选择界面强调色的来源。" FontSize="11" Foreground="{ThemeResource TextSecondaryBrush}" />
-                                </StackPanel>
-                                <ComboBox Grid.Column="2" x:Name="SettingAccentSource" SelectedIndex="0" Width="160"
-                                          HorizontalAlignment="Right" VerticalAlignment="Center" SelectionChanged="OnAccentSourceChanged">
-                                    <ComboBoxItem Content="系统主题色" />
-                                    <ComboBoxItem Content="自定义" />
-                                </ComboBox>
-                            </Grid>
-                        </Border>
-
-                        <!-- 依赖项：强调色来源=自定义 时可用，否则灰化禁用且保持原值 -->
-                        <Border x:Name="SettingCustomColorCard" Style="{StaticResource SettingsLinkCardStyle}"
-                                Tapped="OnPopupSettingTapped" Tag="color-picker">
-                            <Grid ColumnSpacing="12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon x:Name="SettingCustomColorIcon" Glyph="&#xE790;" FontSize="18" Foreground="White" VerticalAlignment="Center" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock x:Name="SettingCustomColorTitle" Text="系统选色器" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" />
-                                    <TextBlock x:Name="SettingCustomColorDesc" Text="打开系统选色器选择自定义强调色。" FontSize="11" Foreground="{ThemeResource TextSecondaryBrush}" />
-                                </StackPanel>
-                                <FontIcon x:Name="SettingCustomColorLink" Glyph="&#xE8A7;" FontSize="14" Foreground="{ThemeResource TextSecondaryBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                            </Grid>
-                        </Border>
-
-                        <!-- 界面动画：开关，默认开 -->
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid ColumnSpacing="12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Glyph="&#xE7F4;" FontSize="18" Foreground="White" VerticalAlignment="Center" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="界面动画" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" />
-                                    <TextBlock Text="页面切换时播放淡入动画。" FontSize="11" Foreground="{ThemeResource TextSecondaryBrush}" />
-                                </StackPanel>
-                                <ToggleSwitch Grid.Column="2" x:Name="SettingAnimation" IsOn="True"
-                                              MinWidth="0" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                            </Grid>
-                        </Border>
-
-                        <!-- 主题：下拉（深色|浅色|跟随系统），默认深色 -->
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid ColumnSpacing="12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Glyph="&#xE771;" FontSize="18" Foreground="White" VerticalAlignment="Center" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="主题" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" />
-                                    <TextBlock Text="选择应用的显示主题。" FontSize="11" Foreground="{ThemeResource TextSecondaryBrush}" />
-                                </StackPanel>
-                                <ComboBox Grid.Column="2" x:Name="SettingTheme" SelectedIndex="0" Width="160"
-                                          HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <ComboBoxItem Content="深色" />
-                                    <ComboBoxItem Content="浅色" />
-                                    <ComboBoxItem Content="跟随系统" />
-                                </ComboBox>
-                            </Grid>
-                        </Border>
-
-                        <!-- 相关设置：资源包管理（弹出） -->
-                        <TextBlock Text="相关设置" Style="{StaticResource SettingsCategoryStyle}" />
-                        <Border Style="{StaticResource SettingsLinkCardStyle}" Tapped="OnPopupSettingTapped" Tag="skin-manager">
-                            <Grid ColumnSpacing="12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Glyph="&#xE8B7;" FontSize="18" Foreground="White" VerticalAlignment="Center" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="资源包管理" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" />
-                                    <TextBlock Text="导入、应用或删除音符资源包。" FontSize="11" Foreground="{ThemeResource TextSecondaryBrush}" />
-                                </StackPanel>
-                                <FontIcon Grid.Column="2" Glyph="&#xE8A7;" FontSize="14" Foreground="{ThemeResource TextSecondaryBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                            </Grid>
-                        </Border>
-
-                        <!-- 资源包管理弹窗内容（点击"资源包管理"显示，保留原功能控件） -->
-                        <StackPanel x:Name="SkinManagerPopup" Visibility="Collapsed" Spacing="10" Margin="0,8,0,0">
-                            <Border Style="{StaticResource SettingsRowStyle}">
-                                <StackPanel Spacing="10">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Button Content="导入资源包" Click="OnImportSkinClick" Style="{StaticResource AccentButtonStyle}" />
-                                        <Button Content="应用此皮肤" Click="OnApplySkinClick" />
-                                        <Button Content="删除" Click="OnDeleteSkinClick" />
-                                    </StackPanel>
-                                    <ListView x:Name="SkinList" SelectionMode="Single" SelectionChanged="OnLandingSkinSelectionChanged" MaxHeight="160" />
-                                    <TextBlock x:Name="SkinDescription" Style="{StaticResource StatusTextStyle}" TextWrapping="Wrap" />
-                                    <TextBlock x:Name="SkinPreviewInfo" Style="{StaticResource StatusTextStyle}" TextWrapping="Wrap" />
-                                    <TextBlock x:Name="LandingSettingsStatus" Style="{StaticResource StatusTextStyle}" Text="准备就绪。" />
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </StackPanel>
-
-                    <!-- 谱面库首选项：卡片尺寸（Windows 设置风格） -->
-                    <StackPanel x:Name="LibraryPrefsCard" Visibility="Collapsed">
-                        <TextBlock Text="谱面库卡片大小" Style="{StaticResource SettingsCategoryStyle}" />
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid ColumnSpacing="12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Glyph="&#xE8B7;" FontSize="18" Foreground="White" VerticalAlignment="Center" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="卡片尺寸" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextPrimaryBrush}" />
-                                    <TextBlock Text="调节谱面库宫格中每张卡片的尺寸（高度按比例自动计算）。"
-                                               FontSize="11" Foreground="{ThemeResource TextSecondaryBrush}" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center" HorizontalAlignment="Right">
-                                    <Slider x:Name="LibraryCardSizeSlider" Width="240" ValueChanged="OnLibraryCardSizeChanged" />
-                                    <TextBlock x:Name="LibraryCardSizeValue" Text="210 × 150" FontSize="12"
-                                               Foreground="{ThemeResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-                    </StackPanel>
+                <!-- 桥接控件：供主窗口访问的状态与列表，隐藏但保留功能 -->
+                <StackPanel Visibility="Collapsed" HorizontalAlignment="Left" Width="10">
+                    <Slider x:Name="LibraryCardSizeSlider" Minimum="200" Maximum="520" Value="210" />
+                    <TextBlock x:Name="LibraryCardSizeValue" Text="210 × 150" />
+                    <TextBlock x:Name="LandingSettingsStatus" Text="准备就绪。" />
+                    <ListView x:Name="SkinList" SelectionMode="Single" SelectionChanged="OnLandingSkinSelectionChanged" />
+                    <TextBlock x:Name="SkinPreviewInfo" />
+                    <TextBlock x:Name="SkinDescription" />
                 </StackPanel>
 
                 <!-- 调试页 -->

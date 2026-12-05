@@ -1,7 +1,8 @@
-using Microsoft.UI.Xaml;
+﻿using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Imaging;
+using PhiEdit.App.Services;
 using PhiEdit.Core.Charts;
 using Windows.System;
 using Windows.UI.Core;
@@ -31,6 +32,7 @@ internal static class NavTags
     // 设置子页
     public const string SettingsHome = "settings-home";
     public const string SettingsAppearance = "settings-appearance";
+    public const string SettingsShortcuts = "settings-shortcuts";
     public const string SettingsResources = "settings-resources";
     public const string SettingsLibrary = "settings-library";
     public const string SettingsEditor = "settings-editor";
@@ -268,6 +270,7 @@ public sealed partial class LandingPage : UserControl
         [NavTags.Convert] = new(ConvertPanel, NavConvert, false),
         [NavTags.SettingsHome] = new(SettingsPanel, NavSettingsHome, true),
         [NavTags.SettingsAppearance] = new(SubPagePanel, NavSettingsAppearance, true),
+        [NavTags.SettingsShortcuts] = new(SubPagePanel, NavSettingsShortcuts, true),
         [NavTags.SettingsResources] = new(SubPagePanel, NavSettingsResources, true),
         [NavTags.SettingsLibrary] = new(SubPagePanel, NavSettingsLibrary, true),
         [NavTags.SettingsEditor] = new(SubPagePanel, NavSettingsEditor, true),
@@ -289,12 +292,13 @@ public sealed partial class LandingPage : UserControl
     private static readonly Dictionary<string, (string Title, string Description)> SubPageInfo = new()
     {
         [NavTags.SettingsAppearance] = ("外观与个性化", "调整界面主题、颜色与显示偏好。相关选项将在后续版本完善。"),
+        [NavTags.SettingsShortcuts] = ("快捷键", "管理键盘快捷键。相关选项将在后续版本完善。"),
         [NavTags.SettingsResources] = ("存储", "管理工程资源与文件存储。相关选项将在后续版本完善。"),
         [NavTags.SettingsLibrary] = ("谱面库首选项", "管理谱面库的导入、排序与显示方式。相关选项将在后续版本完善。"),
         [NavTags.SettingsEditor] = ("编辑器首选项", "调整编辑器网格、吸附与默认工具。相关选项将在后续版本完善。"),
         [NavTags.SettingsRender] = ("渲染首选项", "调整实时预览的分辨率与画面效果。相关选项将在后续版本完善。"),
         [NavTags.SettingsAudio] = ("音频", "管理音频设备与输出设置。相关选项将在后续版本完善。"),
-        [NavTags.SettingsStability] = ("纠错与稳定性", "查看工程校验结果与兼容性提示。相关选项将在后续版本完善。"),
+        [NavTags.SettingsStability] = ("性能、纠错与稳定性", "查看工程校验结果与兼容性提示。相关选项将在后续版本完善。"),
         [NavTags.SettingsNotify] = ("消息与提醒", "管理提示与通知的显示方式。相关选项将在后续版本完善。"),
         [NavTags.SettingsUpdate] = ("检查更新", "查看当前版本与最新版本信息。相关功能将在后续版本完善。"),
         [NavTags.HelpLibrary] = ("谱面库", "谱面库支持导入 .pez/.zip 谱面并自动转换为 .pezp 工程，双击条目即可打开编辑。"),
@@ -331,11 +335,6 @@ public sealed partial class LandingPage : UserControl
         {
             SetTitledText(SettingsHomeTitle, tag, "设置主页");
         }
-        else if (tag == NavTags.SettingsAppearance)
-        {
-            // 依赖项初始状态：按强调色来源默认值灰化/禁用子项。
-            ApplyAccentDependency();
-        }
         // 页面切换淡入动画（动画失败不影响页面显示）。
         try
         {
@@ -355,9 +354,8 @@ public sealed partial class LandingPage : UserControl
             SetSubPageTitle(tag, info.Title);
         }
 
-        // 子页专属内容卡片显隐。
-        AppearanceSkinCard.Visibility = tag == NavTags.SettingsAppearance ? Visibility.Visible : Visibility.Collapsed;
-        LibraryPrefsCard.Visibility = tag == NavTags.SettingsLibrary ? Visibility.Visible : Visibility.Collapsed;
+        // 设置子页内容：按当前标签动态生成卡片。
+        BuildSettingsPage(tag);
 
         // 自定义侧栏无原生展开逻辑，直接同步展开状态与选中高亮。
         ApplyExpansion(tag);
@@ -417,7 +415,7 @@ public sealed partial class LandingPage : UserControl
             NavHome, NavLibrary, NavStart, NavRender, NavBpm, NavConvert,
             NavExit, NavAbout, NavHelp, NavHelpHome, NavHelpLibrary, NavHelpEditor,
             NavHelpRender, NavHelpAudio, NavSettings, NavSettingsHome, NavSettingsAppearance,
-            NavSettingsResources, NavSettingsLibrary, NavSettingsEditor, NavSettingsRender, NavSettingsAudio,
+            NavSettingsShortcuts, NavSettingsResources, NavSettingsLibrary, NavSettingsEditor, NavSettingsRender, NavSettingsAudio,
             NavSettingsStability, NavSettingsNotify, NavSettingsUpdate, NavDebug,
         };
     }
@@ -513,70 +511,274 @@ public sealed partial class LandingPage : UserControl
         }
     }
 
-    /// <summary>
-    /// 依赖项可用性切换：父项选中指定值时子项可用，否则字体变灰并禁用，控件值保持不变。
-    /// </summary>
-    private static void SetDependentEnabled(UIElement element, bool enabled,
-        params Microsoft.UI.Xaml.Controls.TextBlock[] labels)
+    // ---------------------------------------------------------------- 设置页（数据驱动）
+
+    /// <summary>一张分类卡片的标题 + 若干设置项。</summary>
+    private sealed record SettingGroup(string Title, SettingSpec[] Items);
+
+    /// <summary>按当前设置标签生成卡片。仅控件逻辑，不接入实际应用效果。</summary>
+    private void BuildSettingsPage(string tag)
     {
-        if (element is Control control)
+        SettingsDynamicHost.Children.Clear();
+
+        var groups = tag switch
         {
-            control.IsEnabled = enabled;
+            NavTags.SettingsAppearance => AppearanceGroups(),
+            NavTags.SettingsLibrary => LibraryGroups(),
+            NavTags.SettingsEditor => EditorGroups(),
+            _ => [],
+        };
+        if (groups.Length == 0)
+        {
+            return;
         }
-        var resourceKey = enabled ? "TextPrimaryBrush" : "TextSecondaryBrush";
-        if (Application.Current.Resources.TryGetValue(resourceKey, out var brush) &&
-            brush is Microsoft.UI.Xaml.Media.Brush foreground)
+        SettingsDynamicHost.Visibility = Visibility.Visible;
+
+        foreach (var group in groups)
         {
-            foreach (var label in labels)
+            SettingsDynamicHost.Children.Add(new TextBlock
             {
-                label.Foreground = foreground;
-            }
+                Text = group.Title,
+                Style = (Style)Application.Current.Resources["SettingsCategoryStyle"],
+            });
+            var groupHost = new StackPanel();
+            var groupBuilder = new SettingsPageBuilder(groupHost, group.Items);
+            groupBuilder.Build();
+            SettingsDynamicHost.Children.Add(groupHost);
         }
     }
 
-    /// <summary>强调色来源变更：选择"自定义"时启用系统选色器，否则禁用并保持原值。</summary>
-    private void OnAccentSourceChanged(object sender, SelectionChangedEventArgs e) => ApplyAccentDependency();
+    private SettingGroup[] AppearanceGroups() =>
+    [
+        new("外观与个性化",
+        [
+            new SettingSpec
+            {
+                Key = "appearance.translucent", Title = "窗口背景半透明",
+                Description = "启用后窗口背景呈现半透明效果。", Glyph = "\uE70B",
+                Kind = SettingKind.Toggle, Default = "开",
+            },
+            new SettingSpec
+            {
+                Key = "appearance.accent-source", Title = "强调色来源",
+                Description = "选择界面强调色的来源。", Glyph = "\uE790",
+                Kind = SettingKind.Combo, Options = ["系统主题色", "自定义"], Default = "系统主题色",
+            },
+            new SettingSpec
+            {
+                Key = "appearance.custom-color", Title = "自定义",
+                Description = "打开系统选色器选择自定义强调色。", Glyph = "\uE790",
+                Kind = SettingKind.Action,
+                DependsOnKey = "appearance.accent-source", DependsOnValue = "自定义",
+                OnPopup = ShowColorPicker,
+            },
+            new SettingSpec
+            {
+                Key = "appearance.animation", Title = "界面动画",
+                Description = "页面切换时播放淡入动画。", Glyph = "\uE7F4",
+                Kind = SettingKind.Toggle, Default = "开",
+            },
+            new SettingSpec
+            {
+                Key = "appearance.theme", Title = "主题",
+                Description = "选择应用的显示主题。", Glyph = "\uE771",
+                Kind = SettingKind.Combo, Options = ["深色", "浅色", "跟随系统"], Default = "深色",
+            },
+        ]),
+        new("资源包管理",
+        [
+            new SettingSpec
+            {
+                Key = "appearance.skin-manager", Title = "资源包管理",
+                Description = "导入、应用或删除音符资源包。", Glyph = "\uE8B7",
+                Kind = SettingKind.Action, OnPopup = ShowSkinManager,
+            },
+        ]),
+    ];
 
-    private void ApplyAccentDependency()
+    private SettingGroup[] LibraryGroups() =>
+    [
+        new("文件",
+        [
+            new SettingSpec
+            {
+                Key = "library.import-mode", Title = "导入谱面时",
+                Description = "选择导入谱面的处理方式。", Glyph = "\uE8AB",
+                Kind = SettingKind.Combo,
+                Options = ["链接到该谱面", "复制一份到谱面库存储并链接", "每次都询问"],
+                Default = "复制一份到谱面库存储并链接",
+            },
+            new SettingSpec
+            {
+                Key = "library.auto-convert", Title = "导入谱面时自动转换为 .pezp 格式工程文件",
+                Description = "旧格式谱面导入时自动转换。", Glyph = "\uE8AB",
+                Kind = SettingKind.Toggle, Default = "开",
+            },
+            new SettingSpec
+            {
+                Key = "library.double-click", Title = "双击卡片进入编辑", Glyph = "\uE70D",
+                Kind = SettingKind.Info,
+            },
+        ]),
+        new("查看与外观",
+        [
+            new SettingSpec
+            {
+                Key = "library.card-size", Title = "谱面库卡片大小",
+                Description = "调节谱面库宫格中每张卡片的尺寸。", Glyph = "\uE8B7",
+                Kind = SettingKind.Slider, SliderMin = 200, SliderMax = 520, SliderDefault = 210,
+                SliderFormat = v => $"{v:0} × {v * 150.0 / 210.0:0}",
+            },
+            new SettingSpec
+            {
+                Key = "library.sort", Title = "排序方式",
+                Description = "选择谱面库的排序字段。", Glyph = "\uE8B7",
+                Kind = SettingKind.Combo,
+                Options = ["名称", "修改日期", "大小", "时长", "物量", "判定线量", "噪域量"],
+                Default = "修改日期",
+                OnPopup = null,
+            },
+            new SettingSpec
+            {
+                Key = "library.sort-order", Title = "排序方向",
+                Description = "升序或降序。", Glyph = "\uE8B7",
+                Kind = SettingKind.Combo, Options = ["升序", "降序"], Default = "降序",
+                DependsOnKey = "library.sort", DependsOnValue = "修改日期",
+            },
+            new SettingSpec
+            {
+                Key = "library.remember-sort", Title = "根据上次程序关闭时的样式更改排序方式",
+                Description = "记住上次关闭时的排序设置。", Glyph = "\uE8B7",
+                Kind = SettingKind.Toggle, Default = "开",
+                DependsOnKey = "library.sort", DependsOnValue = "修改日期",
+            },
+        ]),
+    ];
+
+    private SettingGroup[] EditorGroups() =>
+    [
+        new("文件",
+        [
+            new SettingSpec
+            {
+                Key = "editor.auto-save", Title = "自动保存", Glyph = "\uE74D",
+                Kind = SettingKind.Toggle, Default = "开",
+            },
+            new SettingSpec
+            {
+                Key = "editor.save-timing", Title = "选择程序应该在何时保存你的修改",
+                Description = "固定时间间隔或立即保存。", Glyph = "\uE74D",
+                Kind = SettingKind.Combo, Options = ["固定时间间隔", "立即"], Default = "立即",
+                DependsOnKey = "editor.auto-save", DependsOnValue = "开",
+            },
+            new SettingSpec
+            {
+                Key = "editor.save-interval", Title = "时间间隔", Glyph = "\uE74D",
+                Kind = SettingKind.Slider, SliderMin = 1, SliderMax = 60, SliderDefault = 5,
+                SliderSuffix = "分钟",
+                DependsOnKey = "editor.save-timing", DependsOnValue = "固定时间间隔",
+            },
+            new SettingSpec
+            {
+                Key = "editor.save-target", Title = "保存对象", Glyph = "\uE74D",
+                Kind = SettingKind.Combo, Options = ["当前谱面", "所有打开的谱面"], Default = "当前谱面",
+                DependsOnKey = "editor.save-timing", DependsOnValue = "固定时间间隔",
+            },
+            new SettingSpec
+            {
+                Key = "editor.save-method", Title = "自动保存方法", Glyph = "\uE74D",
+                Kind = SettingKind.Combo,
+                Options = ["覆盖", "添加Unix时间戳", "添加格式化时间戳"], Default = "覆盖",
+                DependsOnKey = "editor.auto-save", DependsOnValue = "开",
+            },
+        ]),
+        new("视图",
+        [
+            new SettingSpec
+            {
+                Key = "editor.workspace", Title = "工作区形态", Glyph = "\uE7B3",
+                Kind = SettingKind.Combo,
+                Options = ["双区-音符在左", "双区-音符在右", "单区-仅音符", "单区-仅事件"],
+                Default = "双区-音符在左",
+            },
+            new SettingSpec
+            {
+                Key = "editor.show-preview", Title = "工作区后方显示实时预览",
+                Description = "关闭后仍然可以弹出独立窗口。", Glyph = "\uE7B3",
+                Kind = SettingKind.Toggle, Default = "开",
+            },
+            new SettingSpec
+            {
+                Key = "editor.preview-brightness", Title = "实时预览亮度", Glyph = "\uE7B3",
+                Kind = SettingKind.Slider, SliderMin = 0, SliderMax = 100, SliderDefault = 50,
+                DependsOnKey = "editor.show-preview", DependsOnValue = "开",
+            },
+            new SettingSpec
+            {
+                Key = "editor.show-background", Title = "工作区后方显示谱面背景", Glyph = "\uE7B3",
+                Kind = SettingKind.Toggle, Default = "开",
+            },
+            new SettingSpec
+            {
+                Key = "editor.background-brightness", Title = "背景亮度", Glyph = "\uE7B3",
+                Kind = SettingKind.Slider, SliderMin = 0, SliderMax = 100, SliderDefault = 50,
+                DependsOnKey = "editor.show-background", DependsOnValue = "开",
+            },
+            new SettingSpec
+            {
+                Key = "editor.remember-view", Title = "编辑器记忆上次关闭该谱面时的“视图”设置",
+                Glyph = "\uE7B3", Kind = SettingKind.Toggle, Default = "开",
+            },
+        ]),
+        new("实时预览",
+        [
+            new SettingSpec { Key = "editor.show-line", Title = "显示线号", Glyph = "\uE7B3", Kind = SettingKind.Toggle, Default = "开" },
+            new SettingSpec { Key = "editor.show-game-ui", Title = "显示游戏界面", Glyph = "\uE7B3", Kind = SettingKind.Toggle, Default = "开" },
+            new SettingSpec { Key = "editor.hit-fx", Title = "打击特效", Glyph = "\uE7B3", Kind = SettingKind.Info },
+            new SettingSpec { Key = "editor.line-color", Title = "普通判定线颜色", Glyph = "\uE7B3", Kind = SettingKind.Combo, Options = ["白", "金"], Default = "白" },
+            new SettingSpec { Key = "editor.current-line-emphasis", Title = "当前判定线颜色强调", Glyph = "\uE7B3", Kind = SettingKind.Toggle, Default = "开" },
+            new SettingSpec { Key = "editor.current-line-direction", Title = "当前判定线方向指示", Glyph = "\uE7B3", Kind = SettingKind.Toggle, Default = "开" },
+        ]),
+        new("杂项",
+        [
+            new SettingSpec { Key = "editor.show-tip", Title = "右下角展示Tip", Glyph = "\uE7B3", Kind = SettingKind.Toggle, Default = "开" },
+            new SettingSpec
+            {
+                Key = "editor.scroll-mode", Title = "鼠标滚轮滚动速度", Glyph = "\uE7B3",
+                Kind = SettingKind.Combo, Options = ["一次一根横线", "自定义"], Default = "自定义",
+            },
+            new SettingSpec
+            {
+                Key = "editor.scroll-speed", Title = "滚动速度", Glyph = "\uE7B3",
+                Kind = SettingKind.Slider, SliderMin = 1, SliderMax = 10, SliderDefault = 5,
+                DependsOnKey = "editor.scroll-mode", DependsOnValue = "自定义",
+            },
+            new SettingSpec
+            {
+                Key = "editor.scroll-by-rate", Title = "根据播放倍速调整鼠标滚动速度", Glyph = "\uE7B3",
+                Kind = SettingKind.Toggle, Default = "开",
+                DependsOnKey = "editor.scroll-mode", DependsOnValue = "自定义",
+            },
+        ]),
+    ];
+
+    private async void ShowColorPicker()
     {
-        // XAML 初始化期间 ComboBox 设置 SelectedIndex 会提前触发本方法，
-        // 此时后续控件可能尚未构造，需跳过直到全部控件就绪。
-        if (SettingCustomColorCard is null || SettingCustomColorTitle is null)
-        {
-            return;
-        }
-        var custom = SettingAccentSource.SelectedIndex == 1;
-        SetDependentEnabled(SettingCustomColorCard, custom,
-            SettingCustomColorTitle, SettingCustomColorDesc);
-        var iconBrush = custom ? WhiteBrushForSettings() : GrayBrushForSettings();
-        SettingCustomColorIcon.Foreground = iconBrush;
-        SettingCustomColorLink.Foreground = iconBrush;
+        var dialog = SettingDialogs.CreateColorPicker();
+        await dialog.ShowAsync();
     }
 
-    private static Microsoft.UI.Xaml.Media.Brush WhiteBrushForSettings() =>
-        Application.Current.Resources.TryGetValue("TextPrimaryBrush", out var b) && b is Microsoft.UI.Xaml.Media.Brush brush
-            ? brush : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White);
-    private static Microsoft.UI.Xaml.Media.Brush GrayBrushForSettings() =>
-        Application.Current.Resources.TryGetValue("TextSecondaryBrush", out var b) && b is Microsoft.UI.Xaml.Media.Brush brush
-            ? brush : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Gray);
-
-    /// <summary>弹出式设置卡片点击：按 Tag 显示对应弹窗（仅控件逻辑，无实际设置效果）。</summary>
-    private void OnPopupSettingTapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
+    private async void ShowSkinManager()
     {
-        if (sender is not FrameworkElement element || element.Tag is not string tag)
-        {
-            return;
-        }
-        switch (tag)
-        {
-            case "skin-manager":
-                SkinManagerPopup.Visibility = SkinManagerPopup.Visibility == Visibility.Visible
-                    ? Visibility.Collapsed : Visibility.Visible;
-                break;
-            case "color-picker":
-                // 系统选色器弹窗占位（控件逻辑已就绪，实际取色逻辑后续接入）。
-                break;
-        }
+        var skins = App.LandingWindow is null
+            ? []
+            : App.LandingWindow.SharedSkins.Skins.Select(s => $"{s.Info.Name} · {s.Info.Author}").ToList();
+        var dialog = SettingDialogs.CreateSkinManager(
+            skins,
+            () => ImportSkinRequested?.Invoke(this, EventArgs.Empty),
+            () => ApplySkinRequested?.Invoke(this, EventArgs.Empty),
+            () => DeleteSkinRequested?.Invoke(this, EventArgs.Empty));
+        await dialog.ShowAsync();
     }
 
     /// <summary>菜单项点击：父项展开并切首子页，普通项直接切换页面。</summary>

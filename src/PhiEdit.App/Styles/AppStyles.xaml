@@ -131,6 +131,17 @@
     <!-- 统一选项卡样式：顶部工具栏与右侧属性栏共用。
          选中态背景使用系统强调色（跟随主题色设置），文字黑色；未选中深灰底灰字。
          不用 ControlTemplate/VisualState，避免状态残留与渲染卡顿。 -->
+    <!-- 顶栏工具入口按钮：紧凑文字按钮 -->
+    <Style x:Key="ToolActionButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource SurfaceAltBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Padding" Value="10,5" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Margin" Value="0,0,4,0" />
+    </Style>
+
     <Style x:Key="EditorTabStyle" TargetType="ToggleButton">
         <Setter Property="Background" Value="{ThemeResource SurfaceAltBrush}" />
         <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />

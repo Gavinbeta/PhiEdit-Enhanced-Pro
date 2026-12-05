@@ -1023,6 +1023,13 @@ public sealed partial class EditorWindow : Window
 
     // ---------------------------------------------------------------- 属性面板
 
+    /// <summary>尚未实现的谱面工具入口：在状态栏给出非打断提示。</summary>
+    private void OnToolNotImplemented(object sender, RoutedEventArgs e)
+    {
+        var name = (sender as Button)?.Content as string ?? "该功能";
+        StatusReadout.Text = $"{name}：功能尚未实现";
+    }
+
     /// <summary>切换顶部工具栏选项卡：只显示对应分组，选项卡左对齐、选中项高亮。</summary>
     private void OnToolTabClick(object sender, RoutedEventArgs e)
     {

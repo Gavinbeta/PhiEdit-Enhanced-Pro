@@ -126,13 +126,44 @@
                     </StackPanel>
                 </StackPanel>
 
-                <!-- 工具 -->
-                <StackPanel x:Name="ToolPanelTools" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
-                    <Button x:Name="SettingsButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnSettingsClick"
-                            ToolTipService.ToolTip="设置">
-                        <FontIcon Glyph="&#xE713;" FontSize="16" />
-                    </Button>
-                </StackPanel>
+                <!-- 工具：谱面工具入口（分组平铺，横向可滚动） -->
+                <ScrollViewer x:Name="ToolPanelTools" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                              HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <TextBlock Text="谱面" Style="{StaticResource StatusTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <Button Content="谱面信息" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+                        <Button Content="BPM 列表" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+                        <Button Content="素材库" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+                        <Button Content="音频分析" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+
+                        <Rectangle Width="1" Height="20" Margin="8,0" Fill="{ThemeResource StrokeBrush}" />
+                        <TextBlock Text="生成" Style="{StaticResource StatusTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <Button Content="曲线音符" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+                        <Button Content="曲线轨迹" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+                        <Button Content="文字拼合" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+                        <Button Content="噪域图案" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+                        <Button Content="噪域追踪" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+                        <Button Content="音符追踪" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+
+                        <Rectangle Width="1" Height="20" Margin="8,0" Fill="{ThemeResource StrokeBrush}" />
+                        <TextBlock Text="编辑模式" Style="{StaticResource StatusTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <Button Content="噪域编辑" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+                        <Button Content="全局事件" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+                        <Button Content="多线编辑" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+                        <Button Content="空间轨迹" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+
+                        <Rectangle Width="1" Height="20" Margin="8,0" Fill="{ThemeResource StrokeBrush}" />
+                        <TextBlock Text="检查与协作" Style="{StaticResource StatusTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <Button Content="谱面检查" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+                        <Button Content="编辑历史" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+
+                        <Rectangle Width="1" Height="20" Margin="8,0" Fill="{ThemeResource StrokeBrush}" />
+                        <Button x:Name="SettingsButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnSettingsClick"
+                                ToolTipService.ToolTip="设置">
+                            <FontIcon Glyph="&#xE713;" FontSize="16" />
+                        </Button>
+                    </StackPanel>
+                </ScrollViewer>
             </StackPanel>
         </Border>
 

@@ -118,6 +118,7 @@ public sealed partial class EditorWindow : Window
         }
         RefreshAll();
         UpdateWindowTitle();
+        LoadViewState(_currentFilePath);
 
         Closed += OnEditorClosed;
     }

@@ -1,0 +1,163 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using PhiEdit.App.Services;
+using PhiEdit.Core.Charts;
+
+namespace PhiEdit.App;
+
+/// <summary>
+/// EditorWindow 的视图状态逻辑：默认来自设置，可按谱面记忆并恢复（S031）。
+/// </summary>
+public sealed partial class EditorWindow
+{
+    private ChartViewState _viewState = new();
+
+    /// <summary>加载/应用期间抑制保存，避免把加载动作当成用户修改。</summary>
+    private bool _suppressViewSave;
+
+    /// <summary>共享的谱面库（主窗口持有），用于按谱面读写视图状态。</summary>
+    private ChartLibraryStore? SharedLibrary => App.LandingWindow?.SharedLibrary;
+
+    private static readonly string[] WorkspaceOptions =
+    [
+        "双区-音符在左", "双区-音符在右", "单区-仅音符", "单区-仅事件",
+    ];
+
+    /// <summary>
+    /// 打开谱面时初始化视图状态：S031 开且该谱面已记忆则恢复，
+    /// 否则读取设置中的视图选项作为默认值（打开新谱面时的样子）。
+    /// </summary>
+    private void LoadViewState(string? path)
+    {
+        _suppressViewSave = true;
+        try
+        {
+            var remember = SettingsStore.IsOn("editor.remember-view", true);
+            var saved = remember && !string.IsNullOrWhiteSpace(path)
+                ? SharedLibrary?.GetViewState(path)
+                : null;
+
+            _viewState = saved is null
+                ? new ChartViewState
+                {
+                    Workspace = SettingsStore.Get("editor.workspace", "双区-音符在左"),
+                    ShowPreview = SettingsStore.IsOn("editor.show-preview", true),
+                    PreviewBrightness = SettingsStore.GetNumber("editor.preview-brightness", 50),
+                    ShowBackground = SettingsStore.IsOn("editor.show-background", true),
+                    BackgroundBrightness = SettingsStore.GetNumber("editor.background-brightness", 50),
+                }
+                : new ChartViewState
+                {
+                    Workspace = saved.Workspace,
+                    ShowPreview = saved.ShowPreview,
+                    PreviewBrightness = saved.PreviewBrightness,
+                    ShowBackground = saved.ShowBackground,
+                    BackgroundBrightness = saved.BackgroundBrightness,
+                };
+
+            ApplyViewState();
+        }
+        finally
+        {
+            _suppressViewSave = false;
+        }
+    }
+
+    /// <summary>把视图状态应用到控件与渲染。</summary>
+    private void ApplyViewState()
+    {
+        var workspace = _viewState.Workspace ?? "双区-音符在左";
+        var workspaceIndex = Array.IndexOf(WorkspaceOptions, workspace);
+        WorkspaceBox.SelectedIndex = workspaceIndex >= 0 ? workspaceIndex : 0;
+
+        ShowPreviewToggle.IsOn = _viewState.ShowPreview ?? true;
+        PreviewBrightnessSlider.Value = _viewState.PreviewBrightness ?? 50;
+        ShowBackgroundToggle.IsOn = _viewState.ShowBackground ?? true;
+        BackgroundBrightnessSlider.Value = _viewState.BackgroundBrightness ?? 50;
+
+        ApplyViewRendering();
+    }
+
+    /// <summary>把视图状态应用到实际渲染（预览显隐与亮度）。</summary>
+    private void ApplyViewRendering()
+    {
+        var showPreview = _viewState.ShowPreview ?? true;
+        EmbeddedPreview.Visibility = showPreview ? Visibility.Visible : Visibility.Collapsed;
+        var previewBrightness = Math.Clamp((_viewState.PreviewBrightness ?? 50) / 100.0, 0, 1);
+        EmbeddedPreview.Options.BackgroundBrightness = previewBrightness;
+    }
+
+    /// <summary>若 S031 开启，把当前视图状态写入谱面库配置（与谱面绑定）。</summary>
+    private void SaveViewStateIfNeeded()
+    {
+        if (_suppressViewSave || string.IsNullOrWhiteSpace(_currentFilePath))
+        {
+            return;
+        }
+        if (!SettingsStore.IsOn("editor.remember-view", true))
+        {
+            return;
+        }
+        SharedLibrary?.SaveViewState(_currentFilePath, new ChartViewState
+        {
+            Workspace = _viewState.Workspace,
+            ShowPreview = _viewState.ShowPreview,
+            PreviewBrightness = _viewState.PreviewBrightness,
+            ShowBackground = _viewState.ShowBackground,
+            BackgroundBrightness = _viewState.BackgroundBrightness,
+        });
+    }
+
+    private void OnWorkspaceChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (WorkspaceBox.SelectedIndex < 0 || WorkspaceBox.SelectedIndex >= WorkspaceOptions.Length)
+        {
+            return;
+        }
+        _viewState.Workspace = WorkspaceOptions[WorkspaceBox.SelectedIndex];
+        if (!_suppressViewSave)
+        {
+            SaveViewStateIfNeeded();
+        }
+    }
+
+    private void OnShowPreviewToggled(object sender, RoutedEventArgs e)
+    {
+        _viewState.ShowPreview = ShowPreviewToggle.IsOn;
+        if (_suppressViewSave)
+        {
+            return;
+        }
+        ApplyViewRendering();
+        SaveViewStateIfNeeded();
+    }
+
+    private void OnPreviewBrightnessChanged(object sender, RoutedEventArgs e)
+    {
+        _viewState.PreviewBrightness = PreviewBrightnessSlider.Value;
+        if (_suppressViewSave)
+        {
+            return;
+        }
+        ApplyViewRendering();
+        SaveViewStateIfNeeded();
+    }
+
+    private void OnShowBackgroundToggled(object sender, RoutedEventArgs e)
+    {
+        _viewState.ShowBackground = ShowBackgroundToggle.IsOn;
+        if (!_suppressViewSave)
+        {
+            SaveViewStateIfNeeded();
+        }
+    }
+
+    private void OnBackgroundBrightnessChanged(object sender, RoutedEventArgs e)
+    {
+        _viewState.BackgroundBrightness = BackgroundBrightnessSlider.Value;
+        if (!_suppressViewSave)
+        {
+            SaveViewStateIfNeeded();
+        }
+    }
+}

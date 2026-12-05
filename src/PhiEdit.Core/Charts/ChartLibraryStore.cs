@@ -263,6 +263,36 @@ public sealed class ChartLibraryStore
         Save();
     }
 
+    /// <summary>按谱面文件路径找到对应库条目（库内路径或仅链接源路径）。</summary>
+    public ChartLibraryItem? FindByPath(string path)
+    {
+        var full = Path.GetFullPath(path);
+        return _items.FirstOrDefault(item =>
+            item.LinkMode == ChartLinkMode.LinkOnly
+                ? !string.IsNullOrWhiteSpace(item.LinkedPath) &&
+                  string.Equals(Path.GetFullPath(item.LinkedPath), full, StringComparison.OrdinalIgnoreCase)
+                : TryGetStoredPath(item.FileName, out var libraryPath) &&
+                  string.Equals(libraryPath, full, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>取得指定谱面的视图状态（不存在返回 null）。</summary>
+    public ChartViewState? GetViewState(string path)
+    {
+        return FindByPath(path)?.ViewState;
+    }
+
+    /// <summary>保存指定谱面的视图状态到库索引（每谱面独立持久化）。</summary>
+    public void SaveViewState(string path, ChartViewState state)
+    {
+        var item = FindByPath(path);
+        if (item is null)
+        {
+            return;
+        }
+        item.ViewState = state;
+        Save();
+    }
+
     public void Remove(string id)
     {
         var item = _items.FirstOrDefault(i => i.Id == id);

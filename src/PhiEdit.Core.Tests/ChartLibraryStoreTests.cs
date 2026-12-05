@@ -152,4 +152,42 @@ public sealed class ChartLibraryStoreTests
         }
     }
 
+    [Fact]
+    public void SaveViewState_PersistsPerChartAcrossReload()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "phiedit-lib-view-" + Guid.NewGuid().ToString("N"));
+        var source = Path.Combine(Path.GetTempPath(), "phiedit-src-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            File.WriteAllText(source, """{ "formatVersion": 3, "META": { "name": "视图测试" }, "judgeLineList": [] }""");
+            var store = new ChartLibraryStore(root);
+            store.Load();
+            var item = store.Import(source);
+            var sourcePath = store.GetPath(item);
+
+            store.SaveViewState(sourcePath, new ChartViewState
+            {
+                Workspace = "单区-仅音符",
+                ShowPreview = false,
+                PreviewBrightness = 33,
+                ShowBackground = true,
+                BackgroundBrightness = 77,
+            });
+
+            var reloaded = new ChartLibraryStore(root);
+            reloaded.Load();
+            var state = reloaded.GetViewState(sourcePath);
+            Assert.NotNull(state);
+            Assert.Equal("单区-仅音符", state!.Workspace);
+            Assert.False(state.ShowPreview);
+            Assert.Equal(33, state.PreviewBrightness);
+            Assert.Equal(77, state.BackgroundBrightness);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+            File.Delete(source);
+        }
+    }
+
 }

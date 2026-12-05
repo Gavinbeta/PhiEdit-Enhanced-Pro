@@ -45,7 +45,7 @@
                 </StackPanel>
 
                 <!-- 文件选项卡：Ribbon 分区（灰线分隔，分区底部灰字名） -->
-                <StackPanel x:Name="ToolPanelFile" Orientation="Horizontal" Spacing="0">
+                <StackPanel x:Name="ToolPanelFile" Orientation="Horizontal" Spacing="0" MinHeight="68">
                     <!-- 分区：文件 -->
                     <Border BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1,0,1,0" Padding="12,0,14,0" Margin="0,0,14,0">
                         <StackPanel Spacing="4">
@@ -135,7 +135,9 @@
                 </StackPanel>
 
                 <!-- 开始 -->
-                <StackPanel x:Name="ToolPanelHome" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
+                <Border x:Name="ToolPanelHome" BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1,0,1,0" Padding="12,0,12,0" Margin="0,0,14,0" Visibility="Collapsed" MinHeight="68">
+                  <StackPanel Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
                     <Button x:Name="PlayButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnPlayClick"
                             ToolTipService.ToolTip="播放 / 暂停 (空格)">
                         <FontIcon x:Name="PlayGlyph" Glyph="&#xE768;" FontSize="16" />
@@ -148,10 +150,15 @@
                             ToolTipService.ToolTip="打开实时预览窗口">
                         <FontIcon Glyph="&#xE7B3;" FontSize="16" />
                     </Button>
-                </StackPanel>
+                    </StackPanel>
+                    <TextBlock Text="开始" Style="{StaticResource StatusTextStyle}" HorizontalAlignment="Center" FontSize="11" />
+                  </StackPanel>
+                </Border>
 
                 <!-- 编辑 -->
-                <StackPanel x:Name="ToolPanelEdit" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
+                <Border x:Name="ToolPanelEdit" BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1,0,1,0" Padding="12,0,12,0" Margin="0,0,14,0" Visibility="Collapsed" MinHeight="68">
+                  <StackPanel Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
                     <Button x:Name="UndoButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnUndoClick"
                             ToolTipService.ToolTip="撤销 (Ctrl+Z)">
                         <FontIcon Glyph="&#xE7A7;" FontSize="16" />
@@ -160,10 +167,15 @@
                             ToolTipService.ToolTip="重做 (Ctrl+Y)">
                         <FontIcon Glyph="&#xE895;" FontSize="16" />
                     </Button>
-                </StackPanel>
+                    </StackPanel>
+                    <TextBlock Text="编辑" Style="{StaticResource StatusTextStyle}" HorizontalAlignment="Center" FontSize="11" />
+                  </StackPanel>
+                </Border>
 
                 <!-- 视图 -->
-                <StackPanel x:Name="ToolPanelView" Orientation="Horizontal" Spacing="6" Visibility="Collapsed">
+                <Border x:Name="ToolPanelView" BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1,0,1,0" Padding="12,0,12,0" Margin="0,0,14,0" Visibility="Collapsed" MinHeight="68">
+                  <StackPanel Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
                     <Button x:Name="GridOverlayButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnGridOverlayClick"
                             ToolTipService.ToolTip="显示/隐藏编辑网格（透过网格查看实时预览）">
                         <FontIcon x:Name="GridOverlayGlyph" Glyph="&#xE8A4;" FontSize="16" />
@@ -190,11 +202,34 @@
                         <TextBlock Text="吸附竖线" Style="{StaticResource StatusTextStyle}" />
                         <ToggleSwitch x:Name="SnapToggle" IsOn="True" MinWidth="40" Toggled="OnSnapToggled" />
                     </StackPanel>
-                </StackPanel>
+                    </StackPanel>
+                    <!-- 视图显示选项（与设置-编辑器首选项-视图分类一致），暂不分类平铺 -->
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="工作区" Style="{StaticResource StatusTextStyle}" VerticalAlignment="Center" />
+                        <ComboBox x:Name="WorkspaceBox" MinWidth="130" SelectionChanged="OnWorkspaceChanged">
+                            <ComboBoxItem Content="双区-音符在左" />
+                            <ComboBoxItem Content="双区-音符在右" />
+                            <ComboBoxItem Content="单区-仅音符" />
+                            <ComboBoxItem Content="单区-仅事件" />
+                        </ComboBox>
+                        <TextBlock Text="实时预览" Style="{StaticResource StatusTextStyle}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                        <ToggleSwitch x:Name="ShowPreviewToggle" MinWidth="40" Toggled="OnShowPreviewToggled" />
+                        <TextBlock Text="亮度" Style="{StaticResource StatusTextStyle}" VerticalAlignment="Center" />
+                        <Slider x:Name="PreviewBrightnessSlider" Width="90" Minimum="0" Maximum="100" ValueChanged="OnPreviewBrightnessChanged" />
+                        <TextBlock Text="背景" Style="{StaticResource StatusTextStyle}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                        <ToggleSwitch x:Name="ShowBackgroundToggle" MinWidth="40" Toggled="OnShowBackgroundToggled" />
+                        <TextBlock Text="亮度" Style="{StaticResource StatusTextStyle}" VerticalAlignment="Center" />
+                        <Slider x:Name="BackgroundBrightnessSlider" Width="90" Minimum="0" Maximum="100" ValueChanged="OnBackgroundBrightnessChanged" />
+                    </StackPanel>
+                    <TextBlock Text="视图" Style="{StaticResource StatusTextStyle}" HorizontalAlignment="Center" FontSize="11" />
+                  </StackPanel>
+                </Border>
 
                 <!-- 工具：谱面工具入口（分组平铺，横向可滚动） -->
-                <ScrollViewer x:Name="ToolPanelTools" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
-                              HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" Visibility="Collapsed">
+                <Border x:Name="ToolPanelTools" BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1,0,1,0" Padding="12,0,12,0" Margin="0,0,14,0" Visibility="Collapsed" MinHeight="68">
+                  <StackPanel Spacing="4">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                                  HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled">
                     <StackPanel Orientation="Horizontal" Spacing="2">
                         <TextBlock Text="生成" Style="{StaticResource StatusTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
                         <Button Content="曲线音符" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
@@ -222,7 +257,10 @@
                             <FontIcon Glyph="&#xE713;" FontSize="16" />
                         </Button>
                     </StackPanel>
-                </ScrollViewer>
+                    </ScrollViewer>
+                    <TextBlock Text="工具" Style="{StaticResource StatusTextStyle}" HorizontalAlignment="Center" FontSize="11" />
+                  </StackPanel>
+                </Border>
                 </StackPanel>
             </StackPanel>
         </Border>

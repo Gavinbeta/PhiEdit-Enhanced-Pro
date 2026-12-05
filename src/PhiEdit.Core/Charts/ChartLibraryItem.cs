@@ -65,6 +65,11 @@ public sealed class ChartLibraryItem
     /// <summary>加入库的时间（本地日期时间字符串）。</summary>
     public string AddedAt { get; set; } = string.Empty;
 
+    /// <summary>
+    /// 该谱面记住的编辑器视图状态（S031 开启时随编辑修改保存）。每个谱面独立。
+    /// </summary>
+    public ChartViewState? ViewState { get; set; }
+
     /// <summary>显示用的副标题（作者 / 谱师 / 难度）。</summary>
     public string Subtitle
     {

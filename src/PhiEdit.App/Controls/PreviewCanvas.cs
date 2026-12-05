@@ -181,6 +181,11 @@ public sealed class PreviewCanvas : UserControl
         _loadingTextures.Clear();
     }
 
+    /// <summary>
+    /// 是否允许渲染。关闭后 OnDraw 立即返回，不执行任何采样/绘制，节省性能。
+    /// </summary>
+    public bool RenderingEnabled { get; set; } = true;
+
     public void Invalidate() => _canvas.Invalidate();
 
     /// <summary>窗口关闭时释放该窗口设备上的位图与效果。</summary>
@@ -555,27 +560,16 @@ public sealed class PreviewCanvas : UserControl
         return low;
     }
 
-    private void OnDraw(CanvasControl sender, CanvasDrawEventArgs args)
+    /// <summary>绘制黑底与谱面背景图（背景层与完整预览共用）。</summary>
+    private void DrawBackgroundLayer(CanvasControl sender, CanvasDrawingSession drawing,
+        EditorSession session, PreviewViewport viewport, float width, float height)
     {
-        var session = _session;
-        if (session is null)
+        var document = session.Document;
+        var assets = session.Assets;
+        if (!ReferenceEquals(_backgroundDocument, document) || !ReferenceEquals(_backgroundAssets, assets))
         {
-            return;
-        }
-
-        _creator = sender;
-        var width = (float)Math.Max(1, sender.ActualWidth);
-        var height = (float)Math.Max(1, sender.ActualHeight);
-        var drawing = args.DrawingSession;
-        drawing.Clear(Windows.UI.Color.FromArgb(255, 0, 0, 0));
-
-        EnsureTexturesLoaded(sender);
-        EnsurePackLoaded(sender);
-        var viewport = PreviewViewport.Create(width, height);
-        if (!ReferenceEquals(_backgroundDocument, session.Document) || !ReferenceEquals(_backgroundAssets, session.Assets))
-        {
-            _backgroundDocument = session.Document;
-            _backgroundAssets = session.Assets;
+            _backgroundDocument = document;
+            _backgroundAssets = assets;
             _backgroundKey = null;
             _resolvedBackgroundName = null;
             _backgroundResolved = false;
@@ -587,7 +581,7 @@ public sealed class PreviewCanvas : UserControl
             // 解析结果用独立字段，不能直接覆盖 _backgroundKey（那是已加载位图对应的 key）。
             // 否则 EnsureBackgroundLoaded 的 name == _backgroundKey 判断永远命中，
             // 切换谱面后新背景永远不会加载。
-            backgroundName = session.Assets.FindBackground(session.Document.Background);
+            backgroundName = assets.FindBackground(document.Background);
             _resolvedBackgroundName = backgroundName;
             _backgroundResolved = true;
         }
@@ -610,6 +604,36 @@ public sealed class PreviewCanvas : UserControl
         drawing.DrawRectangle(
             new Rect(viewport.Left, viewport.Top, viewport.Width, viewport.Height),
             Windows.UI.Color.FromArgb(255, 84, 96, 116));
+    }
+
+    private void OnDraw(CanvasControl sender, CanvasDrawEventArgs args)
+    {
+        if (!RenderingEnabled)
+        {
+            return;
+        }
+        var session = _session;
+        if (session is null)
+        {
+            return;
+        }
+
+        _creator = sender;
+        var width = (float)Math.Max(1, sender.ActualWidth);
+        var height = (float)Math.Max(1, sender.ActualHeight);
+        var drawing = args.DrawingSession;
+        drawing.Clear(Windows.UI.Color.FromArgb(255, 0, 0, 0));
+
+        var viewport = PreviewViewport.Create(width, height);
+        // 背景层只需黑底与谱面背景图，跳过纹理/皮肤/场景加载，避免重复占用资源。
+        DrawBackgroundLayer(sender, drawing, session, viewport, width, height);
+        if (_options.BackgroundOnly)
+        {
+            return;
+        }
+
+        EnsureTexturesLoaded(sender);
+        EnsurePackLoaded(sender);
 
         var tempo = GetTempo(session.Document);
         _scene.Compile(session.Document, tempo);

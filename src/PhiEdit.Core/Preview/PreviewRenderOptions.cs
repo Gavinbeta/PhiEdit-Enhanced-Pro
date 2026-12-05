@@ -23,6 +23,7 @@ public sealed class PreviewRenderOptions : INotifyPropertyChanged
     private bool _showGameUi = true;
     private bool _showHitEffects = true;
     private double _backgroundBrightness = 1;
+    private bool _backgroundOnly;
     private PreviewLineColorMode _lineColorMode = PreviewLineColorMode.SelectedAccent;
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -60,6 +61,16 @@ public sealed class PreviewRenderOptions : INotifyPropertyChanged
     {
         get => _backgroundBrightness;
         set => Set(ref _backgroundBrightness, Math.Clamp(value, 0, 1));
+    }
+
+    /// <summary>
+    /// 仅渲染黑底与谱面背景图，跳过音符、判定线与 HUD。
+    /// 供编辑器把"背景层"与"预览层"拆成两个独立画布使用。
+    /// </summary>
+    public bool BackgroundOnly
+    {
+        get => _backgroundOnly;
+        set => Set(ref _backgroundOnly, value);
     }
 
     /// <summary>判定线配色方案。</summary>

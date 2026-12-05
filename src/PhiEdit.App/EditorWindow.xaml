@@ -193,7 +193,7 @@
                 </Border>
 
                 <!-- 视图 -->
-                <Border x:Name="ToolPanelView" BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="1,0,1,0" Padding="12,0,12,0" Margin="0,0,14,0" Visibility="Collapsed" MinHeight="68">
+                <Border x:Name="ToolPanelView" BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0" Padding="12,0,0,0" Margin="0,0,14,0" Visibility="Collapsed" MinHeight="68">
                   <StackPanel Orientation="Horizontal" Spacing="0">
                     <!-- 分区：工作区 -->
                     <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
@@ -218,7 +218,7 @@
                       </StackPanel>
                     </Border>
                     <!-- 分区：背景 -->
-                    <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0">
+                    <Border BorderThickness="0">
                       <StackPanel Spacing="4">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <ToggleSwitch x:Name="ShowBackgroundToggle" MinWidth="40" Toggled="OnShowBackgroundToggled" />
@@ -275,7 +275,9 @@
 
             <!-- 音符区与判定线区由同一块 CanvasControl 绘制，只有一条可拖动的透明分隔条。
                  底层铺满实时预览画布（锁定比例居中、黑边填充），上层半透明编辑网格叠在其上。 -->
-            <Grid x:Name="EditorArea" Grid.Column="0" SizeChanged="OnEditorAreaSizeChanged">
+            <Grid x:Name="EditorArea" Grid.Column="0" SizeChanged="OnEditorAreaSizeChanged" Background="Black">
+                <!-- 层级（自下而上）：黑底 → 背景层 → 预览层 → 编辑画布 -->
+                <controls:PreviewCanvas x:Name="ChartBackgroundPreview" />
                 <controls:PreviewCanvas x:Name="EmbeddedPreview" />
                 <controls:EditorCanvas x:Name="EditorCanvas" TransparentBackground="True" />
                 <controls:ThinSplitter x:Name="EditorSplitter" Width="6" HorizontalAlignment="Center"

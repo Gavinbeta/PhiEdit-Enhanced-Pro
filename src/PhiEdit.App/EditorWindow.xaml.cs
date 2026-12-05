@@ -51,6 +51,18 @@ public sealed partial class EditorWindow : Window
         EmbeddedPreview.Session = _session;
         EmbeddedPreview.Clock = _embeddedClock;
 
+        // 独立的谱面背景层：位于预览层下方，只渲染背景图，与预览开关互不干扰。
+        ChartBackgroundPreview.Session = _session;
+        ChartBackgroundPreview.Clock = _embeddedClock;
+        ChartBackgroundPreview.Options = new PreviewRenderOptions
+        {
+            BackgroundOnly = true,
+            ShowGameUi = false,
+            ShowLineNumbers = false,
+            ShowLineDirection = false,
+            ShowHitEffects = false,
+        };
+
         EditorCanvas.SkinLoadFailed += (_, message) => StatusReadout.Text = message;
         EditorCanvas.SelectionChanged += (_, _) => OnSelectionChanged();
         _session.Viewport.ViewChanged += (_, _) => OnViewChanged();
@@ -135,6 +147,9 @@ public sealed partial class EditorWindow : Window
         EmbeddedPreview.ReleaseResources();
         EmbeddedPreview.Session = null;
         EmbeddedPreview.Clock = null;
+        ChartBackgroundPreview.ReleaseResources();
+        ChartBackgroundPreview.Session = null;
+        ChartBackgroundPreview.Clock = null;
         EditorCanvas.Session = null;
         EditorCanvas.Editor = null;
         if (_currentFilePath is not null)

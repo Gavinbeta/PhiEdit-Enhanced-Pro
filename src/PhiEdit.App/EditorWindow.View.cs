@@ -81,17 +81,22 @@ public sealed partial class EditorWindow
     /// <summary>把视图状态应用到实际渲染（预览显隐与亮度）。</summary>
     private void ApplyViewRendering()
     {
+        // 层级：黑底 → 背景层 → 预览层 → 编辑画布。三层开关互不干扰。
+        // 预览层：只渲染音符/判定线，不画背景图（背景由独立层负责）。
         var showPreview = _viewState.ShowPreview ?? true;
         EmbeddedPreview.Visibility = showPreview ? Visibility.Visible : Visibility.Collapsed;
-        // 实时预览亮度作用于预览画布本身（原有行为，保持不变）。
-        var previewBrightness = Math.Clamp((_viewState.PreviewBrightness ?? 50) / 100.0, 0, 1);
-        EmbeddedPreview.Options.BackgroundBrightness = previewBrightness;
-        // 背景显示/亮度作用于编辑画布的底色叠加层（0 为不显示底色，1 为完全覆盖）。
+        // 关闭预览时停止渲染，避免时钟推进仍触发采样/绘制。
+        EmbeddedPreview.RenderingEnabled = showPreview;
+        EmbeddedPreview.Options.BackgroundBrightness = 0;
+        // 预览亮度：整体不透明度（0 全透明显出背景层，1 完全不透明）。
+        EmbeddedPreview.Opacity = Math.Clamp((_viewState.PreviewBrightness ?? 50) / 100.0, 0, 1);
+
+        // 背景层：独立显隐与亮度，不受预览开关影响。
         var showBackground = _viewState.ShowBackground ?? true;
-        EditorCanvas.BackgroundOpacity = showBackground
-            ? 1 - Math.Clamp((_viewState.BackgroundBrightness ?? 50) / 100.0, 0, 1)
-            : 1;
-        EditorCanvas.Invalidate();
+        ChartBackgroundPreview.Visibility = showBackground ? Visibility.Visible : Visibility.Collapsed;
+        ChartBackgroundPreview.RenderingEnabled = showBackground;
+        var backgroundBrightness = Math.Clamp((_viewState.BackgroundBrightness ?? 50) / 100.0, 0, 1);
+        ChartBackgroundPreview.Options.BackgroundBrightness = backgroundBrightness;
     }
 
     /// <summary>若 S031 开启，把当前视图状态写入谱面库配置（与谱面绑定）。</summary>

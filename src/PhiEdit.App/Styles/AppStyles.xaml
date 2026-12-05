@@ -8,6 +8,7 @@
             <SolidColorBrush x:Key="SurfaceBrush" Color="#FF1E1E21" />
             <SolidColorBrush x:Key="SurfaceAltBrush" Color="#FF26262A" />
             <SolidColorBrush x:Key="ElevatedBrush" Color="#FF2E2E33" />
+            <SolidColorBrush x:Key="SettingsParentBrush" Color="#FF414148" />
             <SolidColorBrush x:Key="StrokeBrush" Color="#FF3A3A40" />
             <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FFF2F2F4" />
             <SolidColorBrush x:Key="TextSecondaryBrush" Color="#FFA6A6AE" />
@@ -20,6 +21,7 @@
             <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFAFAFC" />
             <SolidColorBrush x:Key="SurfaceAltBrush" Color="#FFF0F0F4" />
             <SolidColorBrush x:Key="ElevatedBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="SettingsParentBrush" Color="#FFE2E2EA" />
             <SolidColorBrush x:Key="StrokeBrush" Color="#FFDCDCE4" />
             <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FF16161A" />
             <SolidColorBrush x:Key="TextSecondaryBrush" Color="#FF5E5E68" />

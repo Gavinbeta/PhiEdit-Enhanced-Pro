@@ -643,14 +643,12 @@ public sealed partial class LandingPage : UserControl
                 Key = "library.sort-order", Title = "排序方向",
                 Description = "升序或降序。", Glyph = "\uE8B7",
                 Kind = SettingKind.Combo, Options = ["升序", "降序"], Default = "降序",
-                DependsOnKey = "library.sort", DependsOnValue = "修改日期",
             },
             new SettingSpec
             {
                 Key = "library.remember-sort", Title = "根据上次程序关闭时的样式更改排序方式",
                 Description = "记住上次关闭时的排序设置。", Glyph = "\uE8B7",
                 Kind = SettingKind.Toggle, Default = "开",
-                DependsOnKey = "library.sort", DependsOnValue = "修改日期",
             },
         ]),
     ];
@@ -734,7 +732,7 @@ public sealed partial class LandingPage : UserControl
         [
             new SettingSpec { Key = "editor.show-line", Title = "显示线号", Glyph = "\uE7B3", Kind = SettingKind.Toggle, Default = "开" },
             new SettingSpec { Key = "editor.show-game-ui", Title = "显示游戏界面", Glyph = "\uE7B3", Kind = SettingKind.Toggle, Default = "开" },
-            new SettingSpec { Key = "editor.hit-fx", Title = "打击特效", Glyph = "\uE7B3", Kind = SettingKind.Info },
+            new SettingSpec { Key = "editor.hit-fx", Title = "打击特效", Glyph = "\uE7B3", Kind = SettingKind.Toggle, Default = "开" },
             new SettingSpec { Key = "editor.line-color", Title = "普通判定线颜色", Glyph = "\uE7B3", Kind = SettingKind.Combo, Options = ["白", "金"], Default = "白" },
             new SettingSpec { Key = "editor.current-line-emphasis", Title = "当前判定线颜色强调", Glyph = "\uE7B3", Kind = SettingKind.Toggle, Default = "开" },
             new SettingSpec { Key = "editor.current-line-direction", Title = "当前判定线方向指示", Glyph = "\uE7B3", Kind = SettingKind.Toggle, Default = "开" },

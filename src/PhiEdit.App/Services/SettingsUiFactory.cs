@@ -65,6 +65,8 @@ public sealed class SettingsPageBuilder
     private readonly List<SettingSpec> _specs;
     private readonly Dictionary<string, Border> _cards = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Control> _controls = new(StringComparer.Ordinal);
+    // 每组记录父行与子行，用于在依赖显隐变化后动态决定父行是否高亮。
+    private readonly List<(Border Parent, List<Border> Children)> _groups = [];
 
     public SettingsPageBuilder(Panel host, IEnumerable<SettingSpec> specs)
     {
@@ -76,16 +78,15 @@ public sealed class SettingsPageBuilder
     public void Build()
     {
         _host.Children.Clear();
-        // 自动按依赖关系分组：父项与其所有子项视为同一视觉组，
-        // 避免逐条手工标记导致遗漏（所有父子层级自动融合）。
+        _groups.Clear();
+
+        // 自动按依赖关系分组：父项与其所有层级的后代归入同一视觉卡片。
+        var byKey = _specs.ToDictionary(s => s.Key, StringComparer.Ordinal);
         var dependentParents = _specs
             .Where(s => s.DependsOnKey is not null)
             .Select(s => s.DependsOnKey!)
             .ToHashSet(StringComparer.Ordinal);
 
-        var byKey = _specs.ToDictionary(s => s.Key, StringComparer.Ordinal);
-
-        // 追溯到最顶层祖先：让父项与其所有层级的后代归入同一视觉组。
         string RootAncestor(SettingSpec spec)
         {
             var current = spec;
@@ -101,34 +102,78 @@ public sealed class SettingsPageBuilder
 
         string GroupOf(SettingSpec spec)
         {
-            if (spec.VisualGroup is not null)
-            {
-                return spec.VisualGroup;
-            }
-            if (spec.DependsOnKey is not null)
-            {
-                return RootAncestor(spec);
-            }
-            if (dependentParents.Contains(spec.Key))
-            {
-                return spec.Key;
-            }
+            if (spec.VisualGroup is not null) return spec.VisualGroup;
+            if (spec.DependsOnKey is not null) return RootAncestor(spec);
+            if (dependentParents.Contains(spec.Key)) return spec.Key;
             return string.Empty;
         }
 
-        string? previousGroup = null;
+        // 按组切分连续片段。
+        var segments = new List<List<SettingSpec>>();
+        List<SettingSpec>? currentSegment = null;
+        string currentGroup = string.Empty;
         foreach (var spec in _specs)
         {
-            var card = BuildCard(spec);
             var group = GroupOf(spec);
-            // 同组卡片紧贴前一张：用负上边距抵消前一张的下边距，视觉上融为一体。
-            if (group != string.Empty && group == previousGroup)
+            if (currentSegment is not null && group != string.Empty && group == currentGroup)
             {
-                card.Margin = new Thickness(0, -6, 0, 6);
+                currentSegment.Add(spec);
             }
-            previousGroup = group;
-            _cards[spec.Key] = card;
-            _host.Children.Add(card);
+            else
+            {
+                currentSegment = [spec];
+                segments.Add(currentSegment);
+                currentGroup = group;
+            }
+        }
+
+        foreach (var segment in segments)
+        {
+            if (segment.Count == 1)
+            {
+                var single = BuildCard(segment[0], asRow: false);
+                _cards[segment[0].Key] = single;
+                _host.Children.Add(single);
+                continue;
+            }
+
+            // 多行为一组：外层仅负责宽度/定位，背景透明；
+            // 父行自带上圆角与高亮背景（覆盖上方圆角区域），
+            // 中间行无圆角，末行带下圆角，整体无缝融合为一个卡片。
+            var outer = new Border
+            {
+                Style = (Style)Application.Current.Resources["SettingsRowStyle"],
+                Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+                Padding = new Thickness(0),
+                CornerRadius = new CornerRadius(0),
+                Margin = new Thickness(0, 0, 0, 6),
+            };
+            var inner = new StackPanel { Spacing = 0 };
+            outer.Child = inner;
+
+            var lastIndex = segment.Count - 1;
+            var surfaceBrush = (Brush)Application.Current.Resources["SurfaceAltBrush"];
+            var groupRows = new List<Border>();
+            Border? parentRow = null;
+            for (var i = 0; i < segment.Count; i++)
+            {
+                var spec = segment[i];
+                var row = BuildCard(spec, asRow: true);
+                row.Background = surfaceBrush;
+                row.CornerRadius = new CornerRadius(
+                    topLeft: i == 0 ? 6 : 0,
+                    topRight: i == 0 ? 6 : 0,
+                    bottomLeft: i == lastIndex ? 6 : 0,
+                    bottomRight: i == lastIndex ? 6 : 0);
+                _cards[spec.Key] = row;
+                inner.Children.Add(row);
+                if (i == 0) parentRow = row; else groupRows.Add(row);
+            }
+            if (parentRow is not null)
+            {
+                _groups.Add((parentRow, groupRows));
+            }
+            _host.Children.Add(outer);
         }
         RefreshDependencies();
     }
@@ -168,6 +213,19 @@ public sealed class SettingsPageBuilder
             var valueMatches = string.Equals(ValueOf(spec.DependsOnKey), spec.DependsOnValue, StringComparison.Ordinal);
             card.Visibility = parentVisible && valueMatches ? Visibility.Visible : Visibility.Collapsed;
         }
+        UpdateGroupHighlight();
+    }
+
+    /// <summary>仅当组内至少有一个子项可见时，父行才使用更亮背景。</summary>
+    private void UpdateGroupHighlight()
+    {
+        var surface = (Brush)Application.Current.Resources["SurfaceAltBrush"];
+        var highlight = (Brush)Application.Current.Resources["SettingsParentBrush"];
+        foreach (var group in _groups)
+        {
+            var anyChildVisible = group.Children.Any(c => c.Visibility == Visibility.Visible);
+            group.Parent.Background = anyChildVisible ? highlight : surface;
+        }
     }
 
     private bool IsVisibleChain(string key)
@@ -189,14 +247,21 @@ public sealed class SettingsPageBuilder
     private static Brush SecondaryBrush =>
         (Brush)Application.Current.Resources["TextSecondaryBrush"];
 
-    private Border BuildCard(SettingSpec spec)
+    private Border BuildCard(SettingSpec spec, bool asRow)
     {
         var isLink = spec.Kind == SettingKind.Action;
-        var card = new Border
-        {
-            Style = (Style)Application.Current.Resources[isLink ? "SettingsLinkCardStyle" : "SettingsRowStyle"],
-            Tag = spec.Key,
-        };
+        var card = asRow
+            ? new Border
+            {
+                Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+                Padding = new Thickness(14, 8, 14, 8),
+                Tag = spec.Key,
+            }
+            : new Border
+            {
+                Style = (Style)Application.Current.Resources[isLink ? "SettingsLinkCardStyle" : "SettingsRowStyle"],
+                Tag = spec.Key,
+            };
 
         // 两列：标题+说明（拉伸） / 右侧控件（右对齐）。设置页统一舍弃图标。
         var grid = new Grid { ColumnSpacing = 12 };
@@ -248,6 +313,8 @@ public sealed class SettingsPageBuilder
                     IsOn = spec.Default == "开",
                     OnContent = "开",
                     OffContent = "关",
+                    MinWidth = 0,
+                    HorizontalAlignment = HorizontalAlignment.Right,
                     VerticalAlignment = VerticalAlignment.Center,
                 };
                 toggle.Toggled += (_, _) => RefreshDependencies();

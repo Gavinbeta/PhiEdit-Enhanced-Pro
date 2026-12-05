@@ -204,7 +204,7 @@ public sealed class SettingsPageBuilder
         {
             ToggleSwitch toggle => toggle.IsOn ? "开" : "关",
             ComboBox combo => combo.SelectedItem?.ToString() ?? string.Empty,
-            Slider slider => slider.Value.ToString("0"),
+            Slider slider => slider.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),
             _ => string.Empty,
         };
     }

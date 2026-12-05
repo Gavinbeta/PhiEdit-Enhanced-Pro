@@ -38,7 +38,8 @@ public static class SettingsStore
     public static double GetNumber(string key, double fallback = 0)
     {
         return Values.TryGetValue(key, out var value) &&
-               double.TryParse(value, out var number)
+               double.TryParse(value, System.Globalization.NumberStyles.Float,
+                   System.Globalization.CultureInfo.InvariantCulture, out var number)
             ? number
             : fallback;
     }

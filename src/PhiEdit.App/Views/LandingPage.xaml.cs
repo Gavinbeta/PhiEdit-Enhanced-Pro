@@ -656,7 +656,11 @@ public sealed partial class LandingPage : UserControl
         foreach (var spec in AppearanceGroups().Concat(LibraryGroups()).Concat(EditorGroups())
                      .SelectMany(group => group.Items))
         {
-            PhiEdit.App.Services.SettingsStore.EnsureDefault(spec.Key, spec.Default);
+            // Slider 没有 Default 文本，其默认值是 SliderDefault 数值。
+            var defaultValue = spec.Kind == SettingKind.Slider
+                ? spec.SliderDefault.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : spec.Default;
+            PhiEdit.App.Services.SettingsStore.EnsureDefault(spec.Key, defaultValue);
         }
     }
 

@@ -5,7 +5,7 @@
         xmlns:views="using:PhiEdit.App.Views"
         Title="PhiEdit Enhanced Pro">
 
-    <Grid x:Name="RootLayout" Background="{ThemeResource AppBackgroundBrush}" RowDefinitions="Auto,*">
+    <Grid x:Name="RootLayout" Background="{StaticResource MicaBackdropBrush}" RowDefinitions="Auto,*">
 
         <!-- 标题栏：主界面只显示标题与图标 -->
         <Grid x:Name="TitleBarHost" Grid.Row="0" Height="44" Background="Transparent">

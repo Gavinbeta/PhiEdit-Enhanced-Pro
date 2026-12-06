@@ -53,7 +53,7 @@ public sealed class StartMusicRow
             BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["StrokeBrush"],
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4),
-            Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SurfaceBrush"],
+            Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["MicaSurfaceBrush"],
         };
         var waveContent = new Grid();
         _placeholder = new TextBlock

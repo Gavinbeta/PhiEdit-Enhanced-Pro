@@ -705,6 +705,22 @@ public sealed partial class LandingPage : UserControl
             },
             new SettingSpec
             {
+                Key = "appearance.translucent.background-opacity",
+                Title = "背景透明度",
+                Description = "数值越大，主界面背景越透明、云母壁纸越明显。",
+                Kind = SettingKind.Slider, SliderMin = 0, SliderMax = 100, SliderDefault = 30,
+                DependsOnKey = "appearance.translucent", DependsOnValue = "开",
+            },
+            new SettingSpec
+            {
+                Key = "appearance.translucent.card-opacity",
+                Title = "卡片透明度",
+                Description = "数值越大，卡片越透明。",
+                Kind = SettingKind.Slider, SliderMin = 0, SliderMax = 100, SliderDefault = 40,
+                DependsOnKey = "appearance.translucent", DependsOnValue = "开",
+            },
+            new SettingSpec
+            {
                 Key = "appearance.accent-source", Title = "强调色来源",
                 Description = "选择界面强调色的来源。",
                 Kind = SettingKind.Combo, Options = ["系统主题色", "自定义"], Default = "系统主题色",

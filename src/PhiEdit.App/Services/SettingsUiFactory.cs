@@ -160,7 +160,7 @@ public sealed class SettingsPageBuilder
             outer.Child = inner;
 
             var lastIndex = segment.Count - 1;
-            var surfaceBrush = (Brush)Application.Current.Resources["SurfaceAltBrush"];
+            var surfaceBrush = (Brush)Application.Current.Resources["MicaSurfaceAltBrush"];
             var groupRows = new List<Border>();
             Border? parentRow = null;
             for (var i = 0; i < segment.Count; i++)
@@ -236,7 +236,7 @@ public sealed class SettingsPageBuilder
     /// <summary>仅当组内至少有一个子项可见时，父行才使用更亮背景。</summary>
     private void UpdateGroupHighlight()
     {
-        var surface = (Brush)Application.Current.Resources["SurfaceAltBrush"];
+        var surface = (Brush)Application.Current.Resources["MicaSurfaceAltBrush"];
         var highlight = (Brush)Application.Current.Resources["SettingsParentBrush"];
         foreach (var group in _groups)
         {

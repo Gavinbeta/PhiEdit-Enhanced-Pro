@@ -1119,21 +1119,45 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>按设置应用主界面云母背景；启用时根布局透明以透出系统背景。</summary>
+    /// <summary>
+    /// 按设置应用主界面云母背景与透明度。背景/卡片透明度取值范围 0-100，
+    /// 数值越大越透明；关闭云母时恢复纯色背景。
+    /// </summary>
     private void ApplyMica()
     {
         var enabled = SettingsStore.IsOn("appearance.translucent", true);
         var active = _mica.Apply(enabled);
-        var background = active
-            ? (Brush)new SolidColorBrush(Microsoft.UI.Colors.Transparent)
-            : (Brush)Application.Current.Resources["AppBackgroundBrush"];
-        RootLayout.Background = background;
+        SetBrushAlpha("MicaBackdropBrush", 0x15, 0x15, 0x17,
+            active ? OpacityToAlpha(SettingsStore.GetNumber("appearance.translucent.background-opacity", 30)) : (byte)255);
+        SetBrushAlpha("MicaSurfaceBrush", 0x1E, 0x1E, 0x21,
+            active ? OpacityToAlpha(SettingsStore.GetNumber("appearance.translucent.card-opacity", 40)) : (byte)255);
+        SetBrushAlpha("MicaSurfaceAltBrush", 0x26, 0x26, 0x2A,
+            active ? OpacityToAlpha(SettingsStore.GetNumber("appearance.translucent.card-opacity", 40)) : (byte)255);
+        SetBrushAlpha("MicaElevatedBrush", 0x2E, 0x2E, 0x33,
+            active ? OpacityToAlpha(SettingsStore.GetNumber("appearance.translucent.card-opacity", 40)) : (byte)255);
+        // 分组父行高亮背景同样受卡片透明度控制，避免组内出现不受控的不透明块。
+        SetBrushAlpha("SettingsParentBrush", 0x41, 0x41, 0x48,
+            active ? OpacityToAlpha(SettingsStore.GetNumber("appearance.translucent.card-opacity", 40)) : (byte)255);
         Landing.SetBackdropTransparent(active);
+    }
+
+    /// <summary>透明度百分比（0=不透明，100=全透明）转换为画刷 Alpha 字节。</summary>
+    private static byte OpacityToAlpha(double opacity) =>
+        (byte)Math.Round(255 * (1 - Math.Clamp(opacity, 0, 100) / 100.0));
+
+    private static void SetBrushAlpha(string key, byte r, byte g, byte b, byte alpha)
+    {
+        if (Application.Current.Resources[key] is SolidColorBrush brush)
+        {
+            brush.Color = Windows.UI.Color.FromArgb(alpha, r, g, b);
+        }
     }
 
     private void OnSettingChanged(string key, string value)
     {
-        if (key == "appearance.translucent")
+        if (key == "appearance.translucent" ||
+            key == "appearance.translucent.background-opacity" ||
+            key == "appearance.translucent.card-opacity")
         {
             ApplyMica();
         }

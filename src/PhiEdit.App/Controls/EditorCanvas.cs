@@ -302,14 +302,76 @@ public sealed class EditorCanvas : UserControl
                 DrawEventValues(drawing, session, left, regionWidth, playheadY);
                 break;
             case WorkspaceContent.Noise:
+                DrawNoiseRegions(drawing, session, viewport, left, regionWidth, height);
+                break;
             case WorkspaceContent.Music:
-                // 噪域与音乐为独立内容，编辑画布暂不下钻其专属绘制；
-                // 网格与播放头由上方统一处理。
+                DrawMusicLayers(drawing, session, left, regionWidth, height);
                 break;
             default:
                 DrawNotes(drawing, session, viewport, left, regionWidth, height);
                 DrawPendingHold(drawing, session, viewport, left, regionWidth, height);
                 break;
+        }
+    }
+
+    /// <summary>噪域区：按出现/消失拍画时间条，标示每个噪域的存活区间。</summary>
+    private void DrawNoiseRegions(CanvasDrawingSession drawing, EditorSession session, EditViewport viewport,
+        double left, double regionWidth, double height)
+    {
+        var areas = session.Document.BlockAreas;
+        if (areas.Count == 0)
+        {
+            return;
+        }
+        var inset = Palette.GridInsetX;
+        var x0 = (float)(left + inset);
+        var barWidth = (float)Math.Max(1, regionWidth - inset * 2);
+        for (var index = 0; index < areas.Count; index++)
+        {
+            var area = areas[index];
+            var startY = viewport.YAtBeat(area.AppearTime.Value);
+            var endY = viewport.YAtBeat(area.DisappearTime.Value);
+            var top = (float)Math.Min(startY, endY);
+            var bottom = (float)Math.Max(startY, endY);
+            if (bottom < -40 || top > height + 40)
+            {
+                continue;
+            }
+            var color = area.IsInvert ? Palette.NoteFlick : Palette.NoteTap;
+            drawing.FillRectangle(new Rect(x0, top, barWidth, Math.Max(2, bottom - top)),
+                Windows.UI.Color.FromArgb(64, color.R, color.G, color.B));
+            drawing.DrawRectangle(new Rect(x0, top, barWidth, Math.Max(2, bottom - top)),
+                Windows.UI.Color.FromArgb(200, color.R, color.G, color.B));
+            var label = string.IsNullOrWhiteSpace(area.Name) ? $"噪域 {index + 1}" : area.Name;
+            var labelFormat = CanvasExtensions.TextFormat(12f);
+            drawing.DrawText(label, new Vector2(x0 + 6, Math.Max(0, top) + 2),
+                Palette.EventHeaderText.ToWinColor(), labelFormat);
+        }
+    }
+
+    /// <summary>音乐区：列出各音符层的指派音乐与静音状态。</summary>
+    private void DrawMusicLayers(CanvasDrawingSession drawing, EditorSession session,
+        double left, double regionWidth, double height)
+    {
+        var layers = session.Document.NoteLayers;
+        var x = (float)(left + Palette.GridInsetX);
+        for (var index = 0; index < layers.Count; index++)
+        {
+            var layer = layers[index];
+            var y = 24f + index * 28f;
+            if (y > height - 8)
+            {
+                break;
+            }
+            var name = string.IsNullOrWhiteSpace(layer.Name) ? $"层 {index}" : layer.Name;
+            var music = index == 0
+                ? "主音乐"
+                : layer.MusicIndex.HasValue ? $"其他音乐 {layer.MusicIndex.Value + 1}" : "未指派";
+            var flags = (layer.MuteMusic ? " 音乐静音" : string.Empty) +
+                        (layer.MuteHitSound ? " 音效静音" : string.Empty);
+            var color = layer.MuteMusic ? Palette.BeatLabel : Palette.EventHeaderText;
+            var textFormat = CanvasExtensions.TextFormat(13f);
+            drawing.DrawText($"{name}：{music}{flags}", new Vector2(x, y), color.ToWinColor(), textFormat);
         }
     }
 

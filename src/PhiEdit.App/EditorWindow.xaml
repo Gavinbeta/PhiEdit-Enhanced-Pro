@@ -184,10 +184,14 @@
                               <TextBlock Text="竖线" FontSize="11" />
                             </StackPanel>
                           </ToggleButton>
-                          <TextBlock Text="细分" Style="{StaticResource StatusTextStyle}" />
-                          <NumberBox x:Name="DivisionBox" Width="70" Minimum="1" Maximum="32" SpinButtonPlacementMode="Hidden" ValueChanged="OnDivisionChanged" />
-                          <TextBlock Text="数量" Style="{StaticResource StatusTextStyle}" />
-                          <NumberBox x:Name="GridCountBox" Width="70" Minimum="2" Maximum="101" SpinButtonPlacementMode="Hidden" ValueChanged="OnGridCountChanged" />
+                          <StackPanel Spacing="2">
+                            <TextBlock Text="细分" Style="{StaticResource RibbonFieldLabelStyle}" />
+                            <NumberBox x:Name="DivisionBox" Style="{StaticResource RibbonFieldBoxStyle}" Width="70" Minimum="1" Maximum="32" ValueChanged="OnDivisionChanged" />
+                          </StackPanel>
+                          <StackPanel Spacing="2">
+                            <TextBlock Text="数量" Style="{StaticResource RibbonFieldLabelStyle}" />
+                            <NumberBox x:Name="GridCountBox" Style="{StaticResource RibbonFieldBoxStyle}" Width="70" Minimum="2" Maximum="101" ValueChanged="OnGridCountChanged" />
+                          </StackPanel>
                           <ToggleButton x:Name="SnapToggle" Style="{StaticResource RibbonToggleButtonStyle}" IsChecked="True" Click="OnSnapToggled" ToolTipService.ToolTip="吸附竖线">
                             <StackPanel Spacing="2" HorizontalAlignment="Center">
                               <FontIcon Glyph="&#xE7C0;" FontSize="18" HorizontalAlignment="Center" />

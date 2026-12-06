@@ -1,6 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:converters="using:PhiEdit.App.Converters">
 
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Dark">
@@ -31,12 +32,33 @@
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
+    <converters:ToggleBackgroundConverter x:Key="ToggleBackgroundConverter" />
+    <converters:ToggleForegroundConverter x:Key="ToggleForegroundConverter" />
+
     <!-- 工具栏分区：纯白分隔线与分类说明（主题无关） -->
     <SolidColorBrush x:Key="RibbonDividerBrush" Color="#FFFFFFFF" />
     <Style x:Key="RibbonGroupLabelStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="11" />
         <Setter Property="Foreground" Value="#FFFFFFFF" />
         <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style x:Key="RibbonFieldLabelStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="#FFFFFFFF" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+
+    <!-- 顶栏紧凑输入框：白字标签在下、紧凑深灰框 -->
+    <Style x:Key="RibbonFieldBoxStyle" TargetType="NumberBox">
+        <Setter Property="Height" Value="26" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="SpinButtonPlacementMode" Value="Hidden" />
+        <Setter Property="MinWidth" Value="70" />
+    </Style>
+    <Style x:Key="RibbonFieldTextBoxStyle" TargetType="TextBox">
+        <Setter Property="Height" Value="26" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="MinWidth" Value="70" />
     </Style>
 
     <x:Double x:Key="ToolbarButtonSize">32</x:Double>
@@ -151,9 +173,8 @@
     </Style>
 
     <!-- 顶栏统一切换按钮：Checked 高亮=开，普通背景=关；内容统一为图标+文字竖排 -->
+    <!-- 顶栏统一切换按钮：Checked 高亮=开，普通背景=关；内容统一为图标+文字竖排 -->
     <Style x:Key="RibbonToggleButtonStyle" TargetType="ToggleButton">
-        <Setter Property="Background" Value="{ThemeResource SurfaceAltBrush}" />
-        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="5" />
         <Setter Property="Padding" Value="10,5" />
@@ -164,33 +185,14 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="RootBorder"
-                            Background="{TemplateBinding Background}"
+                    <Border Background="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource ToggleBackgroundConverter}}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="{TemplateBinding CornerRadius}"
                             Padding="{TemplateBinding Padding}">
-                        <VisualStateManager.VisualStateGroups>
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualState x:Name="Normal" />
-                                <VisualState x:Name="PointerOver" />
-                                <VisualState x:Name="Pressed" />
-                                <VisualState x:Name="Disabled" />
-                            </VisualStateGroup>
-                            <VisualStateGroup x:Name="CheckStates">
-                                <VisualState x:Name="Checked">
-                                    <VisualState.Setters>
-                                        <Setter Target="RootBorder.Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
-                                        <Setter Target="ToggleContent.Foreground" Value="#FF000000" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                                <VisualState x:Name="Unchecked" />
-                                <VisualState x:Name="Indeterminate" />
-                            </VisualStateGroup>
-                        </VisualStateManager.VisualStateGroups>
-                        <ContentPresenter x:Name="ToggleContent" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                          Foreground="{TemplateBinding Foreground}" />
+                                          Foreground="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource ToggleForegroundConverter}}" />
                     </Border>
                 </ControlTemplate>
             </Setter.Value>

@@ -61,6 +61,10 @@
             </StackPanel>
         </Border>
 
-        <controls:PreviewCanvas x:Name="PreviewSurface" Grid.Row="1" />
+        <Grid Grid.Row="1">
+            <!-- 背景层在下、预览层在上，与编辑器嵌入预览保持同一分层结构 -->
+            <controls:PreviewCanvas x:Name="BackgroundSurface" />
+            <controls:PreviewCanvas x:Name="PreviewSurface" />
+        </Grid>
     </Grid>
 </Window>

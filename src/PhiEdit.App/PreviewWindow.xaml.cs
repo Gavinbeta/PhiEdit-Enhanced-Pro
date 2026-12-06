@@ -28,7 +28,21 @@ public sealed partial class PreviewWindow : Window
     {
         _session = session;
         InitializeComponent();
-        PreviewSurface.Options.BackgroundBrightness = Math.Clamp(BackgroundBrightnessSlider.Value / 100.0, 0, 1);
+        var brightness = Math.Clamp(BackgroundBrightnessSlider.Value / 100.0, 0, 1);
+        PreviewSurface.Options.BackgroundBrightness = brightness;
+
+        // 背景层：只渲染谱面背景图，位于预览层下方；预览层透明清屏让背景透出。
+        BackgroundSurface.Session = session;
+        BackgroundSurface.Clock = _clock;
+        BackgroundSurface.Options = new PreviewRenderOptions
+        {
+            BackgroundOnly = true,
+            BackgroundBrightness = brightness,
+            ShowGameUi = false,
+            ShowLineNumbers = false,
+            ShowLineDirection = false,
+            ShowHitEffects = false,
+        };
 
         AppWindow.Resize(new SizeInt32(1200, 800));
         PreviewSurface.Session = session;
@@ -174,7 +188,9 @@ public sealed partial class PreviewWindow : Window
             return;
         }
 
-        PreviewSurface.Options.BackgroundBrightness = Math.Clamp(e.NewValue / 100.0, 0, 1);
+        var brightness = Math.Clamp(e.NewValue / 100.0, 0, 1);
+        PreviewSurface.Options.BackgroundBrightness = brightness;
+        BackgroundSurface.Options.BackgroundBrightness = brightness;
     }
 
     private void OnPreviewOptionsFlyoutOpening(object sender, object e)

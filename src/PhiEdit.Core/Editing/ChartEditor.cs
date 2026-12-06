@@ -307,10 +307,12 @@ public sealed class ChartEditor
     }
 
     /// <summary>在指定判定线上放置音符。</summary>
-    public Note PlaceNote(JudgeLine line, NoteType type, Beat startBeat, double positionX, double positionY = 0)
+    public Note PlaceNote(JudgeLine line, NoteType type, Beat startBeat, double positionX,
+        double positionY = 0, int layer = 0)
     {
         var note = new Note
         {
+            Layer = layer,
             Type = type,
             StartBeat = startBeat,
             EndBeat = type == NoteType.Hold ? Beat.FromValue(startBeat.Value + 1) : startBeat,

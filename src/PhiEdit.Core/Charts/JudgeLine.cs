@@ -17,6 +17,9 @@ public sealed class JudgeLine
     /// <summary>判定线编号（用于线号列表显示）。</summary>
     public int Number { get; set; }
 
+    /// <summary>用户自定义显示名（仅用于界面显示，不改变谱面文件内容）。</summary>
+    public string DisplayName { get; set; } = string.Empty;
+
     /// <summary>判定线所在拍。</summary>
     public Beat Time { get; set; } = Beat.Zero;
 

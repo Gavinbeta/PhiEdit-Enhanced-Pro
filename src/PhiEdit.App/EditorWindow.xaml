@@ -204,10 +204,16 @@
                         <TextBlock Text="工作区" Style="{StaticResource RibbonGroupLabelStyle}" />
                       </StackPanel>
                     </Border>
-                    <!-- 分区：编辑对象 -->
-                    <Border BorderThickness="0">
+                    <!-- 分区：判定线 -->
+                    <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
                       <StackPanel Spacing="4">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
+                          <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnLineManagerClick" ToolTipService.ToolTip="判定线管理">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <FontIcon Glyph="&#xE8FD;" FontSize="18" HorizontalAlignment="Center" />
+                              <TextBlock Text="判定线管理" FontSize="11" />
+                            </StackPanel>
+                          </Button>
                           <StackPanel Spacing="2">
                             <TextBlock Text="判定线" Style="{StaticResource RibbonFieldLabelStyle}" />
                             <ComboBox x:Name="LineSelector" MinWidth="130" SelectionChanged="OnLineSelectionChanged" />
@@ -222,14 +228,26 @@
                               <ComboBoxItem Content="特殊" />
                             </ComboBox>
                           </StackPanel>
-                          <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnNoteLayersClick" ToolTipService.ToolTip="音符层">
+                        </StackPanel>
+                        <TextBlock Text="判定线" Style="{StaticResource RibbonGroupLabelStyle}" />
+                      </StackPanel>
+                    </Border>
+                    <!-- 分区：音符 -->
+                    <Border BorderThickness="0">
+                      <StackPanel Spacing="4">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
+                          <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnNoteLayersClick" ToolTipService.ToolTip="音符层管理">
                             <StackPanel Spacing="2" HorizontalAlignment="Center">
                               <FontIcon Glyph="&#xE7C0;" FontSize="18" HorizontalAlignment="Center" />
-                              <TextBlock Text="音符层" FontSize="11" />
+                              <TextBlock Text="音符层管理" FontSize="11" />
                             </StackPanel>
                           </Button>
+                          <StackPanel Spacing="2">
+                            <TextBlock Text="音符层" Style="{StaticResource RibbonFieldLabelStyle}" />
+                            <ComboBox x:Name="NoteLayerSelector" MinWidth="150" SelectionChanged="OnNoteLayerSelectionChanged" />
+                          </StackPanel>
                         </StackPanel>
-                        <TextBlock Text="编辑对象" Style="{StaticResource RibbonGroupLabelStyle}" />
+                        <TextBlock Text="音符" Style="{StaticResource RibbonGroupLabelStyle}" />
                       </StackPanel>
                     </Border>
                   </StackPanel>
@@ -395,11 +413,7 @@
                 <Grid RowDefinitions="Auto,*">
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Padding="8,8,8,4">
                         <ToggleButton x:Name="TabEdit" Style="{StaticResource EditorTabSelectedStyle}" Click="OnTabClick"
-                                      Tag="edit" IsChecked="True" Content="编辑" IsEnabled="False" />
-                        <ToggleButton x:Name="TabLines" Style="{StaticResource EditorTabStyle}" Click="OnTabClick"
-                                      Tag="lines" Content="判定线" />
-                        <ToggleButton x:Name="TabChart" Style="{StaticResource EditorTabStyle}" Click="OnTabClick"
-                                      Tag="chart" Content="谱面" />
+                                      Tag="edit" IsChecked="True" Content="编辑" />
                     </StackPanel>
 
                     <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
@@ -605,44 +619,6 @@
                             </Grid>
                         </StackPanel>
 
-                        <!-- 判定线列表 -->
-                        <Grid x:Name="LinesPanel" Padding="14" Visibility="Collapsed" RowDefinitions="Auto,*,Auto">
-                            <TextBlock Grid.Row="0" Text="判定线列表" Style="{StaticResource SectionTitleStyle}" />
-                            <ListView x:Name="LineList" Grid.Row="1" SelectionMode="Single"
-                                      SelectionChanged="OnLineListSelectionChanged" />
-                            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,10,0,0">
-                                <Button Content="新增判定线" Click="OnAddLineClick" />
-                                <Button Content="删除判定线" Click="OnRemoveLineClick" />
-                            </StackPanel>
-                        </Grid>
-
-                        <!-- 谱面信息 -->
-                        <StackPanel x:Name="ChartPanel" Padding="14" Spacing="10" Visibility="Collapsed">
-                            <TextBlock Text="谱面信息" Style="{StaticResource SectionTitleStyle}" />
-                            <StackPanel Spacing="6">
-                                <TextBlock Text="歌曲名" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBox x:Name="SongNameBox" />
-                            </StackPanel>
-                            <StackPanel Spacing="6">
-                                <TextBlock Text="艺术家" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBox x:Name="SongArtistBox" />
-                            </StackPanel>
-                            <StackPanel Spacing="6">
-                                <TextBlock Text="谱面名" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBox x:Name="ChartNameBox" />
-                            </StackPanel>
-                            <StackPanel Spacing="6">
-                                <TextBlock Text="难度" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBox x:Name="DifficultyBox" />
-                            </StackPanel>
-                            <StackPanel Spacing="6">
-                                <TextBlock Text="基础 BPM" Style="{StaticResource FieldLabelStyle}" />
-                                <NumberBox x:Name="BpmBox" Minimum="1" Maximum="999" SpinButtonPlacementMode="Hidden"
-                                           ValueChanged="OnBpmChanged" />
-                            </StackPanel>
-                            <TextBlock Text="速度表" Style="{StaticResource SectionTitleStyle}" Margin="0,8,0,0" />
-                            <ListView x:Name="BpmList" Height="150" SelectionMode="Single" />
-                        </StackPanel>
                       </Grid>
                     </ScrollViewer>
 

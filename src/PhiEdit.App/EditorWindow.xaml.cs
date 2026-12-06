@@ -637,8 +637,7 @@ public sealed partial class EditorWindow : Window
         RefreshRibbonInfo();
         RefreshSelectionInfo();
         RefreshLineSelector();
-        RefreshLineList();
-        RefreshBpmList();
+        RefreshNoteLayerSelector();
         RefreshInspector();
         RefreshTimeline();
         EditorCanvas.Invalidate();
@@ -668,7 +667,8 @@ public sealed partial class EditorWindow : Window
         for (var index = 0; index < _session.Document.Lines.Count; index++)
         {
             var line = _session.Document.Lines[index];
-            LineSelector.Items.Add($"判定线 {line.Number}（#{line.Id}）");
+            var name = string.IsNullOrWhiteSpace(line.DisplayName) ? $"判定线 {line.Number}" : line.DisplayName;
+            LineSelector.Items.Add($"{name}（#{line.Id}）");
         }
 
         if (_session.Document.Lines.Count > 0)
@@ -677,33 +677,22 @@ public sealed partial class EditorWindow : Window
         }
     }
 
-    private void RefreshLineList()
+    /// <summary>刷新音符层下拉：显示 用户自定义名(#序号)，未命名时回退为 层 N。</summary>
+    private void RefreshNoteLayerSelector()
     {
-        LineList.Items.Clear();
-        foreach (var line in _session.Document.Lines)
+        NoteLayerSelector.Items.Clear();
+        for (var index = 0; index < _session.Document.NoteLayers.Count; index++)
         {
-            LineList.Items.Add($"判定线 {line.Number} · 音符 {line.Notes.Count} · 事件 {line.Events.Count}");
+            var layer = _session.Document.NoteLayers[index];
+            var name = string.IsNullOrWhiteSpace(layer.Name) ? $"层 {index}" : layer.Name;
+            NoteLayerSelector.Items.Add($"{name} (#{index})");
         }
-
-        if (_session.Document.Lines.Count > 0)
+        if (NoteLayerSelector.Items.Count > 0)
         {
-            LineList.SelectedIndex = Math.Clamp(_session.CurrentLineIndex, 0, LineList.Items.Count - 1);
+            var selected = Math.Clamp(_session.CurrentNoteLayer, 0, NoteLayerSelector.Items.Count - 1);
+            NoteLayerSelector.SelectedIndex = selected;
+            _session.CurrentNoteLayer = selected;
         }
-    }
-
-    private void RefreshBpmList()
-    {
-        BpmList.Items.Clear();
-        foreach (var point in _session.Document.BpmList)
-        {
-            BpmList.Items.Add($"拍 {point.StartBeat} → {point.Bpm:0.##} BPM");
-        }
-
-        BpmBox.Value = _session.Document.BpmList.Count > 0 ? _session.Document.BpmList[0].Bpm : 120;
-        SongNameBox.Text = _session.Document.SongName;
-        SongArtistBox.Text = _session.Document.SongArtist;
-        ChartNameBox.Text = _session.Document.ChartName;
-        DifficultyBox.Text = _session.Document.Difficulty;
     }
 
     private void RefreshInspector()
@@ -840,7 +829,7 @@ public sealed partial class EditorWindow : Window
     private void OnSessionChanged(object? sender, EventArgs e)
     {
         RefreshLineSelector();
-        RefreshLineList();
+        RefreshNoteLayerSelector();
         RefreshInspector();
         EditorCanvas.Invalidate();
     }
@@ -933,14 +922,38 @@ public sealed partial class EditorWindow : Window
         }
     }
 
-    private void OnLineListSelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void OnLineManagerClick(object sender, RoutedEventArgs e)
     {
-        if (LineList.SelectedIndex >= 0)
+        var dialog = JudgeLineDialog.Create(
+            _session.Document.Lines,
+            () =>
+            {
+                _editor.AddLine();
+                _session.Document.IsDirty = true;
+            },
+            line =>
+            {
+                if (_session.Document.Lines.Count <= 1)
+                {
+                    return;
+                }
+                _editor.RemoveLine(line);
+                _session.CurrentLineIndex = Math.Clamp(_session.CurrentLineIndex, 0, _session.Document.Lines.Count - 1);
+            },
+            RefreshAll);
+        dialog.XamlRoot = RootLayout.XamlRoot;
+        await dialog.ShowAsync();
+    }
+
+    private void OnNoteLayerSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (NoteLayerSelector.SelectedIndex < 0)
         {
-            _session.CurrentLineIndex = LineList.SelectedIndex;
-            LineSelector.SelectedIndex = LineList.SelectedIndex;
-            RefreshInspector();
+            return;
         }
+        _session.CurrentNoteLayer = NoteLayerSelector.SelectedIndex;
+        StatusReadout.Text = $"音符层 {_session.CurrentNoteLayer}";
+        EditorCanvas.Invalidate();
     }
 
     private void OnDivisionChanged(object sender, Microsoft.UI.Xaml.Controls.NumberBoxValueChangedEventArgs e)
@@ -1082,8 +1095,6 @@ public sealed partial class EditorWindow : Window
         EditHintPanel.Visibility = Visibility.Collapsed;
         NotesPanel.Visibility = Visibility.Collapsed;
         EventsPanel.Visibility = Visibility.Collapsed;
-        LinesPanel.Visibility = Visibility.Collapsed;
-        ChartPanel.Visibility = Visibility.Collapsed;
 
         switch (tag)
         {
@@ -1092,12 +1103,6 @@ public sealed partial class EditorWindow : Window
                 break;
             case "events":
                 EventsPanel.Visibility = Visibility.Visible;
-                break;
-            case "lines":
-                LinesPanel.Visibility = Visibility.Visible;
-                break;
-            case "chart":
-                ChartPanel.Visibility = Visibility.Visible;
                 break;
             default:
                 EditHintPanel.Visibility = Visibility.Visible;
@@ -1114,7 +1119,7 @@ public sealed partial class EditorWindow : Window
     {
         var selectedStyle = (Style)Application.Current.Resources["EditorTabSelectedStyle"];
         var normalStyle = (Style)Application.Current.Resources["EditorTabStyle"];
-        foreach (var tab in new[] { TabEdit, TabLines, TabChart })
+        foreach (var tab in new[] { TabEdit })
         {
             var isSelected = ReferenceEquals(tab, selected);
             tab.IsChecked = isSelected;
@@ -1130,7 +1135,6 @@ public sealed partial class EditorWindow : Window
         if (hasNote)
         {
             TabEdit.Content = "音符";
-            TabEdit.IsEnabled = true;
             SetInspectorTabSelected(TabEdit);
             ShowInspectorTab("notes");
             return;
@@ -1139,18 +1143,14 @@ public sealed partial class EditorWindow : Window
         if (hasEvent)
         {
             TabEdit.Content = "事件";
-            TabEdit.IsEnabled = true;
             SetInspectorTabSelected(TabEdit);
             ShowInspectorTab("events");
             return;
         }
 
         TabEdit.Content = "编辑";
-        TabEdit.IsEnabled = false;
-        if (TabEdit.IsChecked == true)
-        {
-            ShowInspectorTab("edit");
-        }
+        SetInspectorTabSelected(TabEdit);
+        ShowInspectorTab("edit");
     }
 
     private void OnNoteTypeChanged(object sender, SelectionChangedEventArgs e)
@@ -1849,18 +1849,6 @@ public sealed partial class EditorWindow : Window
         target.ShaderOrder = before.ShaderOrder;
         target.ShaderParameter = before.ShaderParameter;
         target.ShaderCode = before.ShaderCode;
-    }
-
-    private void OnBpmChanged(object sender, Microsoft.UI.Xaml.Controls.NumberBoxValueChangedEventArgs e)
-    {
-        if (double.IsNaN(e.NewValue) || e.NewValue <= 0 || _session.Document.BpmList.Count == 0)
-        {
-            return;
-        }
-
-        _session.Document.BpmList[0] = _session.Document.BpmList[0] with { Bpm = e.NewValue };
-        _session.Document.IsDirty = true;
-        RefreshTimeline();
     }
 
     private void OnDeleteNoteClick(object sender, RoutedEventArgs e) => DeleteSelection();

@@ -1257,7 +1257,7 @@ public sealed class EditorCanvas : UserControl
         var viewport = _session.Viewport;
         var beat = SnapBeat(viewport.BeatAtY(_lastPointerPosition.Y));
         var stageX = SnapX(viewport.PixelToStageX(ClampNotePixel(_lastPointerPosition.X, leftWidth) - Palette.GridInsetX));
-        var note = _editor.PlaceNote(_session.CurrentLine, type, Beat.FromValue(beat), stageX);
+        var note = _editor.PlaceNote(_session.CurrentLine, type, Beat.FromValue(beat), stageX, layer: _session.CurrentNoteLayer);
         _session.SelectedNotes.Clear();
         _session.SelectedNotes.Add(note);
         RaiseSelectionChanged();

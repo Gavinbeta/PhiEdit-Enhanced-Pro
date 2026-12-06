@@ -51,6 +51,9 @@ public sealed class EditorSession
     /// <summary>当前事件层。</summary>
     public int CurrentLayer { get; set; }
 
+    /// <summary>当前音符层（新放置音符归入该层）。</summary>
+    public int CurrentNoteLayer { get; set; }
+
     /// <summary>选中的音符。</summary>
     public HashSet<Note> SelectedNotes { get; } = new();
 

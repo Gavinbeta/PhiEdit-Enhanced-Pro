@@ -160,26 +160,17 @@ public sealed partial class LandingPage : UserControl
     /// </summary>
     private void ConstrainLowerMenu()
     {
-        // 动态测量：侧栏总高 - 顶栏 - 上区实际高度 - 下区基础项实际高度 - 底部内边距。
-        // 不写死项数，增删菜单项（如"弹出编辑器"）后自动适配。
-        var titleHeight = 48.0;
-        var upperHeight = UpperMenuItems.ActualHeight > 0
-            ? UpperMenuItems.ActualHeight
-            : UpperMenuScroll.ActualHeight;
-        var lowerBase = NavExit.ActualHeight + NavAbout.ActualHeight +
-                        NavHelp.ActualHeight + NavSettings.ActualHeight + NavDebug.ActualHeight;
-        if (lowerBase <= 0)
-        {
-            lowerBase = 5 * 40;
-        }
-        var slack = Sidebar.ActualHeight - titleHeight - upperHeight - lowerBase - 8;
+        // 侧栏总高 - 标题48 - 上区6项 - 固定间隔13 - 下区5个一级项 - 底部内边距8
+        const double fixedHeight = 48 + 6 * 40 + 40 + 5 * 40 + 8;
+        var slack = Sidebar.ActualHeight - fixedHeight;
         if (slack <= 0)
         {
+            // 空间连基础项都放不下：子列表压到最小由窗口最小尺寸兜底。
             SettingsChildrenScroll.MaxHeight = 80;
             HelpChildrenScroll.MaxHeight = 80;
             return;
         }
-        // 同时只会展开一个列表：可用富余空间全部给展开项。
+        // 同时只会展开一个列表：可用富余空间全部给展开项，避免明明有空白却出现滚动条。
         var allowed = Math.Max(80, slack);
         SettingsChildrenScroll.MaxHeight = allowed;
         HelpChildrenScroll.MaxHeight = allowed;

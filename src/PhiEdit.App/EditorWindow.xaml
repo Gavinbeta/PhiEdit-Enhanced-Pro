@@ -193,7 +193,7 @@
                           </StackPanel>
                           <StackPanel x:Name="WorkspaceSingleGroup" Spacing="2" Visibility="Collapsed">
                             <TextBlock Text="展示内容" Style="{StaticResource RibbonFieldLabelStyle}" />
-                            <ComboBox x:Name="WorkspaceSingleBox" Width="110" Visibility="Collapsed" SelectionChanged="OnWorkspaceSingleChanged">
+                            <ComboBox x:Name="WorkspaceSingleBox" Width="110" SelectionChanged="OnWorkspaceSingleChanged">
                               <ComboBoxItem Content="音符" />
                               <ComboBoxItem Content="判定线事件" />
                               <ComboBoxItem Content="噪域" />

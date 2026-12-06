@@ -1,4 +1,7 @@
-# 架构说明
+# 架构说明（早期文档）
+
+> **注意**：本文部分内容已过时（例如编辑区已由 NoteSurface/EventSurface 两个画布合并为一块 `EditorCanvas`）。
+> 当前架构、机制与约定请以 [DEVELOPMENT-GUIDE.md](DEVELOPMENT-GUIDE.md) 为准。本文保留作为历史参考。
 
 ## 分层
 

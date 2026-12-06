@@ -6,8 +6,8 @@ namespace PhiEdit.Core.Charts;
 /// </summary>
 public sealed class ChartViewState
 {
-    /// <summary>工作区形态：双区-音符在左 / 双区-音符在右 / 单区-仅音符 / 单区-仅事件。</summary>
-    public string? Workspace { get; set; }
+    /// <summary>工作区布局：双栏/单栏及各栏展示内容。</summary>
+    public WorkspaceLayout? Layout { get; set; }
 
     /// <summary>工作区后方是否显示实时预览。</summary>
     public bool? ShowPreview { get; set; }

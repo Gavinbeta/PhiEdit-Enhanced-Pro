@@ -873,8 +873,28 @@ public sealed partial class LandingPage : UserControl
             {
                 Key = "editor.workspace", Title = "工作区形态",
                 Kind = SettingKind.Combo,
-                Options = ["双区-音符在左", "双区-音符在右", "单区-仅音符", "单区-仅事件"],
-                Default = "双区-音符在左",
+                Options = ["双栏", "单栏"], Default = "双栏",
+            },
+            new SettingSpec
+            {
+                Key = "editor.workspace.left", Title = "左区",
+                Kind = SettingKind.Combo,
+                Options = ["音符", "判定线事件", "噪域", "音乐"], Default = "音符",
+                DependsOnKey = "editor.workspace", DependsOnValue = "双栏",
+            },
+            new SettingSpec
+            {
+                Key = "editor.workspace.right", Title = "右区",
+                Kind = SettingKind.Combo,
+                Options = ["音符", "判定线事件", "噪域", "音乐"], Default = "判定线事件",
+                DependsOnKey = "editor.workspace", DependsOnValue = "双栏",
+            },
+            new SettingSpec
+            {
+                Key = "editor.workspace.single", Title = "设置工作区为",
+                Kind = SettingKind.Combo,
+                Options = ["音符", "判定线事件", "噪域", "音乐"], Default = "音符",
+                DependsOnKey = "editor.workspace", DependsOnValue = "单栏",
             },
             new SettingSpec
             {

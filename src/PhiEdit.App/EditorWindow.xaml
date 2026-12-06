@@ -162,6 +162,48 @@
                         <TextBlock Text="播放控制" Style="{StaticResource RibbonGroupLabelStyle}" />
                       </StackPanel>
                     </Border>
+                    <!-- 分区：工作区 -->
+                    <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
+                      <StackPanel Spacing="4">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
+                          <StackPanel Spacing="2">
+                            <TextBlock Text="形态" Style="{StaticResource RibbonFieldLabelStyle}" />
+                            <ComboBox x:Name="WorkspaceModeBox" Width="90" SelectionChanged="OnWorkspaceChanged">
+                              <ComboBoxItem Content="双栏" />
+                              <ComboBoxItem Content="单栏" />
+                            </ComboBox>
+                          </StackPanel>
+                          <StackPanel Spacing="2">
+                            <TextBlock Text="左区" Style="{StaticResource RibbonFieldLabelStyle}" />
+                            <ComboBox x:Name="WorkspaceLeftBox" Width="110" SelectionChanged="OnWorkspaceLeftChanged">
+                              <ComboBoxItem Content="音符" />
+                              <ComboBoxItem Content="判定线事件" />
+                              <ComboBoxItem Content="噪域" />
+                              <ComboBoxItem Content="音乐" />
+                            </ComboBox>
+                          </StackPanel>
+                          <StackPanel Spacing="2">
+                            <TextBlock Text="右区" Style="{StaticResource RibbonFieldLabelStyle}" />
+                            <ComboBox x:Name="WorkspaceRightBox" Width="110" SelectionChanged="OnWorkspaceRightChanged">
+                              <ComboBoxItem Content="音符" />
+                              <ComboBoxItem Content="判定线事件" />
+                              <ComboBoxItem Content="噪域" />
+                              <ComboBoxItem Content="音乐" />
+                            </ComboBox>
+                          </StackPanel>
+                          <StackPanel Spacing="2">
+                            <TextBlock Text="展示内容" Style="{StaticResource RibbonFieldLabelStyle}" />
+                            <ComboBox x:Name="WorkspaceSingleBox" Width="110" Visibility="Collapsed" SelectionChanged="OnWorkspaceSingleChanged">
+                              <ComboBoxItem Content="音符" />
+                              <ComboBoxItem Content="判定线事件" />
+                              <ComboBoxItem Content="噪域" />
+                              <ComboBoxItem Content="音乐" />
+                            </ComboBox>
+                          </StackPanel>
+                        </StackPanel>
+                        <TextBlock Text="工作区" Style="{StaticResource RibbonGroupLabelStyle}" />
+                      </StackPanel>
+                    </Border>
                     <!-- 分区：编辑对象 -->
                     <Border BorderThickness="0">
                       <StackPanel Spacing="4">
@@ -217,29 +259,6 @@
                 <!-- 视图 -->
                 <Border x:Name="ToolPanelView" BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0" Padding="12,0,0,0" Margin="0,0,14,0" Visibility="Collapsed" MinHeight="68">
                   <StackPanel Orientation="Horizontal" Spacing="0">
-                    <!-- 分区：工作区 -->
-                    <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
-                      <StackPanel Spacing="4">
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
-                          <StackPanel Spacing="2">
-                            <TextBlock Text="形态" Style="{StaticResource RibbonFieldLabelStyle}" />
-                            <ComboBox x:Name="WorkspaceBox" MinWidth="140" SelectionChanged="OnWorkspaceChanged">
-                              <ComboBoxItem Content="双区-音符在左" />
-                              <ComboBoxItem Content="双区-音符在右" />
-                              <ComboBoxItem Content="单区-仅音符" />
-                              <ComboBoxItem Content="单区-仅事件" />
-                            </ComboBox>
-                          </StackPanel>
-                          <ToggleButton x:Name="GridOverlayButton" Style="{StaticResource RibbonToggleButtonStyle}" IsChecked="True" Click="OnGridOverlayClick" ToolTipService.ToolTip="显示/隐藏工作区">
-                            <StackPanel Spacing="2" HorizontalAlignment="Center">
-                              <FontIcon x:Name="GridOverlayGlyph" Glyph="&#xE8A4;" FontSize="18" HorizontalAlignment="Center" />
-                              <TextBlock Text="工作区" FontSize="11" />
-                            </StackPanel>
-                          </ToggleButton>
-                        </StackPanel>
-                        <TextBlock Text="工作区" Style="{StaticResource RibbonGroupLabelStyle}" />
-                      </StackPanel>
-                    </Border>
                     <!-- 分区：网格 -->
                     <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
                       <StackPanel Spacing="4">

@@ -20,10 +20,16 @@ public sealed partial class EditorWindow
     /// <summary>共享的谱面库（主窗口持有），用于按谱面读写视图状态。</summary>
     private ChartLibraryStore? SharedLibrary => App.LandingWindow?.SharedLibrary;
 
-    private static readonly string[] WorkspaceOptions =
-    [
-        "双区-音符在左", "双区-音符在右", "单区-仅音符", "单区-仅事件",
-    ];
+    private static readonly string[] WorkspaceModes = ["双栏", "单栏"];
+    private static readonly string[] WorkspaceContents = ["音符", "判定线事件", "噪域", "音乐"];
+
+    private static WorkspaceContent ParseContent(string? value, WorkspaceContent fallback) =>
+        Array.IndexOf(WorkspaceContents, value ?? string.Empty) is var index && index >= 0
+            ? (WorkspaceContent)index
+            : fallback;
+
+    private static string ContentName(WorkspaceContent content) =>
+        WorkspaceContents[(int)content];
 
     /// <summary>
     /// 打开谱面时初始化视图状态：S031 开且该谱面已记忆则恢复，
@@ -42,7 +48,13 @@ public sealed partial class EditorWindow
             _viewState = saved is null
                 ? new ChartViewState
                 {
-                    Workspace = SettingsStore.Get("editor.workspace", "双区-音符在左"),
+                    Layout = new WorkspaceLayout
+                    {
+                        IsDual = SettingsStore.Get("editor.workspace", "双栏") == "双栏",
+                        Left = ParseContent(SettingsStore.Get("editor.workspace.left", "音符"), WorkspaceContent.Notes),
+                        Right = ParseContent(SettingsStore.Get("editor.workspace.right", "判定线事件"), WorkspaceContent.Events),
+                        Single = ParseContent(SettingsStore.Get("editor.workspace.single", "音符"), WorkspaceContent.Notes),
+                    },
                     ShowPreview = SettingsStore.IsOn("editor.show-preview", true),
                     PreviewBrightness = SettingsStore.GetNumber("editor.preview-brightness", 50),
                     ShowBackground = SettingsStore.IsOn("editor.show-background", true),
@@ -50,7 +62,7 @@ public sealed partial class EditorWindow
                 }
                 : new ChartViewState
                 {
-                    Workspace = saved.Workspace,
+                    Layout = saved.Layout?.Clone(),
                     ShowPreview = saved.ShowPreview,
                     PreviewBrightness = saved.PreviewBrightness,
                     ShowBackground = saved.ShowBackground,
@@ -68,9 +80,13 @@ public sealed partial class EditorWindow
     /// <summary>把视图状态应用到控件与渲染。</summary>
     private void ApplyViewState()
     {
-        var workspace = _viewState.Workspace ?? "双区-音符在左";
-        var workspaceIndex = Array.IndexOf(WorkspaceOptions, workspace);
-        WorkspaceBox.SelectedIndex = workspaceIndex >= 0 ? workspaceIndex : 0;
+        var layout = _viewState.Layout ??= new WorkspaceLayout();
+        layout.EnsureDistinct();
+        WorkspaceModeBox.SelectedIndex = layout.IsDual ? 0 : 1;
+        WorkspaceLeftBox.SelectedIndex = (int)layout.Left;
+        WorkspaceRightBox.SelectedIndex = (int)layout.Right;
+        WorkspaceSingleBox.SelectedIndex = (int)layout.Single;
+        ApplyWorkspaceVisibility();
 
         ShowPreviewToggle.IsChecked = _viewState.ShowPreview ?? true;
         PreviewBrightnessSlider.Value = _viewState.PreviewBrightness ?? 50;
@@ -99,6 +115,12 @@ public sealed partial class EditorWindow
         ChartBackgroundPreview.RenderingEnabled = showBackground;
         var backgroundBrightness = Math.Clamp((_viewState.BackgroundBrightness ?? 50) / 100.0, 0, 1);
         ChartBackgroundPreview.Options.BackgroundBrightness = backgroundBrightness;
+
+        // 工作区布局：单栏时隐藏中央分隔条，画布按 Single 内容全宽绘制。
+        var layout = _viewState.Layout ?? new WorkspaceLayout();
+        EditorCanvas.Workspace = layout.Clone();
+        EditorSplitter.Visibility = layout.IsDual ? Visibility.Visible : Visibility.Collapsed;
+        EditorCanvas.Invalidate();
     }
 
     /// <summary>若 S031 开启，把当前视图状态写入谱面库配置（与谱面绑定）。</summary>
@@ -114,7 +136,7 @@ public sealed partial class EditorWindow
         }
         SharedLibrary?.SaveViewState(_currentFilePath, new ChartViewState
         {
-            Workspace = _viewState.Workspace,
+            Layout = _viewState.Layout?.Clone(),
             ShowPreview = _viewState.ShowPreview,
             PreviewBrightness = _viewState.PreviewBrightness,
             ShowBackground = _viewState.ShowBackground,
@@ -122,17 +144,72 @@ public sealed partial class EditorWindow
         });
     }
 
+    private void ApplyWorkspaceVisibility()
+    {
+        var dual = WorkspaceModeBox.SelectedIndex == 0;
+        WorkspaceLeftBox.Visibility = dual ? Visibility.Visible : Visibility.Collapsed;
+        WorkspaceRightBox.Visibility = dual ? Visibility.Visible : Visibility.Collapsed;
+        WorkspaceSingleBox.Visibility = dual ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     private void OnWorkspaceChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (WorkspaceBox.SelectedIndex < 0 || WorkspaceBox.SelectedIndex >= WorkspaceOptions.Length)
+        if (_suppressViewSave || _viewState.Layout is null)
         {
             return;
         }
-        _viewState.Workspace = WorkspaceOptions[WorkspaceBox.SelectedIndex];
-        if (!_suppressViewSave)
+        var layout = _viewState.Layout;
+        layout.IsDual = WorkspaceModeBox.SelectedIndex == 0;
+        ApplyWorkspaceVisibility();
+        ApplyViewRendering();
+        SaveViewStateIfNeeded();
+    }
+
+    private void OnWorkspaceLeftChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressViewSave || _viewState.Layout is null || WorkspaceLeftBox.SelectedIndex < 0)
         {
-            SaveViewStateIfNeeded();
+            return;
         }
+        _viewState.Layout.Left = (WorkspaceContent)WorkspaceLeftBox.SelectedIndex;
+        if (_viewState.Layout.Left == _viewState.Layout.Right)
+        {
+            _viewState.Layout.Right = _viewState.Layout.Left == WorkspaceContent.Notes
+                ? WorkspaceContent.Events
+                : WorkspaceContent.Notes;
+            WorkspaceRightBox.SelectedIndex = (int)_viewState.Layout.Right;
+        }
+        ApplyViewRendering();
+        SaveViewStateIfNeeded();
+    }
+
+    private void OnWorkspaceRightChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressViewSave || _viewState.Layout is null || WorkspaceRightBox.SelectedIndex < 0)
+        {
+            return;
+        }
+        _viewState.Layout.Right = (WorkspaceContent)WorkspaceRightBox.SelectedIndex;
+        if (_viewState.Layout.Left == _viewState.Layout.Right)
+        {
+            _viewState.Layout.Left = _viewState.Layout.Right == WorkspaceContent.Notes
+                ? WorkspaceContent.Events
+                : WorkspaceContent.Notes;
+            WorkspaceLeftBox.SelectedIndex = (int)_viewState.Layout.Left;
+        }
+        ApplyViewRendering();
+        SaveViewStateIfNeeded();
+    }
+
+    private void OnWorkspaceSingleChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressViewSave || _viewState.Layout is null || WorkspaceSingleBox.SelectedIndex < 0)
+        {
+            return;
+        }
+        _viewState.Layout.Single = (WorkspaceContent)WorkspaceSingleBox.SelectedIndex;
+        ApplyViewRendering();
+        SaveViewStateIfNeeded();
     }
 
     private void OnShowPreviewToggled(object sender, RoutedEventArgs e)

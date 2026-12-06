@@ -167,7 +167,7 @@ public sealed class ChartLibraryStoreTests
 
             store.SaveViewState(sourcePath, new ChartViewState
             {
-                Workspace = "单区-仅音符",
+                Layout = new WorkspaceLayout { IsDual = false, Single = WorkspaceContent.Notes },
                 ShowPreview = false,
                 PreviewBrightness = 33,
                 ShowBackground = true,
@@ -178,7 +178,9 @@ public sealed class ChartLibraryStoreTests
             reloaded.Load();
             var state = reloaded.GetViewState(sourcePath);
             Assert.NotNull(state);
-            Assert.Equal("单区-仅音符", state!.Workspace);
+            Assert.NotNull(state!.Layout);
+            Assert.False(state.Layout!.IsDual);
+            Assert.Equal(WorkspaceContent.Notes, state.Layout.Single);
             Assert.False(state.ShowPreview);
             Assert.Equal(33, state.PreviewBrightness);
             Assert.Equal(77, state.BackgroundBrightness);

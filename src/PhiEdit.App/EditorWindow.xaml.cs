@@ -924,20 +924,6 @@ public sealed partial class EditorWindow : Window
 
     private void OnPreviewClick(object sender, RoutedEventArgs e) => OpenPreviewForStartup();
 
-    /// <summary>
-    /// 切换编辑网格叠加层的显示。隐藏后编辑区只剩纯实时预览画布；
-    /// 显示时网格为半透明，可透过它直接看到下层的实时预览。
-    /// </summary>
-    private void OnGridOverlayClick(object sender, RoutedEventArgs e)
-    {
-        var show = GridOverlayButton.IsChecked == true;
-        EditorCanvas.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        EditorSplitter.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        GridOverlayGlyph.Glyph = show ? "\uE8A4" : "\uE7B3";
-        StatusReadout.Text = show ? "已显示工作区" : "已隐藏工作区（纯预览）";
-        EmbeddedPreview.Invalidate();
-    }
-
     private void OnLineSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (LineSelector.SelectedIndex >= 0)

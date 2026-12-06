@@ -100,6 +100,9 @@ public sealed class EditorCanvas : UserControl
     /// <summary>透明模式下的底色不透明度（0 = 完全透出下层预览，1 = 不透明）。预留给后续调节。</summary>
     public double BackgroundOpacity { get; set; } = 0.12;
 
+    /// <summary>工作区布局：决定左右栏绘制音符/事件/噪域/音乐。</summary>
+    public WorkspaceLayout? Workspace { get; set; }
+
     /// <summary>是否绘制横向时间网格线。</summary>
     public bool ShowHorizontalGrid { get; set; } = true;
 
@@ -239,8 +242,6 @@ public sealed class EditorCanvas : UserControl
         viewport.ViewportHeight = height;
 
         var layout = Layout(width);
-        // 竖线网格与红/绿横线使用同一段可用宽度：左右各让出 GridInsetX。
-        viewport.NoteWidth = Math.Max(80, layout.LeftWidth - Palette.GridInsetX * 2);
 
         // 两侧底色一致，中间不再画灰色区域，视觉上是一块连续画布。
         // 透明模式下降低底色不透明度，让后方预览透出，同时保留网格的可读性。
@@ -257,35 +258,59 @@ public sealed class EditorCanvas : UserControl
         }
 
         var playheadY = viewport.PlayheadY;
-        if (ShowHorizontalGrid)
-        {
-            DrawTimeGrid(drawing, session, viewport, 0, layout.LeftWidth, playheadY,
-                layout.LeftWidth + GutterWidth / 2);
-        }
-        if (ShowVerticalGrid)
-        {
-            DrawVerticalGrid(drawing, session.GridCount, 0, layout.LeftWidth, playheadY);
-        }
-        DrawNotes(drawing, session, viewport, 0, layout.LeftWidth, height);
-        DrawPendingHold(drawing, session, viewport, 0, layout.LeftWidth, height);
+        var workspace = Workspace ?? new WorkspaceLayout();
+        viewport.NoteWidth = Math.Max(80,
+            (workspace.IsDual ? layout.LeftWidth : width) - Palette.GridInsetX * 2);
 
-        if (ShowHorizontalGrid)
+        if (workspace.IsDual)
         {
-            DrawTimeGrid(drawing, session, viewport, layout.RightLeft, layout.RightWidth, playheadY,
-                width - 14);
+            DrawRegion(drawing, session, viewport, workspace.Left, 0, layout.LeftWidth, height, playheadY,
+                layout.LeftWidth + GutterWidth / 2, session.GridCount);
+            DrawRegion(drawing, session, viewport, workspace.Right, layout.RightLeft, layout.RightWidth, height, playheadY,
+                width - 14, 6);
+            DrawPlayhead(drawing, 0, layout.LeftWidth, playheadY);
+            DrawPlayhead(drawing, layout.RightLeft, layout.RightWidth, playheadY);
         }
-        if (ShowVerticalGrid)
+        else
         {
-            DrawVerticalGrid(drawing, 6, layout.RightLeft, layout.RightWidth, playheadY);
+            DrawRegion(drawing, session, viewport, workspace.Single, 0, width, height, playheadY,
+                width - 14, session.GridCount);
+            DrawPlayhead(drawing, 0, width, playheadY);
         }
-        DrawEvents(drawing, session, viewport, layout.RightLeft, layout.RightWidth, height);
-        DrawPendingEvent(drawing, session, viewport, layout.RightLeft, layout.RightWidth, height);
-        DrawHeader(drawing, layout.RightLeft, layout.RightWidth);
-
-        DrawPlayhead(drawing, 0, layout.LeftWidth, playheadY);
-        DrawPlayhead(drawing, layout.RightLeft, layout.RightWidth, playheadY);
-        DrawEventValues(drawing, session, layout.RightLeft, layout.RightWidth, playheadY);
         DrawMarquee(drawing);
+    }
+
+    /// <summary>按工作区内容绘制一个栏位。</summary>
+    private void DrawRegion(CanvasDrawingSession drawing, EditorSession session, EditViewport viewport,
+        WorkspaceContent content, double left, double regionWidth, double height, double playheadY,
+        double gridLabelRight, int gridCount)
+    {
+        if (ShowHorizontalGrid)
+        {
+            DrawTimeGrid(drawing, session, viewport, left, regionWidth, playheadY, gridLabelRight);
+        }
+        if (ShowVerticalGrid)
+        {
+            DrawVerticalGrid(drawing, gridCount, left, regionWidth, playheadY);
+        }
+        switch (content)
+        {
+            case WorkspaceContent.Events:
+                DrawEvents(drawing, session, viewport, left, regionWidth, height);
+                DrawPendingEvent(drawing, session, viewport, left, regionWidth, height);
+                DrawHeader(drawing, left, regionWidth);
+                DrawEventValues(drawing, session, left, regionWidth, playheadY);
+                break;
+            case WorkspaceContent.Noise:
+            case WorkspaceContent.Music:
+                // 噪域与音乐为独立内容，编辑画布暂不下钻其专属绘制；
+                // 网格与播放头由上方统一处理。
+                break;
+            default:
+                DrawNotes(drawing, session, viewport, left, regionWidth, height);
+                DrawPendingHold(drawing, session, viewport, left, regionWidth, height);
+                break;
+        }
     }
 
     private void DrawVerticalGrid(CanvasDrawingSession drawing, int count,

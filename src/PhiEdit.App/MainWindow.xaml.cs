@@ -58,9 +58,11 @@ public sealed partial class MainWindow : Window
 
         // 启动时确保设置配置文件存在且包含全部默认值（首次启动一次性创建）。
         PhiEdit.App.Services.SettingsStore.InitializeIfMissing(Landing.CollectDefaultValues());
-        // 云母透明度默认值调整（30/40 → 100/55）：仅当配置仍是旧默认值时迁移。
-        MigrateDefault("appearance.translucent.background-opacity", "30", "100");
-        MigrateDefault("appearance.translucent.card-opacity", "40", "55");
+        // 云母透明度默认值迁移：旧默认（30/40、100/55）统一过渡到 70/50。
+        MigrateDefault("appearance.translucent.background-opacity", "30", "70");
+        MigrateDefault("appearance.translucent.background-opacity", "100", "70");
+        MigrateDefault("appearance.translucent.card-opacity", "40", "50");
+        MigrateDefault("appearance.translucent.card-opacity", "55", "50");
 
         _toastTimer = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
         _toastTimer.Interval = TimeSpan.FromMilliseconds(50);
@@ -1138,18 +1140,23 @@ public sealed partial class MainWindow : Window
     private void ApplyMica()
     {
         var enabled = SettingsStore.IsOn("appearance.translucent", true);
-        var active = _mica.Apply(enabled);
-        SetBrushAlpha("MicaBackdropBrush", 0x15, 0x15, 0x17,
-            active ? OpacityToAlpha(SettingsStore.GetNumber("appearance.translucent.background-opacity", 30)) : (byte)255);
-        SetBrushAlpha("MicaSurfaceBrush", 0x1E, 0x1E, 0x21,
-            active ? OpacityToAlpha(SettingsStore.GetNumber("appearance.translucent.card-opacity", 40)) : (byte)255);
-        SetBrushAlpha("MicaSurfaceAltBrush", 0x26, 0x26, 0x2A,
-            active ? OpacityToAlpha(SettingsStore.GetNumber("appearance.translucent.card-opacity", 40)) : (byte)255);
-        SetBrushAlpha("MicaElevatedBrush", 0x2E, 0x2E, 0x33,
-            active ? OpacityToAlpha(SettingsStore.GetNumber("appearance.translucent.card-opacity", 40)) : (byte)255);
+        // Mica 保持 Dark 主题（Light 会把整个 UI 染成灰白）；用 TintColor 提亮并透出壁纸色调。
+        // 背景透明度越高，tint 的 Alpha 越低、亮度越高，壁纸越明显。
+        const double defaultBackgroundOpacity = 70;
+        const double defaultCardOpacity = 50;
+        var bgOpacity = SettingsStore.GetNumber("appearance.translucent.background-opacity", defaultBackgroundOpacity);
+        var cardOpacity = SettingsStore.GetNumber("appearance.translucent.card-opacity", defaultCardOpacity);
+        var tintAlpha = (byte)Math.Round(120 * (1 - Math.Clamp(bgOpacity, 0, 100) / 100.0) + 40);
+        var tint = Windows.UI.Color.FromArgb(tintAlpha, 0x3A, 0x36, 0x42);
+        var active = _mica.Apply(enabled, tint);
+        var bgAlpha = active ? OpacityToAlpha(bgOpacity) : (byte)255;
+        var cardAlpha = active ? OpacityToAlpha(cardOpacity) : (byte)255;
+        SetBrushAlpha("MicaBackdropBrush", 0x15, 0x15, 0x17, bgAlpha);
+        SetBrushAlpha("MicaSurfaceBrush", 0x1E, 0x1E, 0x21, cardAlpha);
+        SetBrushAlpha("MicaSurfaceAltBrush", 0x26, 0x26, 0x2A, cardAlpha);
+        SetBrushAlpha("MicaElevatedBrush", 0x2E, 0x2E, 0x33, cardAlpha);
         // 分组父行高亮背景同样受卡片透明度控制，避免组内出现不受控的不透明块。
-        SetBrushAlpha("SettingsParentBrush", 0x41, 0x41, 0x48,
-            active ? OpacityToAlpha(SettingsStore.GetNumber("appearance.translucent.card-opacity", 40)) : (byte)255);
+        SetBrushAlpha("SettingsParentBrush", 0x41, 0x41, 0x48, cardAlpha);
         Landing.SetBackdropTransparent(active);
     }
 

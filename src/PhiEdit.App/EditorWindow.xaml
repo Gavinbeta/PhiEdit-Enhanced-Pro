@@ -165,21 +165,21 @@
                     <!-- 分区：编辑对象 -->
                     <Border BorderThickness="0">
                       <StackPanel Spacing="4">
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                          <Button Style="{StaticResource ToolActionButtonStyle}" ToolTipService.ToolTip="选择判定线">
-                            <StackPanel Spacing="2" HorizontalAlignment="Center">
-                              <FontIcon Glyph="&#xE7A4;" FontSize="18" HorizontalAlignment="Center" />
-                              <TextBlock Text="判定线" FontSize="11" />
-                            </StackPanel>
-                          </Button>
-                          <ComboBox x:Name="LineSelector" MinWidth="130" SelectionChanged="OnLineSelectionChanged" />
-                          <Button Style="{StaticResource ToolActionButtonStyle}" ToolTipService.ToolTip="事件层">
-                            <StackPanel Spacing="2" HorizontalAlignment="Center">
-                              <FontIcon Glyph="&#xE8FD;" FontSize="18" HorizontalAlignment="Center" />
-                              <TextBlock Text="事件层" FontSize="11" />
-                            </StackPanel>
-                          </Button>
-                          <StackPanel x:Name="LayerButtons" Orientation="Horizontal" Spacing="2" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
+                          <StackPanel Spacing="2">
+                            <TextBlock Text="判定线" Style="{StaticResource RibbonFieldLabelStyle}" />
+                            <ComboBox x:Name="LineSelector" MinWidth="130" SelectionChanged="OnLineSelectionChanged" />
+                          </StackPanel>
+                          <StackPanel Spacing="2">
+                            <TextBlock Text="事件层" Style="{StaticResource RibbonFieldLabelStyle}" />
+                            <ComboBox x:Name="LayerSelector" MinWidth="90" SelectionChanged="OnLayerSelectionChanged">
+                              <ComboBoxItem Content="0" />
+                              <ComboBoxItem Content="1" />
+                              <ComboBoxItem Content="2" />
+                              <ComboBoxItem Content="3" />
+                              <ComboBoxItem Content="特殊" />
+                            </ComboBox>
+                          </StackPanel>
                           <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnNoteLayersClick" ToolTipService.ToolTip="音符层">
                             <StackPanel Spacing="2" HorizontalAlignment="Center">
                               <FontIcon Glyph="&#xE7C0;" FontSize="18" HorizontalAlignment="Center" />

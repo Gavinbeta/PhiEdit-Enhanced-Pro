@@ -90,21 +90,7 @@ public sealed partial class EditorWindow : Window
         GridCountBox.Value = _session.GridCount;
         SnapToggle.IsChecked = _session.SnapX;
 
-        for (var layer = 0; layer <= JudgeLine.SpecialLayer; layer++)
-        {
-            var button = new ToggleButton
-            {
-                Content = layer == JudgeLine.SpecialLayer
-                    ? "特殊"
-                    : layer.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                Tag = layer,
-                MinWidth = 32,
-                IsChecked = layer == _session.CurrentLayer,
-                Style = Application.Current.Resources["ToolbarToggleStyle"] as Style,
-            };
-            button.Click += OnLayerButtonClick;
-            LayerButtons.Children.Add(button);
-        }
+        LayerSelector.SelectedIndex = Math.Clamp(_session.CurrentLayer, 0, JudgeLine.SpecialLayer);
 
         InitializeSkins();
         if (App.LandingWindow is not null)
@@ -1029,19 +1015,14 @@ public sealed partial class EditorWindow : Window
         RefreshTimeline();
     }
 
-    /// <summary>切换基础事件层（0–3），事件与音符选择同时清空。</summary>
-    private void OnLayerButtonClick(object sender, RoutedEventArgs e)
+    /// <summary>切换基础事件层（0–3 与特殊层），事件与音符选择同时清空。</summary>
+    private void OnLayerSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (sender is not ToggleButton button || button.Tag is not int layer)
+        var layer = Math.Clamp(LayerSelector.SelectedIndex, 0, JudgeLine.SpecialLayer);
+        if (layer == _session.CurrentLayer)
         {
             return;
         }
-
-        foreach (var child in LayerButtons.Children.OfType<ToggleButton>())
-        {
-            child.IsChecked = ReferenceEquals(child, button);
-        }
-
         _session.CurrentLayer = layer;
         _session.SelectedEvents.Clear();
         _session.SelectedNotes.Clear();

@@ -8,7 +8,7 @@
 - 界面为 Fluent 风格，全中文文案，不含 Emoji（图标统一使用 Segoe Fluent Icons 字形）
 - 兼容 RPE / PEZ 资源：曲绘、音效、噪域皮肤、Shader、音符资源包
 
-当前版本：**1.20.1_BETA2**
+当前版本：**1.21.0**
 
 ---
 
@@ -58,7 +58,7 @@ dotnet test src/PhiEdit.Core.Tests/PhiEdit.Core.Tests.csproj
 - `i`：缺陷修复
 - 若 `y` 与 `z` 均为 0，则不加 `_BETA[i]` 后缀
 
-当前版本：`1.20.1_BETA2`
+当前版本：`1.21.0`
 
 ---
 

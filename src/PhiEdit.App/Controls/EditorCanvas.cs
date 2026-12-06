@@ -349,11 +349,11 @@ public sealed class EditorCanvas : UserControl
         }
     }
 
-    /// <summary>音乐区：列出各音符层的指派音乐与静音状态。</summary>
+    /// <summary>音乐区：列出独立音乐层的指派与静音状态（与音符层/事件层无关）。</summary>
     private void DrawMusicLayers(CanvasDrawingSession drawing, EditorSession session,
         double left, double regionWidth, double height)
     {
-        var layers = session.Document.NoteLayers;
+        var layers = session.Document.MusicLayers;
         var x = (float)(left + Palette.GridInsetX);
         for (var index = 0; index < layers.Count; index++)
         {
@@ -363,7 +363,7 @@ public sealed class EditorCanvas : UserControl
             {
                 break;
             }
-            var name = string.IsNullOrWhiteSpace(layer.Name) ? $"层 {index}" : layer.Name;
+            var name = string.IsNullOrWhiteSpace(layer.Name) ? $"音乐 {index}" : layer.Name;
             var music = index == 0
                 ? "主音乐"
                 : layer.MusicIndex.HasValue ? $"其他音乐 {layer.MusicIndex.Value + 1}" : "未指派";

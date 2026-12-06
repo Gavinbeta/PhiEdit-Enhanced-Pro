@@ -255,28 +255,32 @@ public sealed partial class EditorWindow
         ApplyViewRendering();
         SaveViewStateIfNeeded();
     }
-    /// <summary>打开音符层管理弹窗（工具页入口）。</summary>
+    /// <summary>读取工程中 OtherAudio 的显示名，供音乐层指派下拉使用。</summary>
+    private List<string> ReadOtherAudioNames()
+    {
+        if (string.IsNullOrWhiteSpace(_currentFilePath) ||
+            !Path.GetExtension(_currentFilePath).Equals(ProjectStore.Extension, StringComparison.OrdinalIgnoreCase) ||
+            !File.Exists(_currentFilePath))
+        {
+            return new List<string>();
+        }
+        try
+        {
+            var project = ProjectStore.Open(_currentFilePath);
+            return project.Manifest.OtherAudio
+                .Select(track => string.IsNullOrWhiteSpace(track.Name) ? "其他音乐" : track.Name)
+                .ToList();
+        }
+        catch
+        {
+            return new List<string>();
+        }
+    }
+
+    /// <summary>打开音符层管理弹窗：只管层的命名、增删与显隐。</summary>
     private async void OnNoteLayersClick(object sender, RoutedEventArgs e)
     {
-        var musicNames = new List<string>();
-        if (!string.IsNullOrWhiteSpace(_currentFilePath) &&
-            Path.GetExtension(_currentFilePath).Equals(ProjectStore.Extension, StringComparison.OrdinalIgnoreCase) &&
-            File.Exists(_currentFilePath))
-        {
-            try
-            {
-                var project = ProjectStore.Open(_currentFilePath);
-                musicNames = project.Manifest.OtherAudio
-                    .Select(track => string.IsNullOrWhiteSpace(track.Name) ? "其他音乐" : track.Name)
-                    .ToList();
-            }
-            catch
-            {
-                // 工程读取失败时仍可编辑层，只是音乐列表为空。
-            }
-        }
-
-        var dialog = NoteLayerDialog.Create(_session.Document, musicNames, layers =>
+        var dialog = NoteLayerDialog.Create(_session.Document, layers =>
         {
             _session.Document.NoteLayers.Clear();
             foreach (var layer in layers)
@@ -284,8 +288,26 @@ public sealed partial class EditorWindow
                 _session.Document.NoteLayers.Add(layer);
             }
             _session.Document.ClampNoteLayers();
-            _session.CurrentNoteLayer = Math.Clamp(_session.CurrentNoteLayer, 0, _session.Document.MaxNoteLayerIndex);
+            _session.CurrentNoteLayer = Math.Clamp(_session.CurrentNoteLayer, 0, _session.Document.NoteLayers.Count - 1);
             RefreshNoteLayerSelector();
+            _session.Document.IsDirty = true;
+            EmbeddedPreview.Invalidate();
+            EditorCanvas.Invalidate();
+        });
+        dialog.XamlRoot = RootLayout.XamlRoot;
+        await dialog.ShowAsync();
+    }
+
+    /// <summary>打开音乐层管理弹窗：独立于音符层与事件层。</summary>
+    private async void OnMusicLayersClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = MusicLayerDialog.Create(_session.Document, ReadOtherAudioNames(), layers =>
+        {
+            _session.Document.MusicLayers.Clear();
+            foreach (var layer in layers)
+            {
+                _session.Document.MusicLayers.Add(layer);
+            }
             _session.Document.IsDirty = true;
             EmbeddedPreview.Invalidate();
             EditorCanvas.Invalidate();

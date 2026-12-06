@@ -29,7 +29,7 @@ PhiEdit.sln
 | 命名空间 | 职责 |
 | --- | --- |
 | `Beats` | `Beat`（拍的三元组）、`TempoMap`（拍 ↔ 秒，支持多段变速） |
-| `Charts` | `ChartDocument`、`JudgeLine`、`Note`、`NoteLayer`、`NoiseArea`、`WorkspaceLayout`、`ChartViewState` |
+| `Charts` | `ChartDocument`、`JudgeLine`、`Note`、`NoteLayer`、`MusicLayer`、`NoiseArea`、`WorkspaceLayout`、`ChartViewState` |
 | `Editing` | `EditorSession`（会话状态）、`ChartEditor`（**所有写操作唯一入口**）、`UndoStack` |
 | `Layout` | `EditViewport`（拍 ↔ 像素、舞台 X ↔ 像素的唯一真源）、`GridLayout`、`VerticalGrid` |
 | `Rendering` | `EditorPalette`（绘制颜色与线宽集中定义） |

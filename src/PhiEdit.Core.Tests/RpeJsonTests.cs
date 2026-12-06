@@ -256,28 +256,40 @@ public class RpeJsonTests
     [Fact]
     public void ClampNoteLayers_ExpandsLayersToKeepNoteLayerNumbers()
     {
-        var chart = new ChartDocument(); // 层 0 音符 + 层 1 噪域
+        var chart = new ChartDocument(); // 默认只有层 0
         var line = chart.AddLine();
         line.Notes.Add(new Note { Type = NoteType.Tap, Layer = 3, StartBeat = Beat.Zero });
 
         chart.ClampNoteLayers();
 
-        Assert.Equal(3, line.Notes[0].Layer); // 自动补齐普通层，保留层号
-        Assert.True(chart.NoteLayers[^1].IsNoiseLayer); // 噪域仍在末尾
+        Assert.Equal(3, line.Notes[0].Layer); // 自动补齐层，保留层号
+        Assert.Equal(4, chart.NoteLayers.Count); // 层 0..3
     }
 
     [Fact]
-    public void AddRemoveNoteLayer_KeepsNoiseLayerTailAndReflowsNotes()
+    public void AddRemoveNoteLayer_ReflowsNotes()
     {
         var chart = new ChartDocument();
-        var second = chart.AddNoteLayer(); // 新增层 1，噪域层变 2
+        var second = chart.AddNoteLayer(); // 新增层 1
         var line = chart.AddLine();
         line.Notes.Add(new Note { Type = NoteType.Tap, Layer = 1, StartBeat = Beat.Zero });
 
-        Assert.True(chart.NoteLayers[^1].IsNoiseLayer);
+        Assert.Equal(2, chart.NoteLayers.Count);
         Assert.True(chart.RemoveNoteLayer(second));
-        Assert.True(chart.NoteLayers[^1].IsNoiseLayer);
+        Assert.Single(chart.NoteLayers);
         Assert.Equal(0, line.Notes[0].Layer); // 被删层音符回流层 0
+    }
+
+    [Fact]
+    public void MusicLayers_AreIndependentFromNoteLayers()
+    {
+        var chart = new ChartDocument();
+        Assert.Single(chart.MusicLayers); // 默认只有主音乐层
+        Assert.Single(chart.NoteLayers);  // 默认只有音符层 0
+        var music = new MusicLayer { Name = "附加音乐", MusicIndex = 0 };
+        chart.MusicLayers.Add(music);
+        Assert.Equal(2, chart.MusicLayers.Count);
+        Assert.Single(chart.NoteLayers); // 音乐层不影响音符层
     }
 
 }

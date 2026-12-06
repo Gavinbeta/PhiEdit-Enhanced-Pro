@@ -1,6 +1,7 @@
 ﻿using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using PhiEdit.App.Services;
 using PhiEdit.Core.Charts;
@@ -655,6 +656,18 @@ public sealed partial class LandingPage : UserControl
     };
 
     /// <summary>
+    /// 切换主界面内容区背景透明（云母启用时透出系统背景，关闭时恢复纯色）。
+    /// </summary>
+    public void SetBackdropTransparent(bool transparent)
+    {
+        var background = transparent
+            ? (Brush)new SolidColorBrush(Microsoft.UI.Colors.Transparent)
+            : (Brush)Application.Current.Resources["AppBackgroundBrush"];
+        Sidebar.Background = background;
+        ContentArea.Background = background;
+    }
+
+    /// <summary>
     /// 收集所有设置项的默认值（Slider 用 SliderDefault 数值），供启动时一次性初始化配置文件。
     /// </summary>
     public Dictionary<string, string> CollectDefaultValues()
@@ -687,7 +700,7 @@ public sealed partial class LandingPage : UserControl
             new SettingSpec
             {
                 Key = "appearance.translucent", Title = "窗口背景半透明",
-                Description = "启用后窗口背景呈现半透明效果。",
+                Description = "启用后主界面使用云母（Mica）半透明背景，仅支持 Windows 11 及以上。",
                 Kind = SettingKind.Toggle, Default = "开",
             },
             new SettingSpec

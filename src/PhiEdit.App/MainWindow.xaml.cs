@@ -2,6 +2,7 @@
 using System.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using PhiEdit.App.Services;
 using PhiEdit.App.Services.Audio;
 using PhiEdit.App.Views;
@@ -23,6 +24,7 @@ public sealed partial class MainWindow : Window
 {
     private readonly ChartLibraryStore _library = new();
     private readonly HashSet<string> _durationComputed = new();
+    private readonly MicaHelper _mica;
 
     /// <summary>一条右上角非打断提醒。</summary>
     private sealed class ToastEntry
@@ -52,6 +54,7 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         App.LandingWindow = this;
+        _mica = new MicaHelper(this);
 
         // 启动时确保设置配置文件存在且包含全部默认值（首次启动一次性创建）。
         PhiEdit.App.Services.SettingsStore.InitializeIfMissing(Landing.CollectDefaultValues());
@@ -80,6 +83,8 @@ public sealed partial class MainWindow : Window
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBarHost);
+        ApplyMica();
+        SettingsStore.Changed += OnSettingChanged;
         App.ApplyInitialLandingPlacement(this);
 
         // 谱面库：加载索引、登记示例、补足时长。
@@ -1111,6 +1116,26 @@ public sealed partial class MainWindow : Window
         catch (Exception exception)
         {
             Landing.SettingsStatus = $"资源包导入失败：{exception.Message}";
+        }
+    }
+
+    /// <summary>按设置应用主界面云母背景；启用时根布局透明以透出系统背景。</summary>
+    private void ApplyMica()
+    {
+        var enabled = SettingsStore.IsOn("appearance.translucent", true);
+        var active = _mica.Apply(enabled);
+        var background = active
+            ? (Brush)new SolidColorBrush(Microsoft.UI.Colors.Transparent)
+            : (Brush)Application.Current.Resources["AppBackgroundBrush"];
+        RootLayout.Background = background;
+        Landing.SetBackdropTransparent(active);
+    }
+
+    private void OnSettingChanged(string key, string value)
+    {
+        if (key == "appearance.translucent")
+        {
+            ApplyMica();
         }
     }
 

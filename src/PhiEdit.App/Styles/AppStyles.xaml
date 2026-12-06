@@ -32,6 +32,11 @@
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
+    <!-- 主界面云母专用半透明画刷：仅主界面卡片使用，编辑器不受影响 -->
+    <SolidColorBrush x:Key="MicaSurfaceBrush" Color="#991E1E21" />
+    <SolidColorBrush x:Key="MicaSurfaceAltBrush" Color="#9926262A" />
+    <SolidColorBrush x:Key="MicaElevatedBrush" Color="#992E2E33" />
+
     <converters:ToggleBackgroundConverter x:Key="ToggleBackgroundConverter" />
     <converters:ToggleForegroundConverter x:Key="ToggleForegroundConverter" />
 
@@ -90,7 +95,7 @@
     </Style>
 
     <Style x:Key="PanelCardStyle" TargetType="Border">
-        <Setter Property="Background" Value="{ThemeResource SurfaceAltBrush}" />
+        <Setter Property="Background" Value="{StaticResource MicaSurfaceAltBrush}" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="8" />
@@ -133,7 +138,7 @@
 
     <!-- 设置页横向长条卡片 -->
     <Style x:Key="SettingsRowStyle" TargetType="Border">
-        <Setter Property="Background" Value="{ThemeResource SurfaceAltBrush}" />
+        <Setter Property="Background" Value="{StaticResource MicaSurfaceAltBrush}" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="6" />

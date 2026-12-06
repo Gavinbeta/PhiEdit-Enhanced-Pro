@@ -677,13 +677,20 @@ public sealed partial class EditorWindow : Window
         }
     }
 
-    /// <summary>刷新音符层下拉：显示 用户自定义名(#序号)，未命名时回退为 层 N。</summary>
+    /// <summary>
+    /// 刷新音符层下拉：只列普通音符层，噪域层已独立拆走不在此选择。
+    /// 显示 用户自定义名(#序号)，未命名时回退为 层 N。
+    /// </summary>
     private void RefreshNoteLayerSelector()
     {
         NoteLayerSelector.Items.Clear();
         for (var index = 0; index < _session.Document.NoteLayers.Count; index++)
         {
             var layer = _session.Document.NoteLayers[index];
+            if (layer.IsNoiseLayer)
+            {
+                continue;
+            }
             var name = string.IsNullOrWhiteSpace(layer.Name) ? $"层 {index}" : layer.Name;
             NoteLayerSelector.Items.Add($"{name} (#{index})");
         }

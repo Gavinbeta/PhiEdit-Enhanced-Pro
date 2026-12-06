@@ -284,7 +284,7 @@ public sealed partial class EditorWindow
                 _session.Document.NoteLayers.Add(layer);
             }
             _session.Document.ClampNoteLayers();
-            _session.CurrentNoteLayer = Math.Clamp(_session.CurrentNoteLayer, 0, _session.Document.NoteLayers.Count - 1);
+            _session.CurrentNoteLayer = Math.Clamp(_session.CurrentNoteLayer, 0, _session.Document.MaxNoteLayerIndex);
             RefreshNoteLayerSelector();
             _session.Document.IsDirty = true;
             EmbeddedPreview.Invalidate();

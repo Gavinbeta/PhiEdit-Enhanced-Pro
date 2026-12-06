@@ -147,9 +147,9 @@ public sealed partial class EditorWindow
     private void ApplyWorkspaceVisibility()
     {
         var dual = WorkspaceModeBox.SelectedIndex == 0;
-        WorkspaceLeftBox.Visibility = dual ? Visibility.Visible : Visibility.Collapsed;
-        WorkspaceRightBox.Visibility = dual ? Visibility.Visible : Visibility.Collapsed;
-        WorkspaceSingleBox.Visibility = dual ? Visibility.Collapsed : Visibility.Visible;
+        WorkspaceLeftGroup.Visibility = dual ? Visibility.Visible : Visibility.Collapsed;
+        WorkspaceRightGroup.Visibility = dual ? Visibility.Visible : Visibility.Collapsed;
+        WorkspaceSingleGroup.Visibility = dual ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void OnWorkspaceChanged(object sender, SelectionChangedEventArgs e)

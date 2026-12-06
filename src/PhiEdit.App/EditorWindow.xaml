@@ -173,7 +173,7 @@
                               <ComboBoxItem Content="单栏" />
                             </ComboBox>
                           </StackPanel>
-                          <StackPanel Spacing="2">
+                          <StackPanel x:Name="WorkspaceLeftGroup" Spacing="2">
                             <TextBlock Text="左区" Style="{StaticResource RibbonFieldLabelStyle}" />
                             <ComboBox x:Name="WorkspaceLeftBox" Width="110" SelectionChanged="OnWorkspaceLeftChanged">
                               <ComboBoxItem Content="音符" />
@@ -182,7 +182,7 @@
                               <ComboBoxItem Content="音乐" />
                             </ComboBox>
                           </StackPanel>
-                          <StackPanel Spacing="2">
+                          <StackPanel x:Name="WorkspaceRightGroup" Spacing="2">
                             <TextBlock Text="右区" Style="{StaticResource RibbonFieldLabelStyle}" />
                             <ComboBox x:Name="WorkspaceRightBox" Width="110" SelectionChanged="OnWorkspaceRightChanged">
                               <ComboBoxItem Content="音符" />
@@ -191,7 +191,7 @@
                               <ComboBoxItem Content="音乐" />
                             </ComboBox>
                           </StackPanel>
-                          <StackPanel Spacing="2">
+                          <StackPanel x:Name="WorkspaceSingleGroup" Spacing="2" Visibility="Collapsed">
                             <TextBlock Text="展示内容" Style="{StaticResource RibbonFieldLabelStyle}" />
                             <ComboBox x:Name="WorkspaceSingleBox" Width="110" Visibility="Collapsed" SelectionChanged="OnWorkspaceSingleChanged">
                               <ComboBoxItem Content="音符" />

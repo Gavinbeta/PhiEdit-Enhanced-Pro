@@ -648,6 +648,7 @@ public sealed partial class EditorWindow : Window
 
     private void RefreshAll()
     {
+        RefreshRibbonInfo();
         RefreshSelectionInfo();
         RefreshLineSelector();
         RefreshLineList();

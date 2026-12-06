@@ -46,7 +46,14 @@ public static class NoteLayerDialog
             Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextSecondaryBrush"],
         };
         root.Children.Add(hint);
-        root.Children.Add(new ScrollViewer { Content = list, MaxHeight = 420 });
+        root.Children.Add(new ScrollViewer { Content = list, MaxHeight = 380 });
+
+        var addButton = new Button
+        {
+            Content = "+ 新增层",
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        root.Children.Add(addButton);
 
         void Rebuild()
         {
@@ -56,6 +63,11 @@ public static class NoteLayerDialog
                 list.Children.Add(BuildRow(index, edits[index], musicNames, edits, Rebuild));
             }
         }
+        addButton.Click += (_, _) =>
+        {
+            edits.Insert(edits.Count - 1, new LayerEdit { Name = $"层 {edits.Count - 1}", Visible = true });
+            Rebuild();
+        };
         Rebuild();
 
         var dialog = new ContentDialog

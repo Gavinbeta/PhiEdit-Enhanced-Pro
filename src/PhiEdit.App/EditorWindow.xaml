@@ -71,23 +71,23 @@
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <StackPanel Spacing="2" Width="118">
                                     <TextBlock Text="名称" FontSize="11" Foreground="{ThemeResource TextPrimaryBrush}" />
-                                    <TextBox x:Name="RibbonNameBox" Height="26" FontSize="12" />
+                                    <TextBox x:Name="RibbonNameBox" Height="26" FontSize="12" TextChanged="OnRibbonInfoChanged" />
                                 </StackPanel>
                                 <StackPanel Spacing="2" Width="118">
                                     <TextBlock Text="作曲" FontSize="11" Foreground="{ThemeResource TextPrimaryBrush}" />
-                                    <TextBox x:Name="RibbonComposerBox" Height="26" FontSize="12" />
+                                    <TextBox x:Name="RibbonComposerBox" Height="26" FontSize="12" TextChanged="OnRibbonInfoChanged" />
                                 </StackPanel>
                                 <StackPanel Spacing="2" Width="118">
                                     <TextBlock Text="制谱" FontSize="11" Foreground="{ThemeResource TextPrimaryBrush}" />
-                                    <TextBox x:Name="RibbonCharterBox" Height="26" FontSize="12" />
+                                    <TextBox x:Name="RibbonCharterBox" Height="26" FontSize="12" TextChanged="OnRibbonInfoChanged" />
                                 </StackPanel>
                                 <StackPanel Spacing="2" Width="118">
                                     <TextBlock Text="画师" FontSize="11" Foreground="{ThemeResource TextPrimaryBrush}" />
-                                    <TextBox x:Name="RibbonIllustratorBox" Height="26" FontSize="12" />
+                                    <TextBox x:Name="RibbonIllustratorBox" Height="26" FontSize="12" TextChanged="OnRibbonInfoChanged" />
                                 </StackPanel>
                                 <StackPanel Spacing="2" Width="118">
                                     <TextBlock Text="难度" FontSize="11" Foreground="{ThemeResource TextPrimaryBrush}" />
-                                    <TextBox x:Name="RibbonDifficultyBox" Height="26" FontSize="12" />
+                                    <TextBox x:Name="RibbonDifficultyBox" Height="26" FontSize="12" TextChanged="OnRibbonInfoChanged" />
                                 </StackPanel>
                                 <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" VerticalAlignment="Bottom" Margin="0,0,0,1">
                                     <StackPanel Spacing="2" HorizontalAlignment="Center">
@@ -134,43 +134,53 @@
                 </StackPanel>
 
                 <!-- 开始 -->
-                <Border x:Name="ToolPanelHome" BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0" Padding="12,0,12,0" Margin="0,0,14,0" Visibility="Collapsed" MinHeight="68">
-                  <StackPanel Spacing="4">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                    <Button x:Name="PlayButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnPlayClick" ToolTipService.ToolTip="播放 / 暂停 (空格)">
-                        <FontIcon x:Name="PlayGlyph" Glyph="&#xE768;" FontSize="16" />
-                    </Button>
-                    <Button x:Name="StopButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnStopClick" ToolTipService.ToolTip="回到开头">
-                        <FontIcon Glyph="&#xE71A;" FontSize="16" />
-                    </Button>
-                    <Button x:Name="PreviewButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnPreviewClick" ToolTipService.ToolTip="打开实时预览窗口">
-                        <FontIcon Glyph="&#xE7B3;" FontSize="16" />
-                    </Button>
-                    <Button x:Name="GridOverlayButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnGridOverlayClick" ToolTipService.ToolTip="显示/隐藏编辑网格（透过网格查看实时预览）">
-                        <FontIcon x:Name="GridOverlayGlyph" Glyph="&#xE8A4;" FontSize="16" />
-                    </Button>
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="6,0,0,0">
-                        <TextBlock Text="判定线" Style="{StaticResource StatusTextStyle}" />
-                        <ComboBox x:Name="LineSelector" MinWidth="130" SelectionChanged="OnLineSelectionChanged" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <TextBlock Text="事件层" Style="{StaticResource StatusTextStyle}" />
-                        <StackPanel x:Name="LayerButtons" Orientation="Horizontal" Spacing="2" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <TextBlock Text="每拍细分数" Style="{StaticResource StatusTextStyle}" />
-                        <NumberBox x:Name="DivisionBox" Width="76" Minimum="1" Maximum="32" SpinButtonPlacementMode="Hidden" ValueChanged="OnDivisionChanged" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <TextBlock Text="竖线数" Style="{StaticResource StatusTextStyle}" />
-                        <NumberBox x:Name="GridCountBox" Width="76" Minimum="2" Maximum="101" SpinButtonPlacementMode="Hidden" ValueChanged="OnGridCountChanged" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <TextBlock Text="吸附竖线" Style="{StaticResource StatusTextStyle}" />
-                        <ToggleSwitch x:Name="SnapToggle" IsOn="True" MinWidth="40" Toggled="OnSnapToggled" />
-                    </StackPanel>
-                    </StackPanel>
-                    <TextBlock Text="开始" Style="{StaticResource RibbonGroupLabelStyle}" />
+                <Border x:Name="ToolPanelHome" BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0" Padding="12,0,0,0" Margin="0,0,14,0" Visibility="Collapsed" MinHeight="68">
+                  <StackPanel Orientation="Horizontal" Spacing="0">
+                    <!-- 分区：播放控制 -->
+                    <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
+                      <StackPanel Spacing="4">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                          <Button x:Name="PlayButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnPlayClick" ToolTipService.ToolTip="播放 / 暂停 (空格)">
+                            <FontIcon x:Name="PlayGlyph" Glyph="&#xE768;" FontSize="16" />
+                          </Button>
+                          <Button x:Name="StopButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnStopClick" ToolTipService.ToolTip="回到开头">
+                            <FontIcon Glyph="&#xE71A;" FontSize="16" />
+                          </Button>
+                          <Button x:Name="PreviewButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnPreviewClick" ToolTipService.ToolTip="打开实时预览窗口">
+                            <FontIcon Glyph="&#xE7B3;" FontSize="16" />
+                          </Button>
+                        </StackPanel>
+                        <TextBlock Text="播放控制" Style="{StaticResource RibbonGroupLabelStyle}" />
+                      </StackPanel>
+                    </Border>
+                    <!-- 分区：视图切换 -->
+                    <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
+                      <StackPanel Spacing="4">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                          <Button x:Name="GridOverlayButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnGridOverlayClick" ToolTipService.ToolTip="显示/隐藏编辑网格">
+                            <FontIcon x:Name="GridOverlayGlyph" Glyph="&#xE8A4;" FontSize="16" />
+                          </Button>
+                          <TextBlock Text="判定线" Style="{StaticResource StatusTextStyle}" />
+                          <ComboBox x:Name="LineSelector" MinWidth="120" SelectionChanged="OnLineSelectionChanged" />
+                          <TextBlock Text="事件层" Style="{StaticResource StatusTextStyle}" />
+                          <StackPanel x:Name="LayerButtons" Orientation="Horizontal" Spacing="2" />
+                          <TextBlock Text="细分" Style="{StaticResource StatusTextStyle}" />
+                          <NumberBox x:Name="DivisionBox" Width="70" Minimum="1" Maximum="32" SpinButtonPlacementMode="Hidden" ValueChanged="OnDivisionChanged" />
+                          <TextBlock Text="竖线" Style="{StaticResource StatusTextStyle}" />
+                          <NumberBox x:Name="GridCountBox" Width="70" Minimum="2" Maximum="101" SpinButtonPlacementMode="Hidden" ValueChanged="OnGridCountChanged" />
+                          <TextBlock Text="吸附" Style="{StaticResource StatusTextStyle}" />
+                          <ToggleSwitch x:Name="SnapToggle" IsOn="True" MinWidth="40" Toggled="OnSnapToggled" />
+                        </StackPanel>
+                        <TextBlock Text="视图切换" Style="{StaticResource RibbonGroupLabelStyle}" />
+                      </StackPanel>
+                    </Border>
+                    <!-- 分区：编辑对象 -->
+                    <Border BorderThickness="0">
+                      <StackPanel Spacing="4">
+                        <Button Content="音符层" Style="{StaticResource ToolActionButtonStyle}" Click="OnNoteLayersClick" />
+                        <TextBlock Text="编辑对象" Style="{StaticResource RibbonGroupLabelStyle}" />
+                      </StackPanel>
+                    </Border>
                   </StackPanel>
                 </Border>
 
@@ -211,7 +221,7 @@
                       <StackPanel Spacing="4">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <ToggleSwitch x:Name="ShowPreviewToggle" MinWidth="40" Toggled="OnShowPreviewToggled" />
-                            <Slider x:Name="PreviewBrightnessSlider" Width="90" Minimum="0" Maximum="100" ValueChanged="OnPreviewBrightnessChanged" />
+                            <Slider x:Name="PreviewBrightnessSlider" Width="140" Minimum="0" Maximum="100" ValueChanged="OnPreviewBrightnessChanged" />
                         </StackPanel>
                         <TextBlock Text="实时预览" Style="{StaticResource RibbonGroupLabelStyle}" />
                       </StackPanel>
@@ -221,7 +231,7 @@
                       <StackPanel Spacing="4">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <ToggleSwitch x:Name="ShowBackgroundToggle" MinWidth="40" Toggled="OnShowBackgroundToggled" />
-                            <Slider x:Name="BackgroundBrightnessSlider" Width="90" Minimum="0" Maximum="100" ValueChanged="OnBackgroundBrightnessChanged" />
+                            <Slider x:Name="BackgroundBrightnessSlider" Width="140" Minimum="0" Maximum="100" ValueChanged="OnBackgroundBrightnessChanged" />
                         </StackPanel>
                         <TextBlock Text="背景" Style="{StaticResource RibbonGroupLabelStyle}" />
                       </StackPanel>
@@ -256,7 +266,6 @@
                         <Button Content="编辑历史" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
 
                         <Rectangle Width="1" Height="20" Margin="8,0" Fill="{ThemeResource StrokeBrush}" />
-                        <Button Content="音符层" Style="{StaticResource ToolActionButtonStyle}" Click="OnNoteLayersClick" />
                         <Button x:Name="SettingsButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnSettingsClick"
                                 ToolTipService.ToolTip="设置">
                             <FontIcon Glyph="&#xE713;" FontSize="16" />

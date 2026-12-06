@@ -215,4 +215,41 @@ public sealed partial class EditorWindow
         await dialog.ShowAsync();
     }
 
+    /// <summary>把当前谱面元数据填充到文件页顶栏文本框。</summary>
+    public void RefreshRibbonInfo()
+    {
+        _suppressRibbonInfo = true;
+        try
+        {
+            RibbonNameBox.Text = _session.Document.SongName;
+            RibbonComposerBox.Text = _session.Document.SongArtist;
+            RibbonCharterBox.Text = _session.Document.ChartName;
+            RibbonIllustratorBox.Text = _session.Document.Illustration;
+            RibbonDifficultyBox.Text = _session.Document.Difficulty;
+        }
+        finally
+        {
+            _suppressRibbonInfo = false;
+        }
+    }
+
+    private bool _suppressRibbonInfo;
+
+    /// <summary>顶栏文本框修改后写回谱面文档。</summary>
+    private void OnRibbonInfoChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_suppressRibbonInfo)
+        {
+            return;
+        }
+        var document = _session.Document;
+        document.SongName = RibbonNameBox.Text.Trim();
+        document.SongArtist = RibbonComposerBox.Text.Trim();
+        document.ChartName = RibbonCharterBox.Text.Trim();
+        document.Illustration = RibbonIllustratorBox.Text.Trim();
+        document.Difficulty = RibbonDifficultyBox.Text.Trim();
+        document.IsDirty = true;
+        UpdateWindowTitle();
+    }
+
 }

@@ -140,14 +140,23 @@
                     <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
                       <StackPanel Spacing="4">
                         <StackPanel Orientation="Horizontal" Spacing="2">
-                          <Button x:Name="PlayButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnPlayClick" ToolTipService.ToolTip="播放 / 暂停 (空格)">
-                            <FontIcon x:Name="PlayGlyph" Glyph="&#xE768;" FontSize="16" />
+                          <Button x:Name="PlayButton" Style="{StaticResource ToolActionButtonStyle}" Click="OnPlayClick" ToolTipService.ToolTip="播放 / 暂停 (空格)">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <FontIcon x:Name="PlayGlyph" Glyph="&#xE768;" FontSize="18" HorizontalAlignment="Center" />
+                              <TextBlock Text="播放" FontSize="11" />
+                            </StackPanel>
                           </Button>
-                          <Button x:Name="StopButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnStopClick" ToolTipService.ToolTip="回到开头">
-                            <FontIcon Glyph="&#xE71A;" FontSize="16" />
+                          <Button x:Name="StopButton" Style="{StaticResource ToolActionButtonStyle}" Click="OnStopClick" ToolTipService.ToolTip="回到开头">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <FontIcon Glyph="&#xE71A;" FontSize="18" HorizontalAlignment="Center" />
+                              <TextBlock Text="停止" FontSize="11" />
+                            </StackPanel>
                           </Button>
-                          <Button x:Name="PreviewButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnPreviewClick" ToolTipService.ToolTip="打开实时预览窗口">
-                            <FontIcon Glyph="&#xE7B3;" FontSize="16" />
+                          <Button x:Name="PreviewButton" Style="{StaticResource ToolActionButtonStyle}" Click="OnPreviewClick" ToolTipService.ToolTip="打开实时预览窗口">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <FontIcon Glyph="&#xE7B3;" FontSize="18" HorizontalAlignment="Center" />
+                              <TextBlock Text="预览" FontSize="11" />
+                            </StackPanel>
                           </Button>
                         </StackPanel>
                         <TextBlock Text="播放控制" Style="{StaticResource RibbonGroupLabelStyle}" />
@@ -157,13 +166,12 @@
                     <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
                       <StackPanel Spacing="4">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                          <Button x:Name="GridOverlayButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnGridOverlayClick" ToolTipService.ToolTip="显示/隐藏编辑网格">
-                            <FontIcon x:Name="GridOverlayGlyph" Glyph="&#xE8A4;" FontSize="16" />
+                          <Button x:Name="GridOverlayButton" Style="{StaticResource ToolActionButtonStyle}" Click="OnGridOverlayClick" ToolTipService.ToolTip="显示/隐藏编辑网格">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <FontIcon x:Name="GridOverlayGlyph" Glyph="&#xE8A4;" FontSize="18" HorizontalAlignment="Center" />
+                              <TextBlock Text="网格" FontSize="11" />
+                            </StackPanel>
                           </Button>
-                          <TextBlock Text="判定线" Style="{StaticResource StatusTextStyle}" />
-                          <ComboBox x:Name="LineSelector" MinWidth="120" SelectionChanged="OnLineSelectionChanged" />
-                          <TextBlock Text="事件层" Style="{StaticResource StatusTextStyle}" />
-                          <StackPanel x:Name="LayerButtons" Orientation="Horizontal" Spacing="2" />
                           <TextBlock Text="细分" Style="{StaticResource StatusTextStyle}" />
                           <NumberBox x:Name="DivisionBox" Width="70" Minimum="1" Maximum="32" SpinButtonPlacementMode="Hidden" ValueChanged="OnDivisionChanged" />
                           <TextBlock Text="竖线" Style="{StaticResource StatusTextStyle}" />
@@ -177,7 +185,28 @@
                     <!-- 分区：编辑对象 -->
                     <Border BorderThickness="0">
                       <StackPanel Spacing="4">
-                        <Button Content="音符层" Style="{StaticResource ToolActionButtonStyle}" Click="OnNoteLayersClick" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                          <Button Style="{StaticResource ToolActionButtonStyle}" ToolTipService.ToolTip="选择判定线">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <FontIcon Glyph="&#xE7A4;" FontSize="18" HorizontalAlignment="Center" />
+                              <TextBlock Text="判定线" FontSize="11" />
+                            </StackPanel>
+                          </Button>
+                          <ComboBox x:Name="LineSelector" MinWidth="130" SelectionChanged="OnLineSelectionChanged" />
+                          <Button Style="{StaticResource ToolActionButtonStyle}" ToolTipService.ToolTip="事件层">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <FontIcon Glyph="&#xE8FD;" FontSize="18" HorizontalAlignment="Center" />
+                              <TextBlock Text="事件层" FontSize="11" />
+                            </StackPanel>
+                          </Button>
+                          <StackPanel x:Name="LayerButtons" Orientation="Horizontal" Spacing="2" />
+                          <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnNoteLayersClick" ToolTipService.ToolTip="音符层">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <FontIcon Glyph="&#xE7C0;" FontSize="18" HorizontalAlignment="Center" />
+                              <TextBlock Text="音符层" FontSize="11" />
+                            </StackPanel>
+                          </Button>
+                        </StackPanel>
                         <TextBlock Text="编辑对象" Style="{StaticResource RibbonGroupLabelStyle}" />
                       </StackPanel>
                     </Border>
@@ -188,13 +217,17 @@
                 <Border x:Name="ToolPanelEdit" BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0" Padding="12,0,12,0" Margin="0,0,14,0" Visibility="Collapsed" MinHeight="68">
                   <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="2">
-                    <Button x:Name="UndoButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnUndoClick"
-                            ToolTipService.ToolTip="撤销 (Ctrl+Z)">
-                        <FontIcon Glyph="&#xE7A7;" FontSize="16" />
+                    <Button x:Name="UndoButton" Style="{StaticResource ToolActionButtonStyle}" Click="OnUndoClick" ToolTipService.ToolTip="撤销 (Ctrl+Z)">
+                        <StackPanel Spacing="2" HorizontalAlignment="Center">
+                          <FontIcon Glyph="&#xE7A7;" FontSize="18" HorizontalAlignment="Center" />
+                          <TextBlock Text="撤销" FontSize="11" />
+                        </StackPanel>
                     </Button>
-                    <Button x:Name="RedoButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnRedoClick"
-                            ToolTipService.ToolTip="重做 (Ctrl+Y)">
-                        <FontIcon Glyph="&#xE895;" FontSize="16" />
+                    <Button x:Name="RedoButton" Style="{StaticResource ToolActionButtonStyle}" Click="OnRedoClick" ToolTipService.ToolTip="重做 (Ctrl+Y)">
+                        <StackPanel Spacing="2" HorizontalAlignment="Center">
+                          <FontIcon Glyph="&#xE895;" FontSize="18" HorizontalAlignment="Center" />
+                          <TextBlock Text="重做" FontSize="11" />
+                        </StackPanel>
                     </Button>
                     </StackPanel>
                     <TextBlock Text="编辑" Style="{StaticResource RibbonGroupLabelStyle}" />
@@ -246,29 +279,31 @@
                                   HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled">
                     <StackPanel Orientation="Horizontal" Spacing="2">
                         <TextBlock Text="生成" Style="{StaticResource StatusTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
-                        <Button Content="曲线音符" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
-                        <Button Content="曲线轨迹" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
-                        <Button Content="文字拼合" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
-                        <Button Content="噪域图案" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
-                        <Button Content="噪域追踪" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
-                        <Button Content="音符追踪" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+                        <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" ToolTipService.ToolTip="曲线音符"><StackPanel Spacing="2" HorizontalAlignment="Center"><FontIcon Glyph="&#xE8D1;" FontSize="18" HorizontalAlignment="Center" /><TextBlock Text="曲线音符" FontSize="11" /></StackPanel></Button>
+                        <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" ToolTipService.ToolTip="曲线轨迹"><StackPanel Spacing="2" HorizontalAlignment="Center"><FontIcon Glyph="&#xE8D1;" FontSize="18" HorizontalAlignment="Center" /><TextBlock Text="曲线轨迹" FontSize="11" /></StackPanel></Button>
+                        <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" ToolTipService.ToolTip="文字拼合"><StackPanel Spacing="2" HorizontalAlignment="Center"><FontIcon Glyph="&#xE8E9;" FontSize="18" HorizontalAlignment="Center" /><TextBlock Text="文字拼合" FontSize="11" /></StackPanel></Button>
+                        <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" ToolTipService.ToolTip="噪域图案"><StackPanel Spacing="2" HorizontalAlignment="Center"><FontIcon Glyph="&#xE8A4;" FontSize="18" HorizontalAlignment="Center" /><TextBlock Text="噪域图案" FontSize="11" /></StackPanel></Button>
+                        <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" ToolTipService.ToolTip="噪域追踪"><StackPanel Spacing="2" HorizontalAlignment="Center"><FontIcon Glyph="&#xE8A4;" FontSize="18" HorizontalAlignment="Center" /><TextBlock Text="噪域追踪" FontSize="11" /></StackPanel></Button>
+                        <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" ToolTipService.ToolTip="音符追踪"><StackPanel Spacing="2" HorizontalAlignment="Center"><FontIcon Glyph="&#xE7C0;" FontSize="18" HorizontalAlignment="Center" /><TextBlock Text="音符追踪" FontSize="11" /></StackPanel></Button>
 
                         <Rectangle Width="1" Height="20" Margin="8,0" Fill="{ThemeResource StrokeBrush}" />
                         <TextBlock Text="编辑模式" Style="{StaticResource StatusTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
-                        <Button Content="噪域编辑" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
-                        <Button Content="全局事件" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
-                        <Button Content="多线编辑" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
-                        <Button Content="空间轨迹" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+                        <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" ToolTipService.ToolTip="噪域编辑"><StackPanel Spacing="2" HorizontalAlignment="Center"><FontIcon Glyph="&#xE8A4;" FontSize="18" HorizontalAlignment="Center" /><TextBlock Text="噪域编辑" FontSize="11" /></StackPanel></Button>
+                        <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" ToolTipService.ToolTip="全局事件"><StackPanel Spacing="2" HorizontalAlignment="Center"><FontIcon Glyph="&#xE8FD;" FontSize="18" HorizontalAlignment="Center" /><TextBlock Text="全局事件" FontSize="11" /></StackPanel></Button>
+                        <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" ToolTipService.ToolTip="多线编辑"><StackPanel Spacing="2" HorizontalAlignment="Center"><FontIcon Glyph="&#xE8FD;" FontSize="18" HorizontalAlignment="Center" /><TextBlock Text="多线编辑" FontSize="11" /></StackPanel></Button>
+                        <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" ToolTipService.ToolTip="空间轨迹"><StackPanel Spacing="2" HorizontalAlignment="Center"><FontIcon Glyph="&#xE8D1;" FontSize="18" HorizontalAlignment="Center" /><TextBlock Text="空间轨迹" FontSize="11" /></StackPanel></Button>
 
                         <Rectangle Width="1" Height="20" Margin="8,0" Fill="{ThemeResource StrokeBrush}" />
                         <TextBlock Text="检查与协作" Style="{StaticResource StatusTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
-                        <Button Content="谱面检查" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
-                        <Button Content="编辑历史" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
+                        <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" ToolTipService.ToolTip="谱面检查"><StackPanel Spacing="2" HorizontalAlignment="Center"><FontIcon Glyph="&#xE9A2;" FontSize="18" HorizontalAlignment="Center" /><TextBlock Text="谱面检查" FontSize="11" /></StackPanel></Button>
+                        <Button Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" ToolTipService.ToolTip="编辑历史"><StackPanel Spacing="2" HorizontalAlignment="Center"><FontIcon Glyph="&#xE81C;" FontSize="18" HorizontalAlignment="Center" /><TextBlock Text="编辑历史" FontSize="11" /></StackPanel></Button>
 
                         <Rectangle Width="1" Height="20" Margin="8,0" Fill="{ThemeResource StrokeBrush}" />
-                        <Button x:Name="SettingsButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnSettingsClick"
-                                ToolTipService.ToolTip="设置">
-                            <FontIcon Glyph="&#xE713;" FontSize="16" />
+                        <Button x:Name="SettingsButton" Style="{StaticResource ToolActionButtonStyle}" Click="OnSettingsClick" ToolTipService.ToolTip="设置">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <FontIcon Glyph="&#xE713;" FontSize="18" HorizontalAlignment="Center" />
+                              <TextBlock Text="设置" FontSize="11" />
+                            </StackPanel>
                         </Button>
                     </StackPanel>
                     </ScrollViewer>

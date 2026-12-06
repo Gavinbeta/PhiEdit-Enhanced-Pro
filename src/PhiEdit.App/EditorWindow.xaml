@@ -166,18 +166,34 @@
                     <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
                       <StackPanel Spacing="4">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                          <Button x:Name="GridOverlayButton" Style="{StaticResource ToolActionButtonStyle}" Click="OnGridOverlayClick" ToolTipService.ToolTip="显示/隐藏编辑网格">
+                          <Button x:Name="GridOverlayButton" Style="{StaticResource ToolActionButtonStyle}" Click="OnGridOverlayClick" ToolTipService.ToolTip="显示/隐藏编辑画布">
                             <StackPanel Spacing="2" HorizontalAlignment="Center">
                               <FontIcon x:Name="GridOverlayGlyph" Glyph="&#xE8A4;" FontSize="18" HorizontalAlignment="Center" />
-                              <TextBlock Text="网格" FontSize="11" />
+                              <TextBlock Text="画布" FontSize="11" />
                             </StackPanel>
                           </Button>
+                          <ToggleButton x:Name="HorizontalGridToggle" Style="{StaticResource RibbonToggleButtonStyle}" IsChecked="True" Click="OnHorizontalGridToggled" ToolTipService.ToolTip="显示/隐藏横向时间网格线">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <FontIcon Glyph="&#xE9A1;" FontSize="18" HorizontalAlignment="Center" />
+                              <TextBlock Text="横线" FontSize="11" />
+                            </StackPanel>
+                          </ToggleButton>
+                          <ToggleButton x:Name="VerticalGridToggle" Style="{StaticResource RibbonToggleButtonStyle}" IsChecked="True" Click="OnVerticalGridToggled" ToolTipService.ToolTip="显示/隐藏纵向拍网格线">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <FontIcon Glyph="&#xE8A4;" FontSize="18" HorizontalAlignment="Center" />
+                              <TextBlock Text="竖线" FontSize="11" />
+                            </StackPanel>
+                          </ToggleButton>
                           <TextBlock Text="细分" Style="{StaticResource StatusTextStyle}" />
                           <NumberBox x:Name="DivisionBox" Width="70" Minimum="1" Maximum="32" SpinButtonPlacementMode="Hidden" ValueChanged="OnDivisionChanged" />
-                          <TextBlock Text="竖线" Style="{StaticResource StatusTextStyle}" />
+                          <TextBlock Text="数量" Style="{StaticResource StatusTextStyle}" />
                           <NumberBox x:Name="GridCountBox" Width="70" Minimum="2" Maximum="101" SpinButtonPlacementMode="Hidden" ValueChanged="OnGridCountChanged" />
-                          <TextBlock Text="吸附" Style="{StaticResource StatusTextStyle}" />
-                          <ToggleSwitch x:Name="SnapToggle" IsOn="True" MinWidth="40" Toggled="OnSnapToggled" />
+                          <ToggleButton x:Name="SnapToggle" Style="{StaticResource RibbonToggleButtonStyle}" IsChecked="True" Click="OnSnapToggled" ToolTipService.ToolTip="吸附竖线">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <FontIcon Glyph="&#xE7C0;" FontSize="18" HorizontalAlignment="Center" />
+                              <TextBlock Text="吸附" FontSize="11" />
+                            </StackPanel>
+                          </ToggleButton>
                         </StackPanel>
                         <TextBlock Text="视图切换" Style="{StaticResource RibbonGroupLabelStyle}" />
                       </StackPanel>
@@ -253,7 +269,12 @@
                     <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
                       <StackPanel Spacing="4">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <ToggleSwitch x:Name="ShowPreviewToggle" MinWidth="40" Toggled="OnShowPreviewToggled" />
+                            <ToggleButton x:Name="ShowPreviewToggle" Style="{StaticResource RibbonToggleButtonStyle}" Click="OnShowPreviewToggled" ToolTipService.ToolTip="工作区后方显示实时预览">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <FontIcon Glyph="&#xE7B3;" FontSize="18" HorizontalAlignment="Center" />
+                              <TextBlock Text="实时预览" FontSize="11" />
+                            </StackPanel>
+                          </ToggleButton>
                             <Slider x:Name="PreviewBrightnessSlider" Width="140" Minimum="0" Maximum="100" ValueChanged="OnPreviewBrightnessChanged" />
                         </StackPanel>
                         <TextBlock Text="实时预览" Style="{StaticResource RibbonGroupLabelStyle}" />
@@ -263,7 +284,12 @@
                     <Border BorderThickness="0">
                       <StackPanel Spacing="4">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <ToggleSwitch x:Name="ShowBackgroundToggle" MinWidth="40" Toggled="OnShowBackgroundToggled" />
+                            <ToggleButton x:Name="ShowBackgroundToggle" Style="{StaticResource RibbonToggleButtonStyle}" Click="OnShowBackgroundToggled" ToolTipService.ToolTip="工作区后方显示谱面背景">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <FontIcon Glyph="&#xE7B3;" FontSize="18" HorizontalAlignment="Center" />
+                              <TextBlock Text="背景" FontSize="11" />
+                            </StackPanel>
+                          </ToggleButton>
                             <Slider x:Name="BackgroundBrightnessSlider" Width="140" Minimum="0" Maximum="100" ValueChanged="OnBackgroundBrightnessChanged" />
                         </StackPanel>
                         <TextBlock Text="背景" Style="{StaticResource RibbonGroupLabelStyle}" />

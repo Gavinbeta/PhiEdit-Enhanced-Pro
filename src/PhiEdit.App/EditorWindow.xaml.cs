@@ -88,7 +88,7 @@ public sealed partial class EditorWindow : Window
 
         DivisionBox.Value = _session.Division;
         GridCountBox.Value = _session.GridCount;
-        SnapToggle.IsOn = _session.SnapX;
+        SnapToggle.IsChecked = _session.SnapX;
 
         for (var layer = 0; layer <= JudgeLine.SpecialLayer; layer++)
         {
@@ -995,7 +995,19 @@ public sealed partial class EditorWindow : Window
 
     private void OnSnapToggled(object sender, RoutedEventArgs e)
     {
-        _session.SnapX = SnapToggle.IsOn;
+        _session.SnapX = SnapToggle.IsChecked == true;
+    }
+
+    private void OnHorizontalGridToggled(object sender, RoutedEventArgs e)
+    {
+        EditorCanvas.ShowHorizontalGrid = HorizontalGridToggle.IsChecked == true;
+        EditorCanvas.Invalidate();
+    }
+
+    private void OnVerticalGridToggled(object sender, RoutedEventArgs e)
+    {
+        EditorCanvas.ShowVerticalGrid = VerticalGridToggle.IsChecked == true;
+        EditorCanvas.Invalidate();
     }
 
     private void OnScrubberChanged(object sender, object e)

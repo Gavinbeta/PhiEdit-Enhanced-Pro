@@ -72,9 +72,9 @@ public sealed partial class EditorWindow
         var workspaceIndex = Array.IndexOf(WorkspaceOptions, workspace);
         WorkspaceBox.SelectedIndex = workspaceIndex >= 0 ? workspaceIndex : 0;
 
-        ShowPreviewToggle.IsOn = _viewState.ShowPreview ?? true;
+        ShowPreviewToggle.IsChecked = _viewState.ShowPreview ?? true;
         PreviewBrightnessSlider.Value = _viewState.PreviewBrightness ?? 50;
-        ShowBackgroundToggle.IsOn = _viewState.ShowBackground ?? true;
+        ShowBackgroundToggle.IsChecked = _viewState.ShowBackground ?? true;
         BackgroundBrightnessSlider.Value = _viewState.BackgroundBrightness ?? 50;
 
         ApplyViewRendering();
@@ -137,7 +137,7 @@ public sealed partial class EditorWindow
 
     private void OnShowPreviewToggled(object sender, RoutedEventArgs e)
     {
-        _viewState.ShowPreview = ShowPreviewToggle.IsOn;
+        _viewState.ShowPreview = ShowPreviewToggle.IsChecked == true;
         if (_suppressViewSave)
         {
             return;
@@ -159,7 +159,7 @@ public sealed partial class EditorWindow
 
     private void OnShowBackgroundToggled(object sender, RoutedEventArgs e)
     {
-        _viewState.ShowBackground = ShowBackgroundToggle.IsOn;
+        _viewState.ShowBackground = ShowBackgroundToggle.IsChecked == true;
         if (_suppressViewSave)
         {
             return;

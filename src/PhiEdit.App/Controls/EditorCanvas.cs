@@ -100,6 +100,12 @@ public sealed class EditorCanvas : UserControl
     /// <summary>透明模式下的底色不透明度（0 = 完全透出下层预览，1 = 不透明）。预留给后续调节。</summary>
     public double BackgroundOpacity { get; set; } = 0.12;
 
+    /// <summary>是否绘制横向时间网格线。</summary>
+    public bool ShowHorizontalGrid { get; set; } = true;
+
+    /// <summary>是否绘制纵向拍网格线。</summary>
+    public bool ShowVerticalGrid { get; set; } = true;
+
     public NoteSkinRenderer? Renderer { get; set; }
 
     public double NoteSize { get; set; } = 200;
@@ -251,15 +257,27 @@ public sealed class EditorCanvas : UserControl
         }
 
         var playheadY = viewport.PlayheadY;
-        DrawTimeGrid(drawing, session, viewport, 0, layout.LeftWidth, playheadY,
-            layout.LeftWidth + GutterWidth / 2);
-        DrawVerticalGrid(drawing, session.GridCount, 0, layout.LeftWidth, playheadY);
+        if (ShowHorizontalGrid)
+        {
+            DrawTimeGrid(drawing, session, viewport, 0, layout.LeftWidth, playheadY,
+                layout.LeftWidth + GutterWidth / 2);
+        }
+        if (ShowVerticalGrid)
+        {
+            DrawVerticalGrid(drawing, session.GridCount, 0, layout.LeftWidth, playheadY);
+        }
         DrawNotes(drawing, session, viewport, 0, layout.LeftWidth, height);
         DrawPendingHold(drawing, session, viewport, 0, layout.LeftWidth, height);
 
-        DrawTimeGrid(drawing, session, viewport, layout.RightLeft, layout.RightWidth, playheadY,
-            width - 14);
-        DrawVerticalGrid(drawing, 6, layout.RightLeft, layout.RightWidth, playheadY);
+        if (ShowHorizontalGrid)
+        {
+            DrawTimeGrid(drawing, session, viewport, layout.RightLeft, layout.RightWidth, playheadY,
+                width - 14);
+        }
+        if (ShowVerticalGrid)
+        {
+            DrawVerticalGrid(drawing, 6, layout.RightLeft, layout.RightWidth, playheadY);
+        }
         DrawEvents(drawing, session, viewport, layout.RightLeft, layout.RightWidth, height);
         DrawPendingEvent(drawing, session, viewport, layout.RightLeft, layout.RightWidth, height);
         DrawHeader(drawing, layout.RightLeft, layout.RightWidth);

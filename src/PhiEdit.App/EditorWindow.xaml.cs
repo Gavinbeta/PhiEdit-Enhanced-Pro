@@ -944,11 +944,11 @@ public sealed partial class EditorWindow : Window
     /// </summary>
     private void OnGridOverlayClick(object sender, RoutedEventArgs e)
     {
-        var show = EditorCanvas.Visibility == Visibility.Collapsed;
+        var show = GridOverlayButton.IsChecked == true;
         EditorCanvas.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         EditorSplitter.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         GridOverlayGlyph.Glyph = show ? "\uE8A4" : "\uE7B3";
-        StatusReadout.Text = show ? "已显示编辑网格" : "已隐藏编辑网格（纯预览）";
+        StatusReadout.Text = show ? "已显示工作区" : "已隐藏工作区（纯预览）";
         EmbeddedPreview.Invalidate();
     }
 

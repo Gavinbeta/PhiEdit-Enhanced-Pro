@@ -162,46 +162,6 @@
                         <TextBlock Text="播放控制" Style="{StaticResource RibbonGroupLabelStyle}" />
                       </StackPanel>
                     </Border>
-                    <!-- 分区：视图切换 -->
-                    <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
-                      <StackPanel Spacing="4">
-                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                          <Button x:Name="GridOverlayButton" Style="{StaticResource ToolActionButtonStyle}" Click="OnGridOverlayClick" ToolTipService.ToolTip="显示/隐藏编辑画布">
-                            <StackPanel Spacing="2" HorizontalAlignment="Center">
-                              <FontIcon x:Name="GridOverlayGlyph" Glyph="&#xE8A4;" FontSize="18" HorizontalAlignment="Center" />
-                              <TextBlock Text="画布" FontSize="11" />
-                            </StackPanel>
-                          </Button>
-                          <ToggleButton x:Name="HorizontalGridToggle" Style="{StaticResource RibbonToggleButtonStyle}" IsChecked="True" Click="OnHorizontalGridToggled" ToolTipService.ToolTip="显示/隐藏横向时间网格线">
-                            <StackPanel Spacing="2" HorizontalAlignment="Center">
-                              <FontIcon Glyph="&#xE9A1;" FontSize="18" HorizontalAlignment="Center" />
-                              <TextBlock Text="横线" FontSize="11" />
-                            </StackPanel>
-                          </ToggleButton>
-                          <ToggleButton x:Name="VerticalGridToggle" Style="{StaticResource RibbonToggleButtonStyle}" IsChecked="True" Click="OnVerticalGridToggled" ToolTipService.ToolTip="显示/隐藏纵向拍网格线">
-                            <StackPanel Spacing="2" HorizontalAlignment="Center">
-                              <FontIcon Glyph="&#xE8A4;" FontSize="18" HorizontalAlignment="Center" />
-                              <TextBlock Text="竖线" FontSize="11" />
-                            </StackPanel>
-                          </ToggleButton>
-                          <StackPanel Spacing="2">
-                            <TextBlock Text="细分" Style="{StaticResource RibbonFieldLabelStyle}" />
-                            <NumberBox x:Name="DivisionBox" Style="{StaticResource RibbonFieldBoxStyle}" Width="70" Minimum="1" Maximum="32" ValueChanged="OnDivisionChanged" />
-                          </StackPanel>
-                          <StackPanel Spacing="2">
-                            <TextBlock Text="数量" Style="{StaticResource RibbonFieldLabelStyle}" />
-                            <NumberBox x:Name="GridCountBox" Style="{StaticResource RibbonFieldBoxStyle}" Width="70" Minimum="2" Maximum="101" ValueChanged="OnGridCountChanged" />
-                          </StackPanel>
-                          <ToggleButton x:Name="SnapToggle" Style="{StaticResource RibbonToggleButtonStyle}" IsChecked="True" Click="OnSnapToggled" ToolTipService.ToolTip="吸附竖线">
-                            <StackPanel Spacing="2" HorizontalAlignment="Center">
-                              <FontIcon Glyph="&#xE7C0;" FontSize="18" HorizontalAlignment="Center" />
-                              <TextBlock Text="吸附" FontSize="11" />
-                            </StackPanel>
-                          </ToggleButton>
-                        </StackPanel>
-                        <TextBlock Text="视图切换" Style="{StaticResource RibbonGroupLabelStyle}" />
-                      </StackPanel>
-                    </Border>
                     <!-- 分区：编辑对象 -->
                     <Border BorderThickness="0">
                       <StackPanel Spacing="4">
@@ -260,13 +220,55 @@
                     <!-- 分区：工作区 -->
                     <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
                       <StackPanel Spacing="4">
-                        <ComboBox x:Name="WorkspaceBox" MinWidth="140" SelectionChanged="OnWorkspaceChanged">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <ComboBox x:Name="WorkspaceBox" MinWidth="140" SelectionChanged="OnWorkspaceChanged">
                             <ComboBoxItem Content="双区-音符在左" />
                             <ComboBoxItem Content="双区-音符在右" />
                             <ComboBoxItem Content="单区-仅音符" />
                             <ComboBoxItem Content="单区-仅事件" />
-                        </ComboBox>
+                          </ComboBox>
+                          <ToggleButton x:Name="GridOverlayButton" Style="{StaticResource RibbonToggleButtonStyle}" IsChecked="True" Click="OnGridOverlayClick" ToolTipService.ToolTip="显示/隐藏工作区">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <FontIcon x:Name="GridOverlayGlyph" Glyph="&#xE8A4;" FontSize="18" HorizontalAlignment="Center" />
+                              <TextBlock Text="工作区" FontSize="11" />
+                            </StackPanel>
+                          </ToggleButton>
+                        </StackPanel>
                         <TextBlock Text="工作区" Style="{StaticResource RibbonGroupLabelStyle}" />
+                      </StackPanel>
+                    </Border>
+                    <!-- 分区：网格 -->
+                    <Border BorderBrush="{StaticResource RibbonDividerBrush}" BorderThickness="0,0,1,0" Padding="0,0,14,0" Margin="0,0,14,0">
+                      <StackPanel Spacing="4">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                          <ToggleButton x:Name="HorizontalGridToggle" Style="{StaticResource RibbonToggleButtonStyle}" IsChecked="True" Click="OnHorizontalGridToggled" ToolTipService.ToolTip="显示/隐藏横向时间网格线">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <FontIcon Glyph="&#xE9A1;" FontSize="18" HorizontalAlignment="Center" />
+                              <TextBlock Text="横线" FontSize="11" />
+                            </StackPanel>
+                          </ToggleButton>
+                          <ToggleButton x:Name="VerticalGridToggle" Style="{StaticResource RibbonToggleButtonStyle}" IsChecked="True" Click="OnVerticalGridToggled" ToolTipService.ToolTip="显示/隐藏纵向拍网格线">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <FontIcon Glyph="&#xE8A4;" FontSize="18" HorizontalAlignment="Center" />
+                              <TextBlock Text="竖线" FontSize="11" />
+                            </StackPanel>
+                          </ToggleButton>
+                          <StackPanel Spacing="2">
+                            <TextBlock Text="细分" Style="{StaticResource RibbonFieldLabelStyle}" />
+                            <NumberBox x:Name="DivisionBox" Style="{StaticResource RibbonFieldBoxStyle}" Width="70" Minimum="1" Maximum="32" ValueChanged="OnDivisionChanged" />
+                          </StackPanel>
+                          <StackPanel Spacing="2">
+                            <TextBlock Text="数量" Style="{StaticResource RibbonFieldLabelStyle}" />
+                            <NumberBox x:Name="GridCountBox" Style="{StaticResource RibbonFieldBoxStyle}" Width="70" Minimum="2" Maximum="101" ValueChanged="OnGridCountChanged" />
+                          </StackPanel>
+                          <ToggleButton x:Name="SnapToggle" Style="{StaticResource RibbonToggleButtonStyle}" IsChecked="True" Click="OnSnapToggled" ToolTipService.ToolTip="吸附竖线">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <FontIcon Glyph="&#xE7C0;" FontSize="18" HorizontalAlignment="Center" />
+                              <TextBlock Text="吸附" FontSize="11" />
+                            </StackPanel>
+                          </ToggleButton>
+                        </StackPanel>
+                        <TextBlock Text="网格" Style="{StaticResource RibbonGroupLabelStyle}" />
                       </StackPanel>
                     </Border>
                     <!-- 分区：实时预览 -->

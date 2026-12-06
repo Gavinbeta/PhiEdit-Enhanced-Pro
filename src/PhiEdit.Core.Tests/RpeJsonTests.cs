@@ -236,4 +236,48 @@ public class RpeJsonTests
         Assert.True(loaded.IgnoreTripleInversion);
         Assert.True(loaded.RpeVersion >= 220);
     }
+    [Fact]
+    public void WriteThenRead_PreservesNoteLayers()
+    {
+        var chart = new ChartDocument();
+        chart.AddNoteLayer();
+        chart.AddNoteLayer();
+        var line = chart.AddLine();
+        line.Notes.Add(new Note { Type = NoteType.Tap, Layer = 2, StartBeat = Beat.FromValue(1) });
+        line.Notes.Add(new Note { Type = NoteType.Tap, Layer = 0, StartBeat = Beat.FromValue(2) });
+
+        var json = RpeJson.Write(chart);
+        var restored = RpeJson.Read(json);
+
+        var layers = restored.Lines[0].Notes.Select(n => n.Layer).OrderBy(x => x).ToArray();
+        Assert.Equal(new[] { 0, 2 }, layers);
+    }
+
+    [Fact]
+    public void ClampNoteLayers_ExpandsLayersToKeepNoteLayerNumbers()
+    {
+        var chart = new ChartDocument(); // 层 0 音符 + 层 1 噪域
+        var line = chart.AddLine();
+        line.Notes.Add(new Note { Type = NoteType.Tap, Layer = 3, StartBeat = Beat.Zero });
+
+        chart.ClampNoteLayers();
+
+        Assert.Equal(3, line.Notes[0].Layer); // 自动补齐普通层，保留层号
+        Assert.True(chart.NoteLayers[^1].IsNoiseLayer); // 噪域仍在末尾
+    }
+
+    [Fact]
+    public void AddRemoveNoteLayer_KeepsNoiseLayerTailAndReflowsNotes()
+    {
+        var chart = new ChartDocument();
+        var second = chart.AddNoteLayer(); // 新增层 1，噪域层变 2
+        var line = chart.AddLine();
+        line.Notes.Add(new Note { Type = NoteType.Tap, Layer = 1, StartBeat = Beat.Zero });
+
+        Assert.True(chart.NoteLayers[^1].IsNoiseLayer);
+        Assert.True(chart.RemoveNoteLayer(second));
+        Assert.True(chart.NoteLayers[^1].IsNoiseLayer);
+        Assert.Equal(0, line.Notes[0].Layer); // 被删层音符回流层 0
+    }
+
 }

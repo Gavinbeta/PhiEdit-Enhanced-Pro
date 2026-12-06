@@ -131,6 +131,7 @@ public static class RpeJson
             }
         }
 
+        chart.ClampNoteLayers();
         return chart;
     }
 
@@ -440,6 +441,7 @@ public static class RpeJson
         {
             var noteNode = note.RawNode?.DeepClone() as JsonObject ?? new JsonObject();
             noteNode["type"] = (int)note.Type;
+            noteNode["layer"] = note.Layer;
             noteNode["startTime"] = WriteBeat(note.StartBeat);
             noteNode["endTime"] = WriteBeat(note.Type == NoteType.Hold ? note.EndBeat : note.StartBeat);
             noteNode["positionX"] = note.PositionX;
@@ -670,6 +672,7 @@ public static class RpeJson
                 line.Notes.Add(new Note
                 {
                     Type = type,
+                    Layer = (int)Math.Max(0, GetDouble(noteElement, "layer", 0)),
                     StartBeat = start,
                     EndBeat = type == NoteType.Hold
                         ? (hold.Value > start.Value ? hold : Beat.FromValue(start.Value + 1))

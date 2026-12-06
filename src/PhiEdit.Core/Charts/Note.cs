@@ -10,6 +10,12 @@ public sealed class Note
 {
     public NoteType Type { get; set; } = NoteType.Tap;
 
+    /// <summary>
+    /// 所属音符层号（0 起，全局分组，与渲染位置无关）。
+    /// 不得超过 ChartDocument 的音符层数（噪域层除外，噪域不存为 Note）。
+    /// </summary>
+    public int Layer { get; set; }
+
     /// <summary>起始拍。</summary>
     public Beat StartBeat { get; set; } = Beat.Zero;
 

@@ -35,6 +35,96 @@ public sealed class ChartDocument
     /// <summary>读入时保留的原始根节点，用于写回时原样透传未知扩展字段。</summary>
     public JsonObject? RawRoot { get; set; }
 
+    /// <summary>
+    /// 全局音符层。层号即索引；最后一层固定为噪域层。
+    /// 默认：层 0（音符，固定主音乐）+ 层 1（噪域）。
+    /// </summary>
+    public List<NoteLayer> NoteLayers { get; } = new()
+    {
+        new NoteLayer { Name = "默认", Visible = true },
+        new NoteLayer { Name = "噪域", Visible = true, IsNoiseLayer = true },
+    };
+
+    /// <summary>音符层数量（含噪域层）。</summary>
+    public int NoteLayerCount => NoteLayers.Count;
+
+    /// <summary>噪域层的层号（固定为最后一层）。</summary>
+    public int NoiseLayerIndex => Math.Max(0, NoteLayers.Count - 1);
+
+    /// <summary>可容纳普通音符的最大层号（噪域层之前一层）。</summary>
+    public int MaxNoteLayerIndex => Math.Max(0, NoteLayers.Count - 2);
+
+    /// <summary>新增一个普通音符层（插在噪域层之前），返回新层号。</summary>
+    public int AddNoteLayer()
+    {
+        var insertAt = NoteLayers.Count - 1;
+        NoteLayers.Insert(insertAt, new NoteLayer { Name = $"层 {insertAt}", Visible = true });
+        return insertAt;
+    }
+
+    /// <summary>删除指定普通音符层；层 0 与噪域层不可删。被删层的音符回流到层 0。</summary>
+    public bool RemoveNoteLayer(int index)
+    {
+        if (index <= 0 || index >= NoteLayers.Count - 1)
+        {
+            return false;
+        }
+        NoteLayers.RemoveAt(index);
+        foreach (var line in Lines)
+        {
+            foreach (var note in line.Notes)
+            {
+                if (note.Layer == index)
+                {
+                    note.Layer = 0;
+                }
+                else if (note.Layer > index)
+                {
+                    note.Layer--;
+                }
+            }
+        }
+        return true;
+    }
+
+    /// <summary>指定层是否参与渲染；越界层号按不可见处理。</summary>
+    public bool IsLayerVisible(int layer)
+    {
+        return layer >= 0 && layer < NoteLayers.Count && NoteLayers[layer].Visible;
+    }
+
+    /// <summary>指定层的音乐是否静音；层 0 与越界层返回 false。</summary>
+    public bool IsLayerMusicMuted(int layer)
+    {
+        return layer > 0 && layer < NoteLayers.Count && NoteLayers[layer].MuteMusic;
+    }
+
+    /// <summary>指定层的打击音效是否静音；层 0 与越界层返回 false。</summary>
+    public bool IsLayerHitSoundMuted(int layer)
+    {
+        return layer > 0 && layer < NoteLayers.Count && NoteLayers[layer].MuteHitSound;
+    }
+
+    /// <summary>
+    /// 校正音符层号：层号超出当前集合时自动补齐普通层（保留层号），
+    /// 越界的负层号归 0。噪域层不接受普通音符，故始终补在噪域层之前。
+    /// </summary>
+    public void ClampNoteLayers()
+    {
+        var maxInNotes = Lines.SelectMany(line => line.Notes).Aggregate(0, (max, note) => Math.Max(max, note.Layer));
+        while (MaxNoteLayerIndex < maxInNotes)
+        {
+            AddNoteLayer();
+        }
+        foreach (var line in Lines)
+        {
+            foreach (var note in line.Notes)
+            {
+                note.Layer = Math.Clamp(note.Layer, 0, MaxNoteLayerIndex);
+            }
+        }
+    }
+
     public List<TempoPoint> BpmList { get; } = new()
     {
         new TempoPoint(Beat.Zero, 120),

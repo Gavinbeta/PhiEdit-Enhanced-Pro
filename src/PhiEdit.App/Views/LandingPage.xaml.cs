@@ -907,6 +907,12 @@ public sealed partial class LandingPage : UserControl
         ]),
         new("实时预览",
         [
+            new SettingSpec
+            {
+                Key = "editor.remember-preview",
+                Title = "编辑器记忆上次关闭该谱面时的“实时预览”设置",
+                Kind = SettingKind.Toggle, Default = "开",
+            },
             new SettingSpec { Key = "editor.show-line", Title = "显示线号", Kind = SettingKind.Toggle, Default = "开" },
             new SettingSpec { Key = "editor.show-game-ui", Title = "显示游戏界面", Kind = SettingKind.Toggle, Default = "开" },
             new SettingSpec { Key = "editor.hit-fx", Title = "打击特效", Kind = SettingKind.Toggle, Default = "开" },

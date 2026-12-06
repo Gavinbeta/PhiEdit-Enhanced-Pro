@@ -2132,6 +2132,29 @@ public sealed partial class EditorWindow : Window
                 if (!string.IsNullOrWhiteSpace(project.Manifest.Difficulty)) doc.Difficulty = project.Manifest.Difficulty;
                 if (!string.IsNullOrWhiteSpace(project.Manifest.MainAudio)) doc.SongFilename = project.Manifest.MainAudio;
                 if (!string.IsNullOrWhiteSpace(project.Manifest.Cover)) doc.Background = project.Manifest.Cover;
+                // 音符层元数据：工程清单有记录则覆盖默认层，并把越界音符夹回合法层。
+                if (project.Manifest.NoteLayers.Count > 0)
+                {
+                    doc.NoteLayers.Clear();
+                    foreach (var layer in project.Manifest.NoteLayers)
+                    {
+                        doc.NoteLayers.Add(new NoteLayer
+                        {
+                            Name = layer.Name,
+                            MusicIndex = layer.MusicIndex,
+                            MuteMusic = layer.MuteMusic,
+                            MuteHitSound = layer.MuteHitSound,
+                            Visible = layer.Visible,
+                            IsNoiseLayer = layer.IsNoiseLayer,
+                        });
+                    }
+                    // 保证最后一层是噪域层
+                    if (doc.NoteLayers.Count == 0 || !doc.NoteLayers[^1].IsNoiseLayer)
+                    {
+                        doc.NoteLayers.Add(new NoteLayer { Name = "噪域", IsNoiseLayer = true });
+                    }
+                    doc.ClampNoteLayers();
+                }
             }
             else if (extension is ".pez" or ".zip")
             {
@@ -2239,6 +2262,16 @@ public sealed partial class EditorWindow : Window
                 project.Manifest.Difficulty = _session.Document.Difficulty;
                 project.Manifest.MainAudio = _session.Document.SongFilename;
                 project.Manifest.Cover = _session.Document.Background;
+                project.Manifest.NoteLayers = _session.Document.NoteLayers
+                    .Select(layer => new NoteLayer
+                    {
+                        Name = layer.Name,
+                        MusicIndex = layer.MusicIndex,
+                        MuteMusic = layer.MuteMusic,
+                        MuteHitSound = layer.MuteHitSound,
+                        Visible = layer.Visible,
+                        IsNoiseLayer = layer.IsNoiseLayer,
+                    }).ToList();
                 ProjectStore.Update(project, RpeJson.Write(_session.Document));
                 ProjectStore.Save(path!, project);
                 _session.Document.IsDirty = false;

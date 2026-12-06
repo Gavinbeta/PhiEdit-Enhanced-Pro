@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using PhiEdit.Core.Charts;
 
 namespace PhiEdit.Core.IO;
 
@@ -81,6 +82,12 @@ public static class ProjectStore
 
         /// <summary>每段其他音频的资源名、偏移量与音量分配。</summary>
         public List<AudioTrack> OtherAudio { get; set; } = new();
+
+        /// <summary>
+        /// 音符层元数据（全局分组）。为空时使用谱面默认层。
+        /// 层号即索引，最后一层固定为噪域层。
+        /// </summary>
+        public List<NoteLayer> NoteLayers { get; set; } = new();
 
         // ---- 完整性校验 ----
 

@@ -256,6 +256,7 @@
                         <Button Content="编辑历史" Style="{StaticResource ToolActionButtonStyle}" Click="OnToolNotImplemented" />
 
                         <Rectangle Width="1" Height="20" Margin="8,0" Fill="{ThemeResource StrokeBrush}" />
+                        <Button Content="音符层" Style="{StaticResource ToolActionButtonStyle}" Click="OnNoteLayersClick" />
                         <Button x:Name="SettingsButton" Style="{StaticResource ToolbarButtonStyle}" Click="OnSettingsClick"
                                 ToolTipService.ToolTip="设置">
                             <FontIcon Glyph="&#xE713;" FontSize="16" />

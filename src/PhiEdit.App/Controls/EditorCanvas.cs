@@ -441,6 +441,10 @@ public sealed class EditorCanvas : UserControl
 
         foreach (var note in line.Notes)
         {
+            if (!session.Document.IsLayerVisible(note.Layer))
+            {
+                continue;
+            }
             var y = viewport.YAtBeat(note.StartBeat.Value);
             var endY = viewport.YAtBeat(note.EndBeat.Value);
             if (Math.Max(y, endY) < -60 || Math.Min(y, endY) > height + 60)

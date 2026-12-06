@@ -675,7 +675,11 @@ public sealed class PreviewCanvas : UserControl
             var dy = states[index].Y;
             var lineDistance = Math.Sqrt(dx * dx + dy * dy);
             var radius = (1200 * visibleDivisor + lineDistance) / Math.Max(0.01, Math.Abs(positionScale.Y));
-            _visibleCache[index] = _scene.Lines[index].VisibleNotes(seconds, states[index], radius);
+            var visible = _scene.Lines[index].VisibleNotes(seconds, states[index], radius);
+            var document = _session?.Document;
+            _visibleCache[index] = document is null
+                ? visible
+                : visible.Where(entry => document.IsLayerVisible(entry.Note.Layer)).ToList();
         }
 
         using (drawing.CreateLayer((float)_options.ContentOpacity, new Rect(viewport.Left, viewport.Top, viewport.Width, viewport.Height)))

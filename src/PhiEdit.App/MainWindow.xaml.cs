@@ -58,6 +58,9 @@ public sealed partial class MainWindow : Window
 
         // 启动时确保设置配置文件存在且包含全部默认值（首次启动一次性创建）。
         PhiEdit.App.Services.SettingsStore.InitializeIfMissing(Landing.CollectDefaultValues());
+        // 云母透明度默认值调整（30/40 → 100/55）：仅当配置仍是旧默认值时迁移。
+        MigrateDefault("appearance.translucent.background-opacity", "30", "100");
+        MigrateDefault("appearance.translucent.card-opacity", "40", "55");
 
         _toastTimer = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
         _toastTimer.Interval = TimeSpan.FromMilliseconds(50);
@@ -1116,6 +1119,15 @@ public sealed partial class MainWindow : Window
         catch (Exception exception)
         {
             Landing.SettingsStatus = $"资源包导入失败：{exception.Message}";
+        }
+    }
+
+    private static void MigrateDefault(string key, string oldValue, string newValue)
+    {
+        var current = SettingsStore.Get(key, oldValue);
+        if (current == oldValue)
+        {
+            SettingsStore.Set(key, newValue);
         }
     }
 

@@ -401,6 +401,8 @@ public sealed class SettingsPageBuilder
                     FontSize = 13,
                     Foreground = SecondaryBrush,
                     VerticalAlignment = VerticalAlignment.Center,
+                    Width = 36,
+                    TextAlignment = TextAlignment.End,
                 };
                 slider.ValueChanged += (_, args) =>
                 {

@@ -94,7 +94,7 @@ PhiEdit.sln
 
 `WorkspaceLayout`（每谱面独立记忆在 `ChartViewState.Layout`）：
 
-- 双栏：`Left` / `Right` 各为 `Notes | Events | Noise | Music`，`EnsureDistinct()` 保证左右不同。
+- 双栏：`Left` / `Right` 各为 `Notes | Events | Preview | Music`，`EnsureDistinct()` 保证左右不同。噪域已完整删除（改独立编辑方式），实时预览可作为栏位显示。
 - 单栏：`Single` 指定唯一内容。
 - 打开谱面时优先恢复记忆值，否则读设置 `editor.workspace*` 的默认值。
 

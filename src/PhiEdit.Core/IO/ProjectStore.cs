@@ -24,7 +24,7 @@ public static class ProjectStore
     public const string Extension = ".pezp";
     public const string ManifestName = "info.json";
     public const string ChartName = "chart.json";
-    public const int ManifestVersion = 2;
+    public const int ManifestVersion = 3;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -120,8 +120,11 @@ public static class ProjectStore
         Manifest manifest;
         try
         {
-            manifest = JsonSerializer.Deserialize<Manifest>(Encoding.UTF8.GetString(manifestBytes).TrimStart('\uFEFF'), JsonOptions)
+            var manifestText = Encoding.UTF8.GetString(manifestBytes).TrimStart('\uFEFF');
+            using var manifestJson = JsonDocument.Parse(manifestText);
+            manifest = JsonSerializer.Deserialize<Manifest>(manifestText, JsonOptions)
                 ?? throw new InvalidDataException($".pezp 的 {ManifestName} 无法解析。");
+            MigrateLegacyLayers(manifestJson.RootElement, manifest);
         }
         catch (JsonException exception)
         {
@@ -144,6 +147,102 @@ public static class ProjectStore
             Assets = assets,
         };
     }
+
+    /// <summary>
+    /// 1.19～1.20 的旧清单把音乐指派、静音和噪域标记放在 NoteLayers 中。
+    /// 1.21 起这些数据拆到 MusicLayers / blockAreaList；这里在读取边界一次性迁移，
+    /// 避免编辑器再按新模型保存时静默丢失旧工程配置。
+    /// </summary>
+    private static void MigrateLegacyLayers(JsonElement root, Manifest manifest)
+    {
+        if (TryGetPropertyInsensitive(root, "MusicLayers", out _))
+        {
+            return;
+        }
+
+        if (!TryGetPropertyInsensitive(root, "NoteLayers", out var layers) ||
+            layers.ValueKind != JsonValueKind.Array)
+        {
+            return;
+        }
+
+        var noteLayers = new List<NoteLayer>();
+        var musicLayers = new List<MusicLayer>();
+        foreach (var layer in layers.EnumerateArray())
+        {
+            if (layer.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            var isNoise = TryGetPropertyInsensitive(layer, "IsNoiseLayer", out var noise) &&
+                noise.ValueKind == JsonValueKind.True;
+            if (isNoise)
+            {
+                continue;
+            }
+
+            var noteLayer = new NoteLayer
+            {
+                Name = GetString(layer, "Name"),
+                Visible = !TryGetPropertyInsensitive(layer, "Visible", out var visible) ||
+                    visible.ValueKind is JsonValueKind.True,
+            };
+            noteLayers.Add(noteLayer);
+
+            int? musicIndex = null;
+            if (TryGetPropertyInsensitive(layer, "MusicIndex", out var index) &&
+                index.ValueKind == JsonValueKind.Number && index.TryGetInt32(out var value) && value >= 0)
+            {
+                musicIndex = value;
+            }
+
+            musicLayers.Add(new MusicLayer
+            {
+                Name = noteLayer.Name,
+                MusicIndex = noteLayers.Count == 1 ? null : musicIndex,
+                MuteMusic = TryGetPropertyInsensitive(layer, "MuteMusic", out var muteMusic) &&
+                    muteMusic.ValueKind == JsonValueKind.True,
+                MuteHitSound = TryGetPropertyInsensitive(layer, "MuteHitSound", out var muteHit) &&
+                    muteHit.ValueKind == JsonValueKind.True,
+                Visible = noteLayer.Visible,
+            });
+        }
+
+        if (noteLayers.Count == 0)
+        {
+            noteLayers.Add(new NoteLayer { Name = "默认", Visible = true });
+        }
+
+        if (musicLayers.Count == 0)
+        {
+            musicLayers.Add(new MusicLayer { Name = "主音乐", Visible = true });
+        }
+
+        manifest.NoteLayers = noteLayers;
+        manifest.MusicLayers = musicLayers;
+        manifest.Version = Math.Max(manifest.Version, ManifestVersion);
+    }
+
+    private static bool TryGetPropertyInsensitive(JsonElement element, string name, out JsonElement value)
+    {
+        foreach (var property in element.EnumerateObject())
+        {
+            if (property.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
+                value = property.Value;
+                return true;
+            }
+        }
+
+        value = default;
+        return false;
+    }
+
+    private static string GetString(JsonElement element, string name) =>
+        TryGetPropertyInsensitive(element, name, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString() ?? string.Empty
+            : string.Empty;
 
     /// <summary>保存 .pezp 项目：写入清单前先计算所有文件哈希。</summary>
     public static void Save(string path, Project project)

@@ -343,11 +343,6 @@ public sealed class ChartEditor
             () => list.ForEach(note => note.OwningLine?.Notes.Remove(note)),
             () => list.ForEach(note => note.OwningLine?.Notes.Add(note))));
 
-        foreach (var note in list)
-        {
-            note.OwningLine?.Notes.Remove(note);
-        }
-
         _session.SelectedNotes.Clear();
         _session.Document.IsDirty = true;
     }
@@ -364,7 +359,6 @@ public sealed class ChartEditor
             () => Apply(note, newBeat, newPositionX, newPositionY),
             () => Apply(note, oldBeat, oldX, oldY)));
 
-        Apply(note, newBeat, newPositionX, newPositionY);
         _session.Document.IsDirty = true;
     }
 
@@ -547,11 +541,6 @@ public sealed class ChartEditor
             () => list.ForEach(item => item.OwningLine?.RemoveEvent(item)),
             () => list.ForEach(item => item.OwningLine?.AddEvent(item))));
 
-        foreach (var item in list)
-        {
-            item.OwningLine?.RemoveEvent(item);
-        }
-
         _session.SelectedEvents.Clear();
         _session.Document.IsDirty = true;
     }
@@ -598,6 +587,119 @@ public sealed class ChartEditor
         _session.Document.IsDirty = true;
     }
 
+    /// <summary>
+    /// 一次性替换音符层元数据。updates 按旧层索引排列，null 表示删除该层；
+    /// 新增层追加在末尾。删除中间层时音符会重排到新的层号，被删层音符回流层 0，
+    /// 且整个操作可由一次撤销恢复层元数据与每颗音符的原层号。
+    /// </summary>
+    public void ReplaceNoteLayers(IReadOnlyList<NoteLayer?> updates)
+    {
+        ArgumentNullException.ThrowIfNull(updates);
+        var document = _session.Document;
+        var beforeLayers = document.NoteLayers.Select(Clone).ToList();
+        var beforeNotes = document.Lines.SelectMany(line => line.Notes)
+            .Select(note => (note, layer: note.Layer)).ToList();
+        var afterLayers = updates.Where(layer => layer is not null).Select(layer => Clone(layer!)).ToList();
+        if (afterLayers.Count == 0)
+        {
+            afterLayers.Add(new NoteLayer { Name = "默认", Visible = true });
+        }
+
+        var oldToNew = new int[beforeLayers.Count];
+        for (var oldIndex = 0; oldIndex < oldToNew.Length; oldIndex++)
+        {
+            if (oldIndex >= updates.Count)
+            {
+                oldToNew[oldIndex] = 0;
+                continue;
+            }
+
+            var newIndex = -1;
+            for (var index = 0; index <= oldIndex; index++)
+            {
+                if (updates[index] is not null)
+                {
+                    newIndex++;
+                }
+            }
+
+            oldToNew[oldIndex] = newIndex >= 0 && newIndex < afterLayers.Count ? newIndex : 0;
+        }
+
+        void ApplyLayers(IReadOnlyList<NoteLayer> layers)
+        {
+            document.NoteLayers.Clear();
+            foreach (var layer in layers)
+            {
+                document.NoteLayers.Add(Clone(layer));
+            }
+        }
+
+        _session.Undo.Push(new DelegateAction(
+            "修改音符层",
+            () =>
+            {
+                ApplyLayers(afterLayers);
+                foreach (var (note, oldLayer) in beforeNotes)
+                {
+                    note.Layer = oldLayer >= 0 && oldLayer < oldToNew.Length ? oldToNew[oldLayer] : 0;
+                }
+                document.ClampNoteLayers();
+            },
+            () =>
+            {
+                ApplyLayers(beforeLayers);
+                foreach (var (note, layer) in beforeNotes)
+                {
+                    note.Layer = layer;
+                }
+            }));
+
+        _session.CurrentNoteLayer = Math.Clamp(_session.CurrentNoteLayer, 0, document.NoteLayers.Count - 1);
+        document.IsDirty = true;
+    }
+
+    /// <summary>一次性替换音乐层；只修改副本，完成后统一提交到撤销栈。</summary>
+    public void ReplaceMusicLayers(IReadOnlyList<MusicLayer> layers)
+    {
+        ArgumentNullException.ThrowIfNull(layers);
+        var document = _session.Document;
+        var before = document.MusicLayers.Select(Clone).ToList();
+        var after = layers.Select(Clone).ToList();
+        if (after.Count == 0)
+        {
+            after.Add(new MusicLayer { Name = "主音乐", Visible = true });
+        }
+        after[0].MusicIndex = null;
+
+        void Apply(IReadOnlyList<MusicLayer> source)
+        {
+            document.MusicLayers.Clear();
+            foreach (var layer in source)
+            {
+                document.MusicLayers.Add(Clone(layer));
+            }
+        }
+
+        _session.Undo.Push(new DelegateAction("修改音乐层", () => Apply(after), () => Apply(before)));
+        document.IsDirty = true;
+    }
+
+    private static NoteLayer Clone(NoteLayer layer) => new()
+    {
+        Name = layer.Name,
+        Visible = layer.Visible,
+    };
+
+    private static MusicLayer Clone(MusicLayer layer) => new()
+    {
+        Name = layer.Name,
+        MusicIndex = layer.MusicIndex,
+        MuteMusic = layer.MuteMusic,
+        MuteHitSound = layer.MuteHitSound,
+        Visible = layer.Visible,
+    };
+
     /// <summary>修改谱面元信息（歌曲名、作者、难度等）。</summary>
     public void UpdateMetadata(Action<ChartDocument> mutate, string label = "修改谱面信息")
     {
@@ -617,7 +719,6 @@ public sealed class ChartEditor
                 _session.Document.Difficulty = snapshot.Difficulty;
             }));
 
-        mutate(_session.Document);
         _session.Document.IsDirty = true;
     }
 

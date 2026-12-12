@@ -99,27 +99,68 @@ public sealed partial class EditorWindow
     /// <summary>把视图状态应用到实际渲染（预览显隐与亮度）。</summary>
     private void ApplyViewRendering()
     {
-        // 层级：黑底 → 背景层 → 预览层 → 编辑画布。三层开关互不干扰。
-        // 预览层：只渲染音符/判定线，不画背景图（背景由独立层负责）。
-        var showPreview = _viewState.ShowPreview ?? true;
+        // 工作区布局：单栏时隐藏中央分隔条，画布按 Single 内容全宽绘制。
+        var layout = _viewState.Layout ?? new WorkspaceLayout();
+        EditorCanvas.Workspace = layout.Clone();
+        EditorSplitter.Visibility = layout.IsDual ? Visibility.Visible : Visibility.Collapsed;
+
+        // 实时预览是否作为工作区栏位：是则后方两层预览关闭、画布全黑，预览改由栏位画布呈现。
+        var previewColumn = layout.IsDual
+            ? (layout.Left == WorkspaceContent.Preview ? 0 : layout.Right == WorkspaceContent.Preview ? 1 : -1)
+            : (layout.Single == WorkspaceContent.Preview ? 0 : -1);
+        var previewAsColumn = previewColumn >= 0;
+
+        // 后方两层预览：仅在没有把预览放栏位时按开关显示。
+        var showPreview = !previewAsColumn && (_viewState.ShowPreview ?? true);
         EmbeddedPreview.Visibility = showPreview ? Visibility.Visible : Visibility.Collapsed;
-        // 关闭预览时停止渲染，避免时钟推进仍触发采样/绘制。
         EmbeddedPreview.RenderingEnabled = showPreview;
         EmbeddedPreview.Options.BackgroundBrightness = 0;
-        // 预览亮度：只调预览内容不透明度，不影响下方背景层。
         EmbeddedPreview.Options.ContentOpacity = Math.Clamp((_viewState.PreviewBrightness ?? 50) / 100.0, 0, 1);
 
-        // 背景层：独立显隐与亮度，不受预览开关影响。
-        var showBackground = _viewState.ShowBackground ?? true;
+        var showBackground = !previewAsColumn && (_viewState.ShowBackground ?? true);
         ChartBackgroundPreview.Visibility = showBackground ? Visibility.Visible : Visibility.Collapsed;
         ChartBackgroundPreview.RenderingEnabled = showBackground;
         var backgroundBrightness = Math.Clamp((_viewState.BackgroundBrightness ?? 50) / 100.0, 0, 1);
         ChartBackgroundPreview.Options.BackgroundBrightness = backgroundBrightness;
 
-        // 工作区布局：单栏时隐藏中央分隔条，画布按 Single 内容全宽绘制。
-        var layout = _viewState.Layout ?? new WorkspaceLayout();
-        EditorCanvas.Workspace = layout.Clone();
-        EditorSplitter.Visibility = layout.IsDual ? Visibility.Visible : Visibility.Collapsed;
+        // 编辑画布：预览占栏位时用不透明黑底，避免网格透出遮住预览；否则维持半透明叠加。
+        EditorCanvas.TransparentBackground = !previewAsColumn;
+
+        // 工作区预览栏位定位与亮度：亮度由"背景亮度"设置控制。
+        if (previewAsColumn)
+        {
+            var total = Math.Max(1, EditorArea.ActualWidth);
+            var split = total * EditorCanvas.SplitRatio;
+            const double gutter = 6;
+            double left, width;
+            if (!layout.IsDual)
+            {
+                left = 0;
+                width = total;
+            }
+            else if (previewColumn == 0)
+            {
+                left = 0;
+                width = Math.Max(80, split - gutter / 2);
+            }
+            else
+            {
+                left = Math.Min(total - 80, split + gutter / 2);
+                width = Math.Max(80, total - left);
+            }
+            WorkspacePreview.Margin = new Thickness(left, 0, 0, 0);
+            WorkspacePreview.Width = width;
+            WorkspacePreview.HorizontalAlignment = HorizontalAlignment.Left;
+            WorkspacePreview.Visibility = Visibility.Visible;
+            WorkspacePreview.RenderingEnabled = true;
+            WorkspacePreview.Options.BackgroundBrightness = backgroundBrightness;
+            WorkspacePreview.Options.ContentOpacity = 1;
+        }
+        else
+        {
+            WorkspacePreview.Visibility = Visibility.Collapsed;
+            WorkspacePreview.RenderingEnabled = false;
+        }
         EditorCanvas.Invalidate();
     }
 
@@ -255,44 +296,24 @@ public sealed partial class EditorWindow
         ApplyViewRendering();
         SaveViewStateIfNeeded();
     }
-    /// <summary>读取工程中 OtherAudio 的显示名，供音乐层指派下拉使用。</summary>
-    private List<string> ReadOtherAudioNames()
-    {
-        if (string.IsNullOrWhiteSpace(_currentFilePath) ||
-            !Path.GetExtension(_currentFilePath).Equals(ProjectStore.Extension, StringComparison.OrdinalIgnoreCase) ||
-            !File.Exists(_currentFilePath))
-        {
-            return new List<string>();
-        }
-        try
-        {
-            var project = ProjectStore.Open(_currentFilePath);
-            return project.Manifest.OtherAudio
-                .Select(track => string.IsNullOrWhiteSpace(track.Name) ? "其他音乐" : track.Name)
-                .ToList();
-        }
-        catch
-        {
-            return new List<string>();
-        }
-    }
+    /// <summary>读取当前会话已加载的 OtherAudio，避免弹窗重新同步解析整个工程包。</summary>
+    private List<string> ReadOtherAudioNames() =>
+        _session.OtherAudio
+            .Select(track => string.IsNullOrWhiteSpace(track.Name) ? "其他音乐" : track.Name)
+            .ToList();
 
     /// <summary>打开音符层管理弹窗：只管层的命名、增删与显隐。</summary>
     private async void OnNoteLayersClick(object sender, RoutedEventArgs e)
     {
         var dialog = NoteLayerDialog.Create(_session.Document, layers =>
         {
-            _session.Document.NoteLayers.Clear();
-            foreach (var layer in layers)
-            {
-                _session.Document.NoteLayers.Add(layer);
-            }
-            _session.Document.ClampNoteLayers();
-            _session.CurrentNoteLayer = Math.Clamp(_session.CurrentNoteLayer, 0, _session.Document.NoteLayers.Count - 1);
+            _editor.ReplaceNoteLayers(layers);
             RefreshNoteLayerSelector();
-            _session.Document.IsDirty = true;
+            _session.NotifyChanged();
             EmbeddedPreview.Invalidate();
             EditorCanvas.Invalidate();
+            _previewWindow?.MarkSceneDirty();
+            _ = _previewWindow?.ReloadAudioAsync();
         });
         dialog.XamlRoot = RootLayout.XamlRoot;
         await dialog.ShowAsync();
@@ -303,14 +324,11 @@ public sealed partial class EditorWindow
     {
         var dialog = MusicLayerDialog.Create(_session.Document, ReadOtherAudioNames(), layers =>
         {
-            _session.Document.MusicLayers.Clear();
-            foreach (var layer in layers)
-            {
-                _session.Document.MusicLayers.Add(layer);
-            }
-            _session.Document.IsDirty = true;
+            _editor.ReplaceMusicLayers(layers);
+            _session.NotifyChanged();
             EmbeddedPreview.Invalidate();
             EditorCanvas.Invalidate();
+            _ = _previewWindow?.ReloadAudioAsync();
         });
         dialog.XamlRoot = RootLayout.XamlRoot;
         await dialog.ShowAsync();

@@ -55,14 +55,14 @@ public sealed class PreviewAudioEngine : IPreviewTimeSource, IDisposable
         }
 
         StopOutput();
-        _mixer.Configure(data.Music, data.MusicOffsetSamples, data.Sounds, data.Hits, data.Buses);
+        _mixer.Configure(data.MusicTracks, data.Sounds, data.Hits, data.Buses);
         Buses = data.Buses;
         _output = CreateOutput();
         _output.Init(_mixer.ToWaveProvider());
         _playing = false;
 
         var hitCount = data.Hits.Sum(hit => hit.Count);
-        Status = data.Music is null
+        Status = data.MusicTracks.Length == 0
             ? $"背景音缺失 · 命中音 {hitCount} · {OutputKind}"
             : $"音频就绪 · 命中音 {hitCount} · {OutputKind}";
     }
@@ -159,7 +159,7 @@ public sealed class PreviewAudioEngine : IPreviewTimeSource, IDisposable
         {
             foreach (var note in line.Notes)
             {
-                if (note.IsFake)
+                if (note.IsFake || !document.IsLayerVisible(note.Layer) || IsHitSoundMuted(document, note.Layer))
                 {
                     continue;
                 }
@@ -202,31 +202,74 @@ public sealed class PreviewAudioEngine : IPreviewTimeSource, IDisposable
             }
         }
 
-        PcmAudioBuffer? music = null;
-        var musicName = session.Assets.FindSong(document.SongFilename);
-        if (musicName is not null)
+        var musicTracks = new List<ScheduledMusic>();
+        var mainLayer = document.MusicLayers.FirstOrDefault();
+        if (mainLayer is null || mainLayer.Visible && !mainLayer.MuteMusic)
         {
-            var bytes = session.Assets.Resolve(musicName);
-            if (bytes is not null)
+            var musicName = session.Assets.FindSong(document.SongFilename);
+            if (musicName is not null)
             {
-                try
-                {
-                    music = AudioDecoder.Decode(bytes, musicName);
-                }
-                catch
-                {
-                    music = null;
-                }
+                AddMusicTrack(musicTracks, session.Assets.Resolve(musicName), musicName, musicOffsetSamples, 1);
             }
         }
 
-        return new AudioData(music, musicOffsetSamples, sounds.ToArray(),
+        if (!session.OtherAudioEnabled)
+        {
+            return new AudioData(musicTracks.ToArray(), sounds.ToArray(),
+                hitGroups.Values.OrderBy(hit => hit.TimeSamples).ToArray(), buses);
+        }
+
+        for (var index = 1; index < document.MusicLayers.Count; index++)
+        {
+            var layer = document.MusicLayers[index];
+            if (!layer.Visible || layer.MuteMusic || layer.MusicIndex is null)
+            {
+                continue;
+            }
+
+            var musicIndex = layer.MusicIndex.Value;
+            if (musicIndex < 0 || musicIndex >= session.OtherAudio.Count)
+            {
+                continue;
+            }
+
+            var track = session.OtherAudio[musicIndex];
+            var bytes = session.Assets.Resolve(track.Name);
+            var offset = double.IsFinite(track.OffsetMilliseconds)
+                ? (long)Math.Round(track.OffsetMilliseconds / 1000.0 * PcmAudioBuffer.SampleRate)
+                : 0;
+            var volume = double.IsFinite(track.Volume) ? (float)Math.Clamp(track.Volume, 0, 1) : 1f;
+            AddMusicTrack(musicTracks, bytes, track.Name, offset, volume);
+        }
+
+        return new AudioData(musicTracks.ToArray(), sounds.ToArray(),
             hitGroups.Values.OrderBy(hit => hit.TimeSamples).ToArray(), buses);
     }
 
+    private static void AddMusicTrack(List<ScheduledMusic> tracks, byte[]? bytes, string name,
+        long offsetSamples, float volume)
+    {
+        if (bytes is null)
+        {
+            return;
+        }
+
+        try
+        {
+            tracks.Add(new ScheduledMusic(AudioDecoder.Decode(bytes, name), offsetSamples, volume));
+        }
+        catch
+        {
+            // 单段音频损坏不应阻止主音乐与其它声部继续播放。
+        }
+    }
+
+    private static bool IsHitSoundMuted(ChartDocument document, int noteLayer) =>
+        noteLayer > 0 && noteLayer < document.MusicLayers.Count &&
+        (!document.MusicLayers[noteLayer].Visible || document.MusicLayers[noteLayer].MuteHitSound);
+
     private sealed record AudioData(
-        PcmAudioBuffer? Music,
-        long MusicOffsetSamples,
+        ScheduledMusic[] MusicTracks,
         PcmAudioBuffer[] Sounds,
         ScheduledHit[] Hits,
         LineAudioBus[] Buses);

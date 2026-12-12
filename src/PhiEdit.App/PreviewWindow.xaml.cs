@@ -21,6 +21,8 @@ public sealed partial class PreviewWindow : Window
     private readonly EditorSession _session;
     private bool _updatingSeek;
     private bool _audioLoaded;
+    private bool _closed;
+    private int _audioLoadRevision;
     private float _musicVolume = 0.75f;
     private float _hitVolume = 0.3f;
 
@@ -60,13 +62,24 @@ public sealed partial class PreviewWindow : Window
 
     private IPreviewTimeSource ActiveClock => _audioLoaded ? _audio : _clock;
 
+    public Task ReloadAudioAsync() => LoadAudioAsync();
+
     private async Task LoadAudioAsync()
     {
+        var revision = ++_audioLoadRevision;
+        var wasPlaying = ActiveClock.IsPlaying;
+        var position = ActiveClock.CurrentSeconds;
+        var rate = ActiveClock.Rate;
         try
         {
             await _audio.LoadAsync(_session, _session.Skins.Active);
             DispatcherQueue.TryEnqueue(() =>
             {
+                if (_closed || revision != _audioLoadRevision)
+                {
+                    return;
+                }
+
                 _audioLoaded = _audio.IsLoaded;
                 if (!_audioLoaded)
                 {
@@ -75,8 +88,12 @@ public sealed partial class PreviewWindow : Window
                 }
 
                 _audio.SetVolumes(_musicVolume, _hitVolume);
-                _audio.Rate = _clock.Rate;
-                _audio.Seek(_clock.CurrentSeconds);
+                _audio.Rate = rate;
+                _audio.Seek(position);
+                if (wasPlaying)
+                {
+                    _audio.Play();
+                }
                 PreviewSurface.Clock = _audio;
                 AudioStatus.Text = _audio.Status;
                 UpdateTimeReadout();
@@ -84,7 +101,13 @@ public sealed partial class PreviewWindow : Window
         }
         catch (Exception exception)
         {
-            DispatcherQueue.TryEnqueue(() => AudioStatus.Text = $"音频失败：{exception.Message}");
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (!_closed && revision == _audioLoadRevision)
+                {
+                    AudioStatus.Text = $"音频失败：{exception.Message}";
+                }
+            });
         }
     }
 
@@ -318,6 +341,8 @@ public sealed partial class PreviewWindow : Window
 
     private void OnClosed(object sender, WindowEventArgs args)
     {
+        _closed = true;
+        _audioLoadRevision++;
         _timer.Stop();
         _audio.Pause();
         _audio.Dispose();

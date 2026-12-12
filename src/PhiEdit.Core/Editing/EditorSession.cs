@@ -36,6 +36,15 @@ public sealed class EditorSession
     /// <summary>当前谱面同目录或 PEZ 包内的资源，用于背景与自定义线贴图。</summary>
     public ChartAssetStore Assets { get; set; } = new();
 
+    /// <summary>
+    /// 工程清单中的其他音频配置。音乐层按此列表的索引指派资源，
+    /// 播放时同时应用每段音频自己的偏移与音量。
+    /// </summary>
+    public List<OtherAudioTrack> OtherAudio { get; } = new();
+
+    /// <summary>工程是否启用其他音频；关闭时保留指派配置但不播放。</summary>
+    public bool OtherAudioEnabled { get; set; }
+
     /// <summary>每拍细分数：相邻整拍线之间的细线数量。</summary>
     public int Division { get; set; } = 4;
 
@@ -143,6 +152,9 @@ public sealed class EditorSession
     public void NotifyChanged() => Changed?.Invoke(this, EventArgs.Empty);
 }
 
+
+/// <summary>其他音频的资源名、偏移与音量；索引与 MusicLayer.MusicIndex 对应。</summary>
+public sealed record OtherAudioTrack(string Name, double OffsetMilliseconds, double Volume);
 
 /// <summary>剪贴板中的音符条目。</summary>
 public sealed class ClipboardNote

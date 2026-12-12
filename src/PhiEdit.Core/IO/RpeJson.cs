@@ -160,13 +160,20 @@ public static class RpeJson
             {
                 var area = new NoiseArea
                 {
+                    RawNode = JsonNode.Parse(element.GetRawText()) as JsonObject,
                     Name = GetString(element, "Name") ?? string.Empty,
+                    LayerId = GetString(element, "layerId"),
+                    EditorPositionX = TryGetFiniteDouble(element, "editorPositionX"),
                     BottomLeft = ReadPoint(element, "bottomLeft", path),
                     TopRight = ReadPoint(element, "topRight", path),
                     AppearTime = ReadBeat(element, "appearTime"),
                     DisappearTime = ReadBeat(element, "disappearTime"),
                     IsInvert = GetBool(element, "isInvert"),
                 };
+                if (area.DisappearTime.Value < area.AppearTime.Value)
+                {
+                    throw new InvalidDataException("消失拍不能早于出现拍");
+                }
                 if (element.TryGetProperty("activeIntervals", out var intervals) && intervals.ValueKind == JsonValueKind.Array)
                 {
                     foreach (var interval in intervals.EnumerateArray())
@@ -175,13 +182,19 @@ public static class RpeJson
                         {
                             continue;
                         }
+                        var start = ReadBeat(interval, "startTime");
+                        var end = ReadBeat(interval, "endTime");
+                        if (end.Value < start.Value)
+                        {
+                            warnings.Add($"{path}.activeIntervals 噪域区间终点早于起点，已跳过");
+                            continue;
+                        }
                         area.ActiveIntervals.Add(new NoiseInterval
                         {
-                            StartTime = ReadBeat(interval, "startTime"),
-                            EndTime = ReadBeat(interval, "endTime"),
-                            ReadyFlash = interval.TryGetProperty("readyFlash", out var flash) && flash.ValueKind == JsonValueKind.Number
-                                ? flash.GetDouble()
-                                : 0.5,
+                            RawNode = JsonNode.Parse(interval.GetRawText()) as JsonObject,
+                            StartTime = start,
+                            EndTime = end,
+                            ReadyFlash = ReadReadyFlash(interval),
                         });
                     }
                 }
@@ -194,7 +207,7 @@ public static class RpeJson
 
                 chart.BlockAreas.Add(area);
             }
-            catch (Exception exception) when (exception is JsonException or FormatException or InvalidOperationException or OverflowException)
+            catch (Exception exception) when (exception is JsonException or FormatException or InvalidOperationException or OverflowException or InvalidDataException)
             {
                 warnings.Add($"{path} 噪域无法识别，已跳过：{exception.Message}");
             }
@@ -204,17 +217,52 @@ public static class RpeJson
         {
             chart.IgnoreTripleInversion = GetBool(options, "ignoreTripleInversion");
         }
+        if (root.TryGetProperty("noiseAreaLayers", out var layers) && layers.ValueKind == JsonValueKind.Array)
+        {
+            chart.RpeVersion = Math.Max(chart.RpeVersion, 230);
+        }
         if (chart.BlockAreas.Count > 0)
         {
             chart.RpeVersion = Math.Max(chart.RpeVersion, 220);
         }
     }
 
+    private static double ReadReadyFlash(JsonElement interval)
+    {
+        if (interval.TryGetProperty("readyFlash", out var flash))
+        {
+            if (flash.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                return flash.GetBoolean() ? 0.5 : 0;
+            }
+            if (flash.ValueKind == JsonValueKind.Number && double.IsFinite(flash.GetDouble()))
+            {
+                return Math.Round(Math.Max(0, flash.GetDouble()) * 1000) / 1000;
+            }
+        }
+        return 0.5;
+    }
+
+    private static double? TryGetFiniteDouble(JsonElement element, string property) =>
+        element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Number && double.IsFinite(value.GetDouble())
+            ? value.GetDouble()
+            : null;
+
     private static NoisePoint ReadPoint(JsonElement element, string property, string path)
     {
-        if (element.TryGetProperty(property, out var point) && point.ValueKind == JsonValueKind.Object)
+        if (element.TryGetProperty(property, out var point))
         {
-            return new NoisePoint(GetDouble(point, "x"), GetDouble(point, "y"));
+            if (point.ValueKind != JsonValueKind.Object)
+            {
+                throw new InvalidDataException($"{property} 必须是坐标对象");
+            }
+            var x = GetDouble(point, "x", double.NaN);
+            var y = GetDouble(point, "y", double.NaN);
+            if (!double.IsFinite(x) || !double.IsFinite(y))
+            {
+                throw new InvalidDataException($"{property} 坐标无效");
+            }
+            return new NoisePoint(x, y);
         }
         return new NoisePoint(0, 0);
     }
@@ -235,44 +283,80 @@ public static class RpeJson
                 warnings.Add($"{eventPath} 噪域事件无法识别，已跳过");
                 continue;
             }
-            var item = new NoiseEvent
+            try
             {
-                StartTime = ReadBeat(element, "startTime"),
-                EndTime = ReadBeat(element, "endTime"),
-                Start = GetDouble(element, "start"),
-                End = GetDouble(element, "end"),
-                EasingType = (int)GetDouble(element, "easingType", 1),
-                EasingLeft = GetDouble(element, "easingLeft"),
-                EasingRight = GetDouble(element, "easingRight", 1),
-                Bezier = GetBool(element, "bezier"),
-            };
-            if (element.TryGetProperty("bezierPoints", out var points) && points.ValueKind == JsonValueKind.Array)
-            {
-                var values = points.EnumerateArray().Take(4).Select(item => item.ValueKind == JsonValueKind.Number ? item.GetDouble() : 0.0).ToArray();
-                if (values.Length == 4)
+                var item = new NoiseEvent
                 {
+                    RawNode = JsonNode.Parse(element.GetRawText()) as JsonObject,
+                    StartTime = ReadBeat(element, "startTime"),
+                    EndTime = ReadBeat(element, "endTime"),
+                    Start = GetDouble(element, "start", double.NaN),
+                    End = GetDouble(element, "end", double.NaN),
+                    EasingType = (int)GetDouble(element, "easingType", 1),
+                    Inst = ReadNoiseFlag(element, "inst"),
+                    LinkGroup = (int)GetDouble(element, "linkgroup"),
+                    EasingLeft = GetDouble(element, "easingLeft"),
+                    EasingRight = GetDouble(element, "easingRight", 1),
+                    Bezier = GetBool(element, "bezier"),
+                };
+                if (item.StartTime.Value > item.EndTime.Value || !double.IsFinite(item.Start) || !double.IsFinite(item.End))
+                {
+                    throw new InvalidDataException("时间或起止值无效");
+                }
+                if (item.EasingType is < 1 or > 29 || item.EasingLeft < 0 || item.EasingRight > 1 || item.EasingLeft >= item.EasingRight)
+                {
+                    throw new InvalidDataException("缓动参数无效");
+                }
+                if (element.TryGetProperty("bezierPoints", out var points) && points.ValueKind == JsonValueKind.Array)
+                {
+                    var values = points.EnumerateArray().Take(4)
+                        .Select(point => point.ValueKind == JsonValueKind.Number ? point.GetDouble() : double.NaN).ToArray();
+                    if (values.Length != 4 || values.Any(value => !double.IsFinite(value)) ||
+                        values[0] < 0 || values[0] > 1 || values[2] < 0 || values[2] > 1)
+                    {
+                        throw new InvalidDataException("贝塞尔控制点无效");
+                    }
                     item.BezierPoints = values;
                 }
+                if (anchored)
+                {
+                    if (element.TryGetProperty("anchor", out var anchor) && anchor.ValueKind == JsonValueKind.Object)
+                    {
+                        var anchorX = GetDouble(anchor, "x", double.NaN);
+                        var anchorY = GetDouble(anchor, "y", double.NaN);
+                        if (!double.IsFinite(anchorX) || !double.IsFinite(anchorY))
+                        {
+                            throw new InvalidDataException("锚点无效");
+                        }
+                        item.Anchor = new NoisePoint(anchorX, anchorY);
+                    }
+                    item.TransformStart = TryGetFiniteDouble(element, "transformStart");
+                    item.TransformEnd = TryGetFiniteDouble(element, "transformEnd");
+                    item.TransformStep = GetBool(element, "transformStep");
+                    if (item.TransformStep && item.StartTime.Value != item.EndTime.Value)
+                    {
+                        throw new InvalidDataException("瞬时变换的时间区间必须为零长度");
+                    }
+                }
+                target.Add(item);
             }
-            if (anchored)
+            catch (Exception exception) when (exception is JsonException or FormatException or InvalidOperationException or OverflowException or InvalidDataException)
             {
-                if (element.TryGetProperty("anchor", out var anchor) && anchor.ValueKind == JsonValueKind.Object)
-                {
-                    item.Anchor = new NoisePoint(GetDouble(anchor, "x"), GetDouble(anchor, "y"));
-                }
-                if (element.TryGetProperty("transformStart", out var transformStart) && transformStart.ValueKind == JsonValueKind.Number)
-                {
-                    item.TransformStart = transformStart.GetDouble();
-                }
-                if (element.TryGetProperty("transformEnd", out var transformEnd) && transformEnd.ValueKind == JsonValueKind.Number)
-                {
-                    item.TransformEnd = transformEnd.GetDouble();
-                }
-                item.TransformStep = GetBool(element, "transformStep");
+                warnings.Add($"{eventPath} 噪域事件无法识别，已跳过：{exception.Message}");
             }
-            target.Add(item);
         }
     }
+
+    private static int ReadNoiseFlag(JsonElement element, string property) =>
+        element.TryGetProperty(property, out var value)
+            ? value.ValueKind switch
+            {
+                JsonValueKind.True => 1,
+                JsonValueKind.False => 0,
+                JsonValueKind.Number when double.IsFinite(value.GetDouble()) => (int)value.GetDouble(),
+                _ => 0,
+            }
+            : 0;
 
     public static string Write(ChartDocument chart)
     {
@@ -325,13 +409,13 @@ public static class RpeJson
 
         // 噪域必须写出，否则保存后再打开会丢失（导入 .pez 的噪域无法保留）。
         root["blockAreaList"] = WriteNoiseAreas(chart.BlockAreas);
-        root["noiseAreaOptions"] = new JsonObject
+        var noiseOptions = root["noiseAreaOptions"]?.DeepClone() as JsonObject ?? new JsonObject();
+        noiseOptions["ignoreTripleInversion"] = chart.IgnoreTripleInversion;
+        root["noiseAreaOptions"] = noiseOptions;
+        var noiseVersion = root["noiseAreaLayers"] is JsonArray ? 230 : 220;
+        if (chart.BlockAreas.Count > 0 || root["noiseAreaLayers"] is not null)
         {
-            ["ignoreTripleInversion"] = chart.IgnoreTripleInversion,
-        };
-        if (chart.BlockAreas.Count > 0)
-        {
-            root["META"]!["RPEVersion"] = Math.Max(Math.Max(170, chart.RpeVersion), 220);
+            root["META"]!["RPEVersion"] = Math.Max(Math.Max(170, chart.RpeVersion), noiseVersion);
         }
         return root.ToJsonString(WriteOptions);
     }
@@ -341,25 +425,24 @@ public static class RpeJson
         var array = new JsonArray();
         foreach (var area in areas)
         {
-            var node = new JsonObject
-            {
-                ["Name"] = area.Name,
-                ["bottomLeft"] = new JsonObject { ["x"] = area.BottomLeft.X, ["y"] = area.BottomLeft.Y },
-                ["topRight"] = new JsonObject { ["x"] = area.TopRight.X, ["y"] = area.TopRight.Y },
-                ["appearTime"] = WriteBeat(area.AppearTime),
-                ["disappearTime"] = WriteBeat(area.DisappearTime),
-                ["isInvert"] = area.IsInvert,
-            };
+            var node = area.RawNode?.DeepClone() as JsonObject ?? new JsonObject();
+            node["Name"] = area.Name;
+            node["bottomLeft"] = new JsonObject { ["x"] = area.BottomLeft.X, ["y"] = area.BottomLeft.Y };
+            node["topRight"] = new JsonObject { ["x"] = area.TopRight.X, ["y"] = area.TopRight.Y };
+            node["appearTime"] = WriteBeat(area.AppearTime);
+            node["disappearTime"] = WriteBeat(area.DisappearTime);
+            node["isInvert"] = area.IsInvert;
+            if (area.LayerId is not null) node["layerId"] = area.LayerId;
+            if (area.EditorPositionX.HasValue) node["editorPositionX"] = area.EditorPositionX.Value;
 
             var intervals = new JsonArray();
             foreach (var interval in area.ActiveIntervals)
             {
-                intervals.Add(new JsonObject
-                {
-                    ["startTime"] = WriteBeat(interval.StartTime),
-                    ["endTime"] = WriteBeat(interval.EndTime),
-                    ["readyFlash"] = interval.ReadyFlash,
-                });
+                var intervalNode = interval.RawNode?.DeepClone() as JsonObject ?? new JsonObject();
+                intervalNode["startTime"] = WriteBeat(interval.StartTime);
+                intervalNode["endTime"] = WriteBeat(interval.EndTime);
+                intervalNode["readyFlash"] = interval.ReadyFlash;
+                intervals.Add(intervalNode);
             }
             node["activeIntervals"] = intervals;
 
@@ -378,18 +461,18 @@ public static class RpeJson
         var array = new JsonArray();
         foreach (var item in events)
         {
-            var node = new JsonObject
-            {
-                ["startTime"] = WriteBeat(item.StartTime),
-                ["endTime"] = WriteBeat(item.EndTime),
-                ["start"] = item.Start,
-                ["end"] = item.End,
-                ["easingType"] = item.EasingType,
-                ["easingLeft"] = item.EasingLeft,
-                ["easingRight"] = item.EasingRight,
-                ["bezier"] = item.Bezier,
-                ["bezierPoints"] = new JsonArray(item.BezierPoints.Select(p => (JsonNode?)JsonValue.Create(p)).ToArray()),
-            };
+            var node = item.RawNode?.DeepClone() as JsonObject ?? new JsonObject();
+            node["startTime"] = WriteBeat(item.StartTime);
+            node["endTime"] = WriteBeat(item.EndTime);
+            node["start"] = item.Start;
+            node["end"] = item.End;
+            node["easingType"] = item.EasingType;
+            node["inst"] = item.Inst;
+            node["linkgroup"] = item.LinkGroup;
+            node["easingLeft"] = item.EasingLeft;
+            node["easingRight"] = item.EasingRight;
+            node["bezier"] = item.Bezier;
+            node["bezierPoints"] = new JsonArray(item.BezierPoints.Select(p => (JsonNode?)JsonValue.Create(p)).ToArray());
             if (anchored)
             {
                 var anchor = item.Anchor ?? new NoisePoint(0, 0);

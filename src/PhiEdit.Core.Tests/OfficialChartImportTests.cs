@@ -157,6 +157,32 @@ public class OfficialChartImportTests
     }
 
     [Fact]
+    public void OfficialNoise_PreservesOriginalActivationRangeIncludingZeroLength()
+    {
+        var result = RpeJson.ReadWithWarnings("""
+        {
+          "formatVersion": 3, "offset": 0,
+          "judgeLineList": [{ "bpm": 120, "notesAbove": [{ "type": 1, "time": 0, "positionX": 0 }] }],
+          "blockAreaList": [{
+            "bottomLeftPercentage": { "x": 0.4, "y": 0.4 }, "topRightPercentage": { "x": 0.6, "y": 0.6 },
+            "appearTime": 1, "disappearTime": 2, "enableTime": 0.5, "disableTime": 1,
+            "moveEvents": [], "scaleEvents": [], "rotateEvents": []
+          }, {
+            "bottomLeftPercentage": { "x": 0.4, "y": 0.4 }, "topRightPercentage": { "x": 0.6, "y": 0.6 },
+            "appearTime": 1, "disappearTime": 2, "enableTime": 1, "disableTime": 1,
+            "moveEvents": [], "scaleEvents": [], "rotateEvents": []
+          }]
+        }
+        """);
+
+        Assert.Equal(2, result.Chart.BlockAreas.Count);
+        Assert.Equal(1, result.Chart.BlockAreas[0].ActiveIntervals[0].StartTime.Value, 6);
+        Assert.Equal(2, result.Chart.BlockAreas[0].ActiveIntervals[0].EndTime.Value, 6);
+        Assert.Equal(result.Chart.BlockAreas[1].ActiveIntervals[0].StartTime.Value,
+            result.Chart.BlockAreas[1].ActiveIntervals[0].EndTime.Value);
+    }
+
+    [Fact]
     public void OfficialNoise_SurvivesWriteAndReload()
     {
         const string json = """

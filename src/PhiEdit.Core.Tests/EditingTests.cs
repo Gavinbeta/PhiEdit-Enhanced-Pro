@@ -131,6 +131,57 @@ public class EditingTests
     }
 
     [Fact]
+    public void ReplaceNoteLayers_RemovingMiddleLayerReflowsNotesAndRestoresOnUndo()
+    {
+        var (session, editor) = CreateSession();
+        var document = session.Document;
+        document.AddNoteLayer();
+        document.AddNoteLayer();
+        var line = document.Lines[0];
+        line.Notes.Add(new Note { Layer = 0, StartBeat = Beat.Zero });
+        line.Notes.Add(new Note { Layer = 1, StartBeat = Beat.FromValue(1) });
+        line.Notes.Add(new Note { Layer = 2, StartBeat = Beat.FromValue(2) });
+
+        editor.ReplaceNoteLayers(new NoteLayer?[]
+        {
+            new() { Name = "主层", Visible = true },
+            null,
+            new() { Name = "末层", Visible = false },
+        });
+
+        Assert.Equal(new[] { 0, 0, 1 }, line.Notes.Select(note => note.Layer));
+        Assert.Equal(new[] { "主层", "末层" }, document.NoteLayers.Select(layer => layer.Name));
+
+        session.Undo.Undo();
+        Assert.Equal(3, document.NoteLayers.Count);
+        Assert.Equal(new[] { 0, 1, 2 }, line.Notes.Select(note => note.Layer));
+
+        session.Undo.Redo();
+        Assert.Equal(new[] { 0, 0, 1 }, line.Notes.Select(note => note.Layer));
+    }
+
+    [Fact]
+    public void ReplaceMusicLayers_ClonesInputAndIsUndoable()
+    {
+        var (session, editor) = CreateSession();
+        var replacement = new List<MusicLayer>
+        {
+            new() { Name = "主音乐", Visible = true },
+            new() { Name = "附加", MusicIndex = 0, MuteMusic = true },
+        };
+
+        editor.ReplaceMusicLayers(replacement);
+        replacement[1].Name = "外部修改";
+
+        Assert.Equal("附加", session.Document.MusicLayers[1].Name);
+        Assert.True(session.Document.MusicLayers[1].MuteMusic);
+        session.Undo.Undo();
+        Assert.Single(session.Document.MusicLayers);
+        session.Undo.Redo();
+        Assert.Equal(2, session.Document.MusicLayers.Count);
+    }
+
+    [Fact]
     public void UndoStack_ClearsRedoOnNewAction()
     {
         var (session, editor) = CreateSession();

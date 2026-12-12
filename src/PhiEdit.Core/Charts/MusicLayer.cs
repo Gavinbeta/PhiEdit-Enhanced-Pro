@@ -18,7 +18,10 @@ public sealed class MusicLayer
     /// <summary>该层音乐是否静音。</summary>
     public bool MuteMusic { get; set; }
 
-    /// <summary>该层打击音效是否静音。</summary>
+    /// <summary>
+    /// 该层打击音效是否静音。为兼容 1.19～1.20 的层模型，
+    /// 当前按相同索引的音符层匹配；后续若允许两层独立增删，应改为显式音符层关联。
+    /// </summary>
     public bool MuteHitSound { get; set; }
 
     /// <summary>该层是否启用。</summary>

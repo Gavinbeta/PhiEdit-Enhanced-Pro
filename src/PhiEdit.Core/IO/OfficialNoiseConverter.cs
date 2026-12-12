@@ -255,17 +255,20 @@ internal static class OfficialNoiseConverter
 
                 var appear = GetDouble(entry, "appearTime", 0);
                 var disappear = GetDouble(entry, "disappearTime", appear);
-                var enable = Math.Max(appear, GetDouble(entry, "enableTime", appear));
-                var disable = Math.Min(disappear, GetDouble(entry, "disableTime", disappear));
-                if (disable > enable)
+                var enable = GetDouble(entry, "enableTime", appear);
+                var disable = GetDouble(entry, "disableTime", disappear);
+                if (enable > disable)
                 {
-                    area.ActiveIntervals.Add(new NoiseInterval
-                    {
-                        StartTime = SecondsToBeat(enable, baseBpm, offset),
-                        EndTime = SecondsToBeat(disable, baseBpm, offset),
-                        ReadyFlash = 0.5,
-                    });
+                    throw new InvalidDataException("激活终点不能早于起点");
                 }
+                // 与 official-noise.mjs 一致：保留原始区间，由运行时按 appear/disappear 裁剪。
+                // 不在这里裁剪，否则保存再打开会永久丢失越界部分和零长度区间。
+                area.ActiveIntervals.Add(new NoiseInterval
+                {
+                    StartTime = SecondsToBeat(enable, baseBpm, offset),
+                    EndTime = SecondsToBeat(disable, baseBpm, offset),
+                    ReadyFlash = 0.5,
+                });
 
                 // moveEvents：endPosition 的 x/y。参考 ease 取 easeType ?? easeTypeX/easeTypeY ?? 0。
                 var moveX = Frames(entry, "moveEvents",
@@ -309,7 +312,7 @@ internal static class OfficialNoiseConverter
 
                 chart.BlockAreas.Add(area);
             }
-            catch (Exception exception) when (exception is KeyNotFoundException or JsonException or FormatException or InvalidOperationException)
+            catch (Exception exception) when (exception is KeyNotFoundException or JsonException or FormatException or InvalidOperationException or InvalidDataException)
             {
                 warnings.Add($"{path} 噪域无法识别，已跳过：{exception.Message}");
             }

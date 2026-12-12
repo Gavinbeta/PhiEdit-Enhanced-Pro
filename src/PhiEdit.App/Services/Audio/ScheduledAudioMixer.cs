@@ -59,6 +59,9 @@ public sealed class PcmSampleProvider : ISampleProvider
     }
 }
 
+/// <summary>一段背景音乐及其在谱面时间轴上的偏移和原始增益。</summary>
+public sealed record ScheduledMusic(PcmAudioBuffer Buffer, long OffsetSamples, float Gain);
+
 /// <summary>
 /// 用 NAudio 标准 MixingSampleProvider 混合背景与命中音。
 /// 命中音按参考 hitsounds.mjs 的前瞻窗口分组预混成单个音源，
@@ -72,12 +75,11 @@ public sealed class ScheduledAudioMixer : ISampleProvider
         new(WaveFormat.CreateIeeeFloatWaveFormat(PcmAudioBuffer.SampleRate, 2)) { ReadFully = true };
 
     private readonly List<PcmSampleProvider> _active = new();
-    private PcmAudioBuffer? _music;
+    private readonly List<PcmSampleProvider> _musicSources = new();
+    private ScheduledMusic[] _musicTracks = Array.Empty<ScheduledMusic>();
     private PcmAudioBuffer[] _sounds = Array.Empty<PcmAudioBuffer>();
     private ScheduledHit[] _hits = Array.Empty<ScheduledHit>();
     private LineAudioBus[] _buses = Array.Empty<LineAudioBus>();
-    private PcmSampleProvider? _musicSource;
-    private long _musicOffsetSamples;
     private long _position;
     private int _nextHit;
     private double _rate = 1;
@@ -89,34 +91,33 @@ public sealed class ScheduledAudioMixer : ISampleProvider
 
     public WaveFormat WaveFormat => _mixer.WaveFormat;
 
-    public bool IsLoaded => _music is not null || _sounds.Length > 0;
+    public bool IsLoaded => _musicTracks.Length > 0 || _sounds.Length > 0;
 
     public double PositionSeconds => _position / (double)PcmAudioBuffer.SampleRate;
 
-    public double DurationSeconds => _music is null
+    public double DurationSeconds => _musicTracks.Length == 0
         ? 0
-        : Math.Max(0, _music.DurationSeconds - _musicOffsetSamples / (double)PcmAudioBuffer.SampleRate);
+        : _musicTracks.Max(track => Math.Max(0,
+            track.Buffer.DurationSeconds - track.OffsetSamples / (double)PcmAudioBuffer.SampleRate));
 
     public void Configure(PcmAudioBuffer? music, long musicOffsetSamples, PcmAudioBuffer[] sounds,
+        ScheduledHit[] hits, LineAudioBus[] buses) =>
+        Configure(music is null ? Array.Empty<ScheduledMusic>() : new[] { new ScheduledMusic(music, musicOffsetSamples, 1) },
+            sounds, hits, buses);
+
+    public void Configure(IReadOnlyList<ScheduledMusic> musicTracks, PcmAudioBuffer[] sounds,
         ScheduledHit[] hits, LineAudioBus[] buses)
     {
         _mixer.RemoveAllMixerInputs();
         _active.Clear();
-        _music = music;
-        _musicOffsetSamples = musicOffsetSamples;
+        _musicSources.Clear();
+        _musicTracks = musicTracks.Where(track => track.Buffer.Frames > 0).ToArray();
         _sounds = sounds;
         _hits = hits.OrderBy(hit => hit.TimeSamples).ToArray();
         _buses = buses;
         _position = 0;
         _nextHit = 0;
-        _musicSource = music is null
-            ? null
-            : new PcmSampleProvider(music, (int)Math.Clamp(musicOffsetSamples, 0, music.Frames),
-                _musicVolume, (int)Math.Clamp(-_musicOffsetSamples, 0, int.MaxValue), _rate);
-        if (_musicSource is not null)
-        {
-            _mixer.AddMixerInput(_musicSource);
-        }
+        RebuildMusicSources();
     }
 
     public void Seek(double seconds)
@@ -125,22 +126,30 @@ public sealed class ScheduledAudioMixer : ISampleProvider
         _nextHit = LowerBound(_hits, _position);
         _active.Clear();
         _mixer.RemoveAllMixerInputs();
-        if (_music is not null)
+        _musicSources.Clear();
+        RebuildMusicSources();
+    }
+
+    private void RebuildMusicSources()
+    {
+        foreach (var track in _musicTracks)
         {
-            var sourceFrame = _position + _musicOffsetSamples;
-            var offset = (int)Math.Clamp(sourceFrame, 0, _music.Frames);
+            var sourceFrame = _position + track.OffsetSamples;
+            var offset = (int)Math.Clamp(sourceFrame, 0, track.Buffer.Frames);
             var delay = (int)Math.Clamp(-sourceFrame, 0, int.MaxValue);
-            _musicSource = new PcmSampleProvider(_music, offset, _musicVolume, delay, _rate);
-            _mixer.AddMixerInput(_musicSource);
+            var source = new PcmSampleProvider(track.Buffer, offset,
+                _musicVolume * Math.Clamp(track.Gain, 0, 1), delay, _rate);
+            _musicSources.Add(source);
+            _mixer.AddMixerInput(source);
         }
     }
 
     public void SetRate(double rate)
     {
         _rate = rate is > 0 and < 100 ? rate : 1;
-        if (_musicSource is not null)
+        foreach (var source in _musicSources)
         {
-            _musicSource.Step = _rate;
+            source.Step = _rate;
         }
 
         // 已预混但尚未播完的命中音声部也跟随倍速，避免临时变速后仍按原速播放。
@@ -154,9 +163,9 @@ public sealed class ScheduledAudioMixer : ISampleProvider
     {
         _musicVolume = Math.Clamp(musicVolume, 0, 1);
         _hitVolume = Math.Clamp(hitVolume, 0, 1);
-        if (_musicSource is not null)
+        for (var index = 0; index < _musicSources.Count; index++)
         {
-            _musicSource.Gain = _musicVolume;
+            _musicSources[index].Gain = _musicVolume * Math.Clamp(_musicTracks[index].Gain, 0, 1);
         }
     }
 

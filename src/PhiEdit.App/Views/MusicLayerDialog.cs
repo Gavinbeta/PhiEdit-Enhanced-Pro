@@ -155,6 +155,12 @@ public static class MusicLayerDialog
         });
         if (!isFirst)
         {
+            if (edit.MusicIndex.HasValue &&
+                (edit.MusicIndex.Value < 0 || edit.MusicIndex.Value >= musicNames.Count))
+            {
+                edit.MusicIndex = null;
+            }
+
             var combo = new ComboBox
             {
                 MinWidth = 150,

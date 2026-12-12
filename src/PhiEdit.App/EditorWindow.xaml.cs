@@ -63,6 +63,17 @@ public sealed partial class EditorWindow : Window
             ShowHitEffects = false,
         };
 
+        // 工作区实时预览栏位：完整预览（含背景图），仅在某栏位选为"实时预览"时显示。
+        WorkspacePreview.Session = _session;
+        WorkspacePreview.Clock = _embeddedClock;
+        WorkspacePreview.Options = new PreviewRenderOptions
+        {
+            ShowGameUi = true,
+            ShowLineNumbers = false,
+            ShowLineDirection = false,
+            ShowHitEffects = true,
+        };
+
         EditorCanvas.SkinLoadFailed += (_, message) => StatusReadout.Text = message;
         EditorCanvas.SelectionChanged += (_, _) => OnSelectionChanged();
         _session.Viewport.ViewChanged += (_, _) => OnViewChanged();
@@ -136,6 +147,9 @@ public sealed partial class EditorWindow : Window
         ChartBackgroundPreview.ReleaseResources();
         ChartBackgroundPreview.Session = null;
         ChartBackgroundPreview.Clock = null;
+        WorkspacePreview.ReleaseResources();
+        WorkspacePreview.Session = null;
+        WorkspacePreview.Clock = null;
         EditorCanvas.Session = null;
         EditorCanvas.Editor = null;
         if (_currentFilePath is not null)
@@ -595,6 +609,8 @@ public sealed partial class EditorWindow : Window
     {
         // 左右半区现在由同一块画布按 SplitRatio 绘制，不再依赖两列布局。
         EditorCanvas.SplitRatio = _editorSplitRatio;
+        // 预览栏位宽度随分隔条变化，需重算定位。
+        ApplyViewRendering();
 
         if (WorkspaceArea.ColumnDefinitions.Count >= 3)
         {
@@ -862,6 +878,8 @@ public sealed partial class EditorWindow : Window
     {
         _session.Document = new ChartDocument();
         _session.Assets = new ChartAssetStore();
+        _session.OtherAudio.Clear();
+        _session.OtherAudioEnabled = false;
         _session.Document.AddLine();
         _session.CurrentLineIndex = 0;
         if (_currentFilePath is not null)
@@ -2061,6 +2079,8 @@ public sealed partial class EditorWindow : Window
             string text;
             var projectWarnings = new List<string>();
             ChartReadResult? chartResult = null;
+            var otherAudio = new List<OtherAudioTrack>();
+            var otherAudioEnabled = false;
             var extension = Path.GetExtension(path).ToLowerInvariant();
             if (extension == ProjectStore.Extension)
             {
@@ -2075,6 +2095,11 @@ public sealed partial class EditorWindow : Window
                 }
 
                 // 其他音频：启用时校验数量是否与清单记录一致。
+                otherAudioEnabled = project.Manifest.UseOtherAudio;
+                otherAudio.AddRange(project.Manifest.OtherAudio.Select(track => new OtherAudioTrack(
+                    track.Name,
+                    double.IsFinite(track.OffsetMilliseconds) ? track.OffsetMilliseconds : 0,
+                    double.IsFinite(track.Volume) ? Math.Clamp(track.Volume, 0, 1) : 1)));
                 if (project.Manifest.UseOtherAudio)
                 {
                     var actual = project.Assets.Names.Count(name =>
@@ -2200,6 +2225,9 @@ public sealed partial class EditorWindow : Window
 
             _session.Document = document;
             _session.Assets = assets;
+            _session.OtherAudio.Clear();
+            _session.OtherAudio.AddRange(otherAudio);
+            _session.OtherAudioEnabled = otherAudioEnabled;
             _session.CurrentLineIndex = 0;
             _session.Undo.Clear();
             _session.ClearSelection();

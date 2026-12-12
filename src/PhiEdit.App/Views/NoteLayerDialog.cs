@@ -13,15 +13,18 @@ public static class NoteLayerDialog
 {
     private sealed class LayerEdit
     {
+        public int? OriginalIndex { get; init; }
         public string Name { get; set; } = string.Empty;
         public bool Visible { get; set; } = true;
     }
 
-    /// <summary>创建弹窗。onCommit 接收提交后的音符层集合。</summary>
-    public static ContentDialog Create(ChartDocument document, Action<List<NoteLayer>> onCommit)
+    /// <summary>创建弹窗。onCommit 的 null 槽位表示删除对应旧层，末尾追加为新层。</summary>
+    public static ContentDialog Create(ChartDocument document, Action<IReadOnlyList<NoteLayer?>> onCommit)
     {
-        var edits = document.NoteLayers.Select(layer => new LayerEdit
+        var originalCount = document.NoteLayers.Count;
+        var edits = document.NoteLayers.Select((layer, index) => new LayerEdit
         {
+            OriginalIndex = index,
             Name = layer.Name,
             Visible = layer.Visible,
         }).ToList();
@@ -70,14 +73,27 @@ public static class NoteLayerDialog
         };
         dialog.PrimaryButtonClick += (_, _) =>
         {
-            var result = edits.Select(edit => new NoteLayer
+            var result = new List<NoteLayer?>(originalCount);
+            for (var index = 0; index < originalCount; index++)
             {
-                Name = edit.Name.Trim(),
-                Visible = edit.Visible,
-            }).ToList();
-            if (result.Count == 0)
+                result.Add(null);
+            }
+
+            foreach (var edit in edits)
             {
-                result.Add(new NoteLayer { Name = "默认", Visible = true });
+                var layer = new NoteLayer
+                {
+                    Name = edit.Name.Trim(),
+                    Visible = edit.Visible,
+                };
+                if (edit.OriginalIndex.HasValue)
+                {
+                    result[edit.OriginalIndex.Value] = layer;
+                }
+                else
+                {
+                    result.Add(layer);
+                }
             }
             onCommit(result);
         };

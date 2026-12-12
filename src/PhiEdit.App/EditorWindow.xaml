@@ -178,7 +178,7 @@
                             <ComboBox x:Name="WorkspaceLeftBox" Width="110" SelectionChanged="OnWorkspaceLeftChanged">
                               <ComboBoxItem Content="音符" />
                               <ComboBoxItem Content="判定线事件" />
-                              <ComboBoxItem Content="噪域" />
+                              <ComboBoxItem Content="实时预览" />
                               <ComboBoxItem Content="音乐" />
                             </ComboBox>
                           </StackPanel>
@@ -187,7 +187,7 @@
                             <ComboBox x:Name="WorkspaceRightBox" Width="110" SelectionChanged="OnWorkspaceRightChanged">
                               <ComboBoxItem Content="音符" />
                               <ComboBoxItem Content="判定线事件" />
-                              <ComboBoxItem Content="噪域" />
+                              <ComboBoxItem Content="实时预览" />
                               <ComboBoxItem Content="音乐" />
                             </ComboBox>
                           </StackPanel>
@@ -196,7 +196,7 @@
                             <ComboBox x:Name="WorkspaceSingleBox" Width="110" SelectionChanged="OnWorkspaceSingleChanged">
                               <ComboBoxItem Content="音符" />
                               <ComboBoxItem Content="判定线事件" />
-                              <ComboBoxItem Content="噪域" />
+                              <ComboBoxItem Content="实时预览" />
                               <ComboBoxItem Content="音乐" />
                             </ComboBox>
                           </StackPanel>
@@ -337,7 +337,7 @@
                           </ToggleButton>
                           <StackPanel Spacing="2">
                             <TextBlock Text="亮度" Style="{StaticResource RibbonFieldLabelStyle}" />
-                            <Slider x:Name="PreviewBrightnessSlider" Width="140" Minimum="0" Maximum="100" ValueChanged="OnPreviewBrightnessChanged" />
+                            <Slider x:Name="PreviewBrightnessSlider" Width="140" Minimum="0" Maximum="100" ValueChanged="OnPreviewBrightnessChanged" IsEnabled="False" />
                           </StackPanel>
                         </StackPanel>
                         <TextBlock Text="实时预览" Style="{StaticResource RibbonGroupLabelStyle}" />
@@ -347,7 +347,7 @@
                     <Border BorderThickness="0">
                       <StackPanel Spacing="4">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
-                          <ToggleButton x:Name="ShowBackgroundToggle" Style="{StaticResource RibbonToggleButtonStyle}" Click="OnShowBackgroundToggled" ToolTipService.ToolTip="工作区后方显示谱面背景">
+                          <ToggleButton x:Name="ShowBackgroundToggle" Style="{StaticResource RibbonToggleButtonStyle}" Click="OnShowBackgroundToggled" ToolTipService.ToolTip="控制实时预览亮度（含工作区预览栏位）">
                             <StackPanel Spacing="2" HorizontalAlignment="Center">
                               <FontIcon Glyph="&#xE7B3;" FontSize="18" HorizontalAlignment="Center" />
                               <TextBlock Text="背景" FontSize="11" />
@@ -416,6 +416,8 @@
                 <controls:PreviewCanvas x:Name="ChartBackgroundPreview" />
                 <controls:PreviewCanvas x:Name="EmbeddedPreview" />
                 <controls:EditorCanvas x:Name="EditorCanvas" TransparentBackground="True" />
+                <!-- 实时预览作为工作区栏位时叠在对应半区，未使用时折叠。 -->
+                <controls:PreviewCanvas x:Name="WorkspacePreview" Visibility="Collapsed" HorizontalAlignment="Left" />
                 <controls:ThinSplitter x:Name="EditorSplitter" Width="6" HorizontalAlignment="Center"
                                        VerticalAlignment="Stretch" />
             </Grid>

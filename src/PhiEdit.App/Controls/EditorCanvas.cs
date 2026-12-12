@@ -220,6 +220,34 @@ public sealed class EditorCanvas : UserControl
         return (split, leftWidth, rightLeft, Math.Max(80, width - rightLeft));
     }
 
+    private (WorkspaceContent Content, double Left, double Width) RegionAt(double x, double width)
+    {
+        var workspace = Workspace ?? new WorkspaceLayout();
+        var layout = Layout(width);
+        if (!workspace.IsDual)
+        {
+            return (workspace.Single, 0, width);
+        }
+
+        return x <= layout.LeftWidth
+            ? (workspace.Left, 0, layout.LeftWidth)
+            : (workspace.Right, layout.RightLeft, layout.RightWidth);
+    }
+
+    private (WorkspaceContent Content, double Left, double Width) RegionFor(WorkspaceContent content, double width)
+    {
+        var workspace = Workspace ?? new WorkspaceLayout();
+        var layout = Layout(width);
+        if (!workspace.IsDual)
+        {
+            return (workspace.Single, 0, width);
+        }
+
+        return content == workspace.Left
+            ? (content, 0, layout.LeftWidth)
+            : (content, layout.RightLeft, layout.RightWidth);
+    }
+
     private void OnDraw(CanvasControl sender, CanvasDrawEventArgs args)
     {
         var session = _session;
@@ -259,8 +287,8 @@ public sealed class EditorCanvas : UserControl
 
         var playheadY = viewport.PlayheadY;
         var workspace = Workspace ?? new WorkspaceLayout();
-        viewport.NoteWidth = Math.Max(80,
-            (workspace.IsDual ? layout.LeftWidth : width) - Palette.GridInsetX * 2);
+        var noteRegion = RegionFor(WorkspaceContent.Notes, width);
+        viewport.NoteWidth = Math.Max(80, noteRegion.Width - Palette.GridInsetX * 2);
 
         if (workspace.IsDual)
         {
@@ -280,72 +308,46 @@ public sealed class EditorCanvas : UserControl
         DrawMarquee(drawing);
     }
 
-    /// <summary>按工作区内容绘制一个栏位。</summary>
+    /// <summary>
+    /// 按工作区内容绘制一个栏位。网格必须跟随栏位内容——音符区画竖线网格，
+    /// 事件区只画横向时间网格，音乐/预览区不画网格（预览区由下方独立画布呈现）。
+    /// </summary>
     private void DrawRegion(CanvasDrawingSession drawing, EditorSession session, EditViewport viewport,
         WorkspaceContent content, double left, double regionWidth, double height, double playheadY,
         double gridLabelRight, int gridCount)
     {
-        if (ShowHorizontalGrid)
-        {
-            DrawTimeGrid(drawing, session, viewport, left, regionWidth, playheadY, gridLabelRight);
-        }
-        if (ShowVerticalGrid)
-        {
-            DrawVerticalGrid(drawing, gridCount, left, regionWidth, playheadY);
-        }
         switch (content)
         {
+            case WorkspaceContent.Preview:
+                // 预览栏位：画全黑底，真实预览由叠在上层的 WorkspacePreview 画布呈现。
+                drawing.FillRectangle(new Rect(left, 0, regionWidth, height),
+                    Windows.UI.Color.FromArgb(255, 0, 0, 0));
+                break;
+            case WorkspaceContent.Music:
+                DrawMusicLayers(drawing, session, left, regionWidth, height);
+                break;
             case WorkspaceContent.Events:
+                if (ShowHorizontalGrid)
+                {
+                    DrawTimeGrid(drawing, session, viewport, left, regionWidth, playheadY, gridLabelRight);
+                }
                 DrawEvents(drawing, session, viewport, left, regionWidth, height);
                 DrawPendingEvent(drawing, session, viewport, left, regionWidth, height);
                 DrawHeader(drawing, left, regionWidth);
                 DrawEventValues(drawing, session, left, regionWidth, playheadY);
                 break;
-            case WorkspaceContent.Noise:
-                DrawNoiseRegions(drawing, session, viewport, left, regionWidth, height);
-                break;
-            case WorkspaceContent.Music:
-                DrawMusicLayers(drawing, session, left, regionWidth, height);
-                break;
-            default:
+            default: // Notes
+                if (ShowHorizontalGrid)
+                {
+                    DrawTimeGrid(drawing, session, viewport, left, regionWidth, playheadY, gridLabelRight);
+                }
+                if (ShowVerticalGrid)
+                {
+                    DrawVerticalGrid(drawing, gridCount, left, regionWidth, playheadY);
+                }
                 DrawNotes(drawing, session, viewport, left, regionWidth, height);
                 DrawPendingHold(drawing, session, viewport, left, regionWidth, height);
                 break;
-        }
-    }
-
-    /// <summary>噪域区：按出现/消失拍画时间条，标示每个噪域的存活区间。</summary>
-    private void DrawNoiseRegions(CanvasDrawingSession drawing, EditorSession session, EditViewport viewport,
-        double left, double regionWidth, double height)
-    {
-        var areas = session.Document.BlockAreas;
-        if (areas.Count == 0)
-        {
-            return;
-        }
-        var inset = Palette.GridInsetX;
-        var x0 = (float)(left + inset);
-        var barWidth = (float)Math.Max(1, regionWidth - inset * 2);
-        for (var index = 0; index < areas.Count; index++)
-        {
-            var area = areas[index];
-            var startY = viewport.YAtBeat(area.AppearTime.Value);
-            var endY = viewport.YAtBeat(area.DisappearTime.Value);
-            var top = (float)Math.Min(startY, endY);
-            var bottom = (float)Math.Max(startY, endY);
-            if (bottom < -40 || top > height + 40)
-            {
-                continue;
-            }
-            var color = area.IsInvert ? Palette.NoteFlick : Palette.NoteTap;
-            drawing.FillRectangle(new Rect(x0, top, barWidth, Math.Max(2, bottom - top)),
-                Windows.UI.Color.FromArgb(64, color.R, color.G, color.B));
-            drawing.DrawRectangle(new Rect(x0, top, barWidth, Math.Max(2, bottom - top)),
-                Windows.UI.Color.FromArgb(200, color.R, color.G, color.B));
-            var label = string.IsNullOrWhiteSpace(area.Name) ? $"噪域 {index + 1}" : area.Name;
-            var labelFormat = CanvasExtensions.TextFormat(12f);
-            drawing.DrawText(label, new Vector2(x0 + 6, Math.Max(0, top) + 2),
-                Palette.EventHeaderText.ToWinColor(), labelFormat);
         }
     }
 
@@ -806,23 +808,24 @@ public sealed class EditorCanvas : UserControl
 
         var point = e.GetCurrentPoint(_canvas).Position;
         _lastPointerPosition = point;
-        var layout = Layout(_canvas.ActualWidth);
         _pressX = point.X;
         _pressY = point.Y;
 
-        if (point.X <= layout.LeftWidth)
+        var region = RegionAt(point.X, _canvas.ActualWidth);
+        switch (region.Content)
         {
-            BeginNoteInteraction(point, e);
-        }
-        else if (point.X >= layout.RightLeft)
-        {
-            BeginEventInteraction(point, e, layout);
+            case WorkspaceContent.Notes:
+                BeginNoteInteraction(point, e, region.Left, region.Width);
+                break;
+            case WorkspaceContent.Events:
+                BeginEventInteraction(point, e, region.Left, region.Width);
+                break;
         }
 
         e.Handled = true;
     }
 
-    private void BeginNoteInteraction(Point point, PointerRoutedEventArgs e)
+    private void BeginNoteInteraction(Point point, PointerRoutedEventArgs e, double left, double width)
     {
         if (_session is null)
         {
@@ -831,7 +834,7 @@ public sealed class EditorCanvas : UserControl
 
         var ctrl = e.KeyModifiers.HasFlag(Windows.System.VirtualKeyModifiers.Control);
         var shift = e.KeyModifiers.HasFlag(Windows.System.VirtualKeyModifiers.Shift);
-        var hit = HitTestNote(point.X, point.Y);
+        var hit = HitTestNote(point.X - left, point.Y, width);
 
         if (hit is not null)
         {
@@ -861,7 +864,7 @@ public sealed class EditorCanvas : UserControl
             CaptureNoteOrigins();
             _notePointerBeat = SnapBeat(_session.Viewport.BeatAtY(point.Y));
             _notePointerStageX = SnapX(_session.Viewport.PixelToStageX(
-                ClampNotePixel(point.X, Layout(_canvas.ActualWidth).LeftWidth) - Palette.GridInsetX));
+                ClampNotePixel(point.X - left, width) - Palette.GridInsetX));
             _canvas.CapturePointer(e.Pointer);
             return;
         }
@@ -880,8 +883,7 @@ public sealed class EditorCanvas : UserControl
         _canvas.CapturePointer(e.Pointer);
     }
 
-    private void BeginEventInteraction(Point point, PointerRoutedEventArgs e,
-        (double Split, double LeftWidth, double RightLeft, double RightWidth) layout)
+    private void BeginEventInteraction(Point point, PointerRoutedEventArgs e, double left, double width)
     {
         if (_session is null)
         {
@@ -890,7 +892,7 @@ public sealed class EditorCanvas : UserControl
 
         var ctrl = e.KeyModifiers.HasFlag(Windows.System.VirtualKeyModifiers.Control);
         var shift = e.KeyModifiers.HasFlag(Windows.System.VirtualKeyModifiers.Shift);
-        var hit = HitTestEvent(point.X - layout.RightLeft, point.Y, layout.RightWidth);
+        var hit = HitTestEvent(point.X - left, point.Y, width);
 
         if (hit is not null)
         {
@@ -987,7 +989,7 @@ public sealed class EditorCanvas : UserControl
 
         var viewport = _session.Viewport;
         var beat = SnapBeat(viewport.BeatAtY(position.Y));
-        var leftWidth = Layout(_canvas.ActualWidth).LeftWidth;
+        var noteRegion = RegionFor(WorkspaceContent.Notes, _canvas.ActualWidth);
 
         if (_dragNote is not null)
         {
@@ -998,7 +1000,7 @@ public sealed class EditorCanvas : UserControl
             }
 
             // 以按下点为起点计算位移，保持鼠标与物件的相对位置不变。
-            var clampedX = ClampNotePixel(position.X, leftWidth);
+            var clampedX = ClampNotePixel(position.X - noteRegion.Left, noteRegion.Width);
             var stageX = SnapX(viewport.PixelToStageX(clampedX - Palette.GridInsetX));
             var deltaBeat = beat - _notePointerBeat;
             var deltaX = stageX - _notePointerStageX;
@@ -1197,9 +1199,10 @@ public sealed class EditorCanvas : UserControl
                 _session.SelectedNotes.Clear();
             }
 
+            var noteRegion = RegionFor(WorkspaceContent.Notes, _canvas.ActualWidth);
             foreach (var note in _session.CurrentLine.Notes)
             {
-                var x = Palette.GridInsetX + viewport.StageXToPixel(note.PositionX);
+                var x = noteRegion.Left + Palette.GridInsetX + viewport.StageXToPixel(note.PositionX);
                 var y = viewport.YAtBeat(note.StartBeat.Value);
                 if (x >= left && x <= right && y >= top && y <= bottom)
                 {
@@ -1248,15 +1251,16 @@ public sealed class EditorCanvas : UserControl
             return "没有可编辑的判定线";
         }
 
-        var leftWidth = Layout(_canvas.ActualWidth).LeftWidth;
-        if (_lastPointerPosition.X > leftWidth)
+        var region = RegionAt(_lastPointerPosition.X, _canvas.ActualWidth);
+        if (region.Content != WorkspaceContent.Notes)
         {
             return "指针不在音符区";
         }
 
         var viewport = _session.Viewport;
         var beat = SnapBeat(viewport.BeatAtY(_lastPointerPosition.Y));
-        var stageX = SnapX(viewport.PixelToStageX(ClampNotePixel(_lastPointerPosition.X, leftWidth) - Palette.GridInsetX));
+        var stageX = SnapX(viewport.PixelToStageX(
+            ClampNotePixel(_lastPointerPosition.X - region.Left, region.Width) - Palette.GridInsetX));
         var note = _editor.PlaceNote(_session.CurrentLine, type, Beat.FromValue(beat), stageX, layer: _session.CurrentNoteLayer);
         _session.SelectedNotes.Clear();
         _session.SelectedNotes.Add(note);
@@ -1275,29 +1279,29 @@ public sealed class EditorCanvas : UserControl
             return "没有可编辑的判定线";
         }
 
-        var layout = Layout(_canvas.ActualWidth);
+        var region = RegionAt(_lastPointerPosition.X, _canvas.ActualWidth);
         var viewport = _session.Viewport;
         var beat = SnapBeat(viewport.BeatAtY(_lastPointerPosition.Y));
 
         if (_pendingPlacement == PendingPlacement.None)
         {
-            if (_lastPointerPosition.X <= layout.LeftWidth)
+            if (region.Content == WorkspaceContent.Notes)
             {
                 _pendingPlacement = PendingPlacement.Hold;
                 _pendingStartBeat = beat;
                 _pendingStageX = SnapX(viewport.PixelToStageX(
-                    ClampNotePixel(_lastPointerPosition.X, layout.LeftWidth) - Palette.GridInsetX));
+                    ClampNotePixel(_lastPointerPosition.X - region.Left, region.Width) - Palette.GridInsetX));
                 Invalidate();
                 return "Hold 起点已设置，移动鼠标后再次按 R 确定终点";
             }
 
-            if (_lastPointerPosition.X < layout.RightLeft)
+            if (region.Content != WorkspaceContent.Events)
             {
                 return "指针不在编辑区内";
             }
 
-            var channelWidth = ChannelWidth(layout.RightWidth);
-            var channel = (int)((_lastPointerPosition.X - layout.RightLeft - Palette.GridInsetX) / Math.Max(1, channelWidth));
+            var channelWidth = ChannelWidth(region.Width);
+            var channel = (int)((_lastPointerPosition.X - region.Left - Palette.GridInsetX) / Math.Max(1, channelWidth));
             if (channel < 0 || channel >= ActiveTracks.Count)
             {
                 return "指针不在事件轨道内";
@@ -1413,14 +1417,14 @@ public sealed class EditorCanvas : UserControl
         }
 
         var position = e.GetPosition(_canvas);
-        var layout = Layout(_canvas.ActualWidth);
-        if (position.X < layout.RightLeft)
+        var region = RegionAt(position.X, _canvas.ActualWidth);
+        if (region.Content != WorkspaceContent.Events)
         {
             return;
         }
 
-        var channelWidth = ChannelWidth(layout.RightWidth);
-        var gridLeft = layout.RightLeft + Palette.GridInsetX;
+        var channelWidth = ChannelWidth(region.Width);
+        var gridLeft = region.Left + Palette.GridInsetX;
         var channel = (int)((position.X - gridLeft) / Math.Max(1, channelWidth));
         if (channel < 0 || channel >= ActiveTracks.Count)
         {
@@ -1436,7 +1440,7 @@ public sealed class EditorCanvas : UserControl
         RaiseSelectionChanged();
     }
 
-    private Note? HitTestNote(double x, double y)
+    private Note? HitTestNote(double x, double y, double width)
     {
         if (_session?.CurrentLine is null)
         {
@@ -1444,9 +1448,14 @@ public sealed class EditorCanvas : UserControl
         }
 
         var viewport = _session.Viewport;
-        var scale = NoteScale(Layout(_canvas.ActualWidth).LeftWidth);
+        var scale = NoteScale(width);
         foreach (var note in _session.CurrentLine.Notes)
         {
+            if (!_session.Document.IsLayerVisible(note.Layer))
+            {
+                continue;
+            }
+
             var noteY = viewport.YAtBeat(note.StartBeat.Value);
             var endY = viewport.YAtBeat(note.EndBeat.Value);
             var noteX = Palette.GridInsetX + viewport.StageXToPixel(note.PositionX);

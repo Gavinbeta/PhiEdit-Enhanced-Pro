@@ -1,19 +1,19 @@
 namespace PhiEdit.Core.Charts;
 
-/// <summary>工作区栏位可展示的内容。</summary>
+/// <summary>工作区栏位可展示的内容。数值显式固定，避免增删项导致旧视图状态错位。</summary>
 public enum WorkspaceContent
 {
     /// <summary>音符编辑区。</summary>
-    Notes,
+    Notes = 0,
 
     /// <summary>判定线事件编辑区。</summary>
-    Events,
+    Events = 1,
 
-    /// <summary>噪域编辑区。</summary>
-    Noise,
+    /// <summary>实时预览区（可放左区或右区）。旧版本此处为噪域编辑区，现已完整删除。</summary>
+    Preview = 2,
 
     /// <summary>音乐控制区。</summary>
-    Music,
+    Music = 3,
 }
 
 /// <summary>

@@ -933,18 +933,13 @@ public sealed partial class LandingPage : UserControl
             },
             new SettingSpec
             {
-                Key = "editor.preview-brightness", Title = "实时预览亮度",
-                Kind = SettingKind.Slider, SliderMin = 0, SliderMax = 100, SliderDefault = 50,
-                DependsOnKey = "editor.show-preview", DependsOnValue = "开",
-            },
-            new SettingSpec
-            {
                 Key = "editor.show-background", Title = "工作区后方显示谱面背景",
                 Kind = SettingKind.Toggle, Default = "开",
             },
             new SettingSpec
             {
                 Key = "editor.background-brightness", Title = "背景亮度",
+                Description = "控制实时预览的亮度，包括作为工作区栏位显示的预览。",
                 Kind = SettingKind.Slider, SliderMin = 0, SliderMax = 100, SliderDefault = 50,
                 DependsOnKey = "editor.show-background", DependsOnValue = "开",
             },

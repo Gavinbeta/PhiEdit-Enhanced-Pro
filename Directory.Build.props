@@ -9,7 +9,8 @@
     <Product>PhiEdit Enhanced Pro</Product>
     <Company>PhiEdit Enhanced Pro Project</Company>
     <Copyright>Copyright (c) PhiEdit Enhanced Pro Project</Copyright>
-    <Version>0.1.0</Version>
+    <Version>1.21.1</Version>
+    <AssemblyInformationalVersion>1.21.1</AssemblyInformationalVersion>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
 

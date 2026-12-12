@@ -197,6 +197,44 @@ public class ProjectStoreTests
     }
 
     [Fact]
+    public void Open_MigratesLegacyNoteLayerMusicSettingsWithoutLoss()
+    {
+        using var stream = new MemoryStream();
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            Write(zip, ProjectStore.ManifestName, """
+                {
+                  "Version": 2,
+                  "Name": "旧工程",
+                  "NoteLayers": [
+                    { "Name": "主层", "Visible": true },
+                    { "Name": "附加层", "Visible": false, "MusicIndex": 0, "MuteMusic": true, "MuteHitSound": true },
+                    { "Name": "噪域", "Visible": true, "IsNoiseLayer": true }
+                  ]
+                }
+                """);
+            Write(zip, ProjectStore.ChartName, "{}");
+        }
+
+        var project = ProjectStore.Open(stream.ToArray());
+
+        Assert.Equal(ProjectStore.ManifestVersion, project.Manifest.Version);
+        Assert.Equal(new[] { "主层", "附加层" }, project.Manifest.NoteLayers.Select(layer => layer.Name));
+        Assert.False(project.Manifest.NoteLayers[1].Visible);
+        Assert.Equal(2, project.Manifest.MusicLayers.Count);
+        Assert.Null(project.Manifest.MusicLayers[0].MusicIndex);
+        Assert.Equal(0, project.Manifest.MusicLayers[1].MusicIndex);
+        Assert.True(project.Manifest.MusicLayers[1].MuteMusic);
+        Assert.True(project.Manifest.MusicLayers[1].MuteHitSound);
+        Assert.False(project.Manifest.MusicLayers[1].Visible);
+
+        var reopened = ProjectStore.Open(ProjectStore.ToBytes(project));
+        Assert.Equal(2, reopened.Manifest.NoteLayers.Count);
+        Assert.Equal(2, reopened.Manifest.MusicLayers.Count);
+        Assert.True(reopened.Manifest.MusicLayers[1].MuteHitSound);
+    }
+
+    [Fact]
     public void Open_RejectsExcessiveCompressionRatio()
     {
         using var stream = new MemoryStream();

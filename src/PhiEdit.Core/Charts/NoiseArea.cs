@@ -1,4 +1,5 @@
 using PhiEdit.Core.Beats;
+using System.Text.Json.Nodes;
 
 namespace PhiEdit.Core.Charts;
 
@@ -12,6 +13,9 @@ public sealed class NoiseInterval
     public Beat EndTime { get; set; }
     /// <summary>激活前闪烁时长（秒）。</summary>
     public double ReadyFlash { get; set; } = 0.5;
+
+    /// <summary>原始 JSON，保留参考实现尚未建模的可扩展字段。</summary>
+    public JsonObject? RawNode { get; set; }
 }
 
 /// <summary>
@@ -27,6 +31,8 @@ public sealed class NoiseEvent
     public double End { get; set; }
 
     public int EasingType { get; set; } = 1;
+    public int Inst { get; set; }
+    public int LinkGroup { get; set; }
     public double EasingLeft { get; set; }
     public double EasingRight { get; set; } = 1;
     public bool Bezier { get; set; }
@@ -39,6 +45,9 @@ public sealed class NoiseEvent
     public double? TransformStart { get; set; }
     public double? TransformEnd { get; set; }
     public bool TransformStep { get; set; }
+
+    /// <summary>原始 JSON，保留参考实现尚未建模的可扩展字段。</summary>
+    public JsonObject? RawNode { get; set; }
 }
 
 /// <summary>
@@ -48,6 +57,11 @@ public sealed class NoiseEvent
 public sealed class NoiseArea
 {
     public string Name { get; set; } = string.Empty;
+
+    /// <summary>噪域皮肤层 ID；未知层仍原样保留，避免往返保存后失去关联。</summary>
+    public string? LayerId { get; set; }
+
+    public double? EditorPositionX { get; set; }
 
     public NoisePoint BottomLeft { get; set; } = new(-250, -150);
     public NoisePoint TopRight { get; set; } = new(250, 150);
@@ -67,4 +81,7 @@ public sealed class NoiseArea
     public List<NoiseEvent> ScaleYEvents { get; } = new();
 
     public NoisePoint Center => new((BottomLeft.X + TopRight.X) / 2, (BottomLeft.Y + TopRight.Y) / 2);
+
+    /// <summary>原始 JSON，保留参考实现尚未建模的可扩展字段。</summary>
+    public JsonObject? RawNode { get; set; }
 }

@@ -237,6 +237,67 @@ public class RpeJsonTests
         Assert.True(loaded.RpeVersion >= 220);
     }
     [Fact]
+    public void NoiseRoundTrip_PreservesLayerReferencesAndExtensionFields()
+    {
+        const string json = """
+        {
+          "META": { "RPEVersion": 230 },
+          "noiseAreaLayers": [{ "id": "custom", "name": "自定义", "skin": "shader/test", "parameters": { "amount": 2 }, "future": 7 }],
+          "noiseAreaOptions": { "ignoreTripleInversion": true, "futureOption": 9 },
+          "blockAreaList": [{
+            "Name": "扩展噪域", "layerId": "custom", "editorPositionX": 12.5, "futureArea": { "keep": true },
+            "bottomLeft": { "x": -10, "y": -20 }, "topRight": { "x": 30, "y": 40 },
+            "appearTime": [0, 0, 1], "disappearTime": [4, 0, 1], "isInvert": false,
+            "activeIntervals": [{ "startTime": [1, 0, 1], "endTime": [2, 0, 1], "readyFlash": false, "futureInterval": 3 }],
+            "scaleXEvents": [{ "startTime": [1, 0, 1], "endTime": [1, 0, 1], "start": 1, "end": 2,
+              "easingType": 1, "easingLeft": 0, "easingRight": 1, "inst": 1, "linkgroup": 4,
+              "anchor": { "x": 5, "y": 6 }, "transformStart": 1, "transformEnd": 2, "transformStep": true, "futureEvent": 8 }]
+          }]
+        }
+        """;
+
+        var chart = RpeJson.Read(json);
+        var area = Assert.Single(chart.BlockAreas);
+        Assert.Equal("custom", area.LayerId);
+        Assert.Equal(12.5, area.EditorPositionX);
+        Assert.Equal(0, Assert.Single(area.ActiveIntervals).ReadyFlash);
+        var noiseEvent = Assert.Single(area.ScaleXEvents);
+        Assert.Equal(1, noiseEvent.Inst);
+        Assert.Equal(4, noiseEvent.LinkGroup);
+        Assert.True(noiseEvent.TransformStep);
+
+        var written = RpeJson.Write(chart);
+        using var document = System.Text.Json.JsonDocument.Parse(written);
+        var root = document.RootElement;
+        Assert.Equal(230, root.GetProperty("META").GetProperty("RPEVersion").GetInt32());
+        Assert.Equal(7, root.GetProperty("noiseAreaLayers")[0].GetProperty("future").GetInt32());
+        Assert.Equal(9, root.GetProperty("noiseAreaOptions").GetProperty("futureOption").GetInt32());
+        var writtenArea = root.GetProperty("blockAreaList")[0];
+        Assert.True(writtenArea.GetProperty("futureArea").GetProperty("keep").GetBoolean());
+        Assert.Equal(3, writtenArea.GetProperty("activeIntervals")[0].GetProperty("futureInterval").GetInt32());
+        Assert.Equal(8, writtenArea.GetProperty("scaleXEvents")[0].GetProperty("futureEvent").GetInt32());
+        Assert.Equal("custom", RpeJson.Read(written).BlockAreas[0].LayerId);
+    }
+
+    [Fact]
+    public void NoiseRead_InvalidEventDoesNotDiscardWholeArea()
+    {
+        var result = RpeJson.ReadWithWarnings("""
+        { "blockAreaList": [{ "Name": "保留", "appearTime": [0,0,1], "disappearTime": [4,0,1],
+          "bottomLeft": {"x":0,"y":0}, "topRight": {"x":1,"y":1},
+          "moveXEvents": [
+            { "startTime": [0,0,1], "endTime": [1,0,1], "start": "bad", "end": 1 },
+            { "startTime": [1,0,1], "endTime": [2,0,1], "start": 2, "end": 3 }
+          ] }] }
+        """);
+
+        var area = Assert.Single(result.Chart.BlockAreas);
+        Assert.Equal("保留", area.Name);
+        Assert.Equal(2, Assert.Single(area.MoveXEvents).Start);
+        Assert.Contains(result.Warnings, warning => warning.Contains("moveXEvents[0]"));
+    }
+
+    [Fact]
     public void WriteThenRead_PreservesNoteLayers()
     {
         var chart = new ChartDocument();
